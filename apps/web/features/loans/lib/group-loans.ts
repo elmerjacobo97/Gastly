@@ -36,6 +36,20 @@ export function netLabel(total: LoanCurrencyTotal) {
   return total.net > 0 ? `Te debe ${amount}` : `Le debes ${amount}`;
 }
 
+export function paidPercent(group: LoanPersonGroup, currency: LoanCurrency) {
+  const balances = group.balances.filter((loan) => loan.currency === currency);
+  const sum = (amounts: number[]) =>
+    amounts.reduce((total, amount) => total + amount, 0);
+  const lentTotal = sum(
+    balances.flatMap((loan) => loan.disbursements.map((item) => item.amount)),
+  );
+  if (lentTotal <= 0) return 0;
+  const paidTotal = sum(
+    balances.flatMap((loan) => loan.payments.map((item) => item.amount)),
+  );
+  return Math.min(100, Math.round((paidTotal / lentTotal) * 100));
+}
+
 export function groupLoansByPerson(loans: Loan[]): LoanPersonGroup[] {
   const groups = new Map<string, LoanPersonGroup>();
 

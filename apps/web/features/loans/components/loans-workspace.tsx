@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EditLoanDialog } from "@/features/loans/components/edit-loan-dialog";
 import { EditLoanEventDialog } from "@/features/loans/components/edit-loan-event-dialog";
-import { LoanBalancesTable } from "@/features/loans/components/loan-balances-table";
+import { LoanBalancesGrid } from "@/features/loans/components/loan-balances-grid";
 import { LoanDialog } from "@/features/loans/components/loan-dialog";
 import {
   LoanHistorySheet,
@@ -141,7 +141,7 @@ export function LoansWorkspace({ loans, ownerName }: LoansWorkspaceProps) {
 
   return (
     <>
-      <LoanBalancesTable
+      <LoanBalancesGrid
         groups={groups}
         onAdd={(group) => setAddPersonName(group.personName)}
         onDelete={setDeleteGroup}

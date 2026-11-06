@@ -4,6 +4,7 @@ import {
   flattenLoanMovements,
   groupLoansByPerson,
   normalizePersonName,
+  paidPercent,
 } from "@/features/loans/lib/group-loans";
 import type { Loan } from "@/features/loans/types/loan-types";
 
@@ -308,5 +309,21 @@ describe("flattenLoanMovements", () => {
 
     expect(rows.map((row) => row.id)).toEqual(["z-d", "a-d"]);
     expect(rows.map((row) => row.personName)).toEqual(["Zoe", "Ana"]);
+  });
+});
+
+describe("paidPercent", () => {
+  it("returns paid share of disbursed amount for a currency", () => {
+    const [group] = groupLoansByPerson([
+      makeLoan({
+        disbursements: [
+          { id: "d1", amount: 200 } as Loan["disbursements"][number],
+        ],
+        payments: [{ id: "p1", amount: 50 } as Loan["payments"][number]],
+      }),
+    ]);
+
+    expect(paidPercent(group, "PEN")).toBe(25);
+    expect(paidPercent(group, "USD")).toBe(0);
   });
 });
