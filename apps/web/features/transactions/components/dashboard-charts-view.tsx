@@ -42,39 +42,39 @@ function CategoryPieChart({
   const { Pie, PieChart, ResponsiveContainer, Tooltip } = recharts;
 
   return (
-  <div className="h-40 w-full min-w-0">
-    <ResponsiveContainer width="100%" height="100%">
-      <PieChart>
-        <Pie
-          data={data}
-          dataKey="value"
-          nameKey="name"
-          cx="50%"
-          cy="50%"
-          innerRadius={45}
-          outerRadius={75}
-          paddingAngle={3}
-        />
-        <Tooltip
-          formatter={(
-            value: unknown,
-            _name: unknown,
-            props: { payload?: { name?: string } },
-          ) => [
-            formatCurrency(Number(value), currency),
-            props.payload?.name ?? "",
-          ]}
-          contentStyle={{
-            background: "var(--popover)",
-            border: "1px solid var(--border)",
-            borderRadius: "var(--radius-md)",
-            color: "var(--popover-foreground)",
-            fontSize: 13,
-          }}
-        />
-      </PieChart>
-    </ResponsiveContainer>
-  </div>
+    <div className="h-40 w-full min-w-0">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie
+            data={data}
+            dataKey="value"
+            nameKey="name"
+            cx="50%"
+            cy="50%"
+            innerRadius={45}
+            outerRadius={75}
+            paddingAngle={3}
+          />
+          <Tooltip
+            formatter={(
+              value: unknown,
+              _name: unknown,
+              props: { payload?: { name?: string } },
+            ) => [
+              formatCurrency(Number(value), currency),
+              props.payload?.name ?? "",
+            ]}
+            contentStyle={{
+              background: "var(--popover)",
+              border: "1px solid var(--border)",
+              borderRadius: "var(--radius-md)",
+              color: "var(--popover-foreground)",
+              fontSize: 13,
+            }}
+          />
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
   );
 }
 

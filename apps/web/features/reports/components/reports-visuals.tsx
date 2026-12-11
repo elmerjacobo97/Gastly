@@ -195,11 +195,7 @@ function RecurringBarChart({
             }}
             cursor={{ fill: "var(--muted)", opacity: 0.4 }}
           />
-          <Bar
-            dataKey="recurring"
-            stackId="a"
-            fill="var(--color-chart-3)"
-          />
+          <Bar dataKey="recurring" stackId="a" fill="var(--color-chart-3)" />
           <Bar
             dataKey="variable"
             stackId="a"
