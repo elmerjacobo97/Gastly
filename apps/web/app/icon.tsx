@@ -7,7 +7,7 @@ export default function Icon() {
   return new ImageResponse(
     <div
       style={{
-        background: "#050505",
+        background: "#0a0a09",
         width: "100%",
         height: "100%",
         display: "flex",
@@ -18,7 +18,7 @@ export default function Icon() {
     >
       <span
         style={{
-          color: "#d4ff3f",
+          color: "#e8dcc0",
           fontSize: "18px",
           fontWeight: 700,
           fontFamily:

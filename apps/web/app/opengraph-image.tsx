@@ -18,8 +18,8 @@ export default function OpenGraphImage() {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        background: "#050505",
-        color: "#f7f7f2",
+        background: "#0a0a09",
+        color: "#f3f0e8",
         padding: "72px",
         fontFamily: "Inter, Arial, sans-serif",
       }}
@@ -33,10 +33,10 @@ export default function OpenGraphImage() {
             alignItems: "center",
             justifyContent: "center",
             borderRadius: "18px",
-            background: "#d4ff3f",
+            background: "#e8dcc0",
             fontSize: "40px",
             fontWeight: 800,
-            color: "#050505",
+            color: "#0a0a09",
           }}
         >
           G
@@ -47,12 +47,12 @@ export default function OpenGraphImage() {
               fontSize: "42px",
               fontWeight: 800,
               letterSpacing: "-0.04em",
-              color: "#f7f7f2",
+              color: "#f3f0e8",
             }}
           >
             {SITE_NAME}
           </span>
-          <span style={{ color: "#d4ff3f", fontSize: "24px" }}>
+          <span style={{ color: "#e8dcc0", fontSize: "24px" }}>
             Finanzas personales
           </span>
         </div>
@@ -73,7 +73,7 @@ export default function OpenGraphImage() {
             lineHeight: 0.95,
             letterSpacing: "-0.05em",
             fontWeight: 900,
-            color: "#f7f7f2",
+            color: "#f3f0e8",
           }}
         >
           Controla tu dinero sin perderte en hojas de calculo.
@@ -81,7 +81,7 @@ export default function OpenGraphImage() {
         <p
           style={{
             margin: 0,
-            color: "#c9c9c2",
+            color: "#c8c5bc",
             fontSize: "28px",
             lineHeight: 1.4,
           }}
