@@ -22,7 +22,6 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { RecurringPaymentFormFields } from "@/features/recurring-payments/components/recurring-payment-form-fields";
 import { createRecurringPayment } from "@/features/recurring-payments/server/actions";
-import { type Account } from "@/lib/account-types";
 import { type Category } from "@/lib/category-types";
 import {
   recurringPaymentSchema,
@@ -39,19 +38,16 @@ function buildDefaultValues(): RecurringPaymentValues {
     intervalMonths: 2,
     paymentKind: "fixed",
     nextDueOn: format(new Date(), "yyyy-MM-dd"),
-    accountId: "",
     notes: "",
     type: "expense",
   };
 }
 
 type CreateRecurringPaymentDialogProps = {
-  accounts: Account[];
   categories: Category[];
 };
 
 export function CreateRecurringPaymentDialog({
-  accounts,
   categories,
 }: CreateRecurringPaymentDialogProps) {
   const [open, setOpen] = useState(false);
@@ -106,7 +102,6 @@ export function CreateRecurringPaymentDialog({
             >
               <RecurringPaymentFormFields
                 control={form.control}
-                accounts={accounts}
                 categories={categories}
                 idPrefix="crp"
               />

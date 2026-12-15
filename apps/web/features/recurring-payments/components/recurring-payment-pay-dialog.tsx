@@ -27,7 +27,6 @@ import {
 } from "@/components/ui/dialog";
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -81,10 +80,6 @@ function buildPayDefaults(payment: RecurringPayment | null) {
   };
 }
 
-function accountAmountMessage(isIncome: boolean, currency: CurrencyCode) {
-  return `Ingresa cuánto ${isIncome ? "se abonó" : "salió"} de la cuenta en ${currency}.`;
-}
-
 export function RecurringPaymentPayDialog({
   payment,
   open,
@@ -110,23 +105,11 @@ export function RecurringPaymentPayDialog({
     control: form.control,
     name: "currency",
   });
-  const accountCurrency = payment?.account?.currency;
-  const showAccountAmount =
-    !!accountCurrency && accountCurrency !== selectedCurrency;
   const isIncome = payment?.type === "income";
   const copy = COPY[isIncome ? "income" : "expense"];
 
   function handleValid(values: RecurringPaymentPaymentValues) {
-    if (showAccountAmount && !values.accountAmount) {
-      form.setError("accountAmount", {
-        message: accountAmountMessage(isIncome, accountCurrency),
-      });
-      return;
-    }
-    onSubmit({
-      ...values,
-      accountAmount: showAccountAmount ? values.accountAmount : undefined,
-    });
+    onSubmit(values);
   }
 
   return (
@@ -149,7 +132,6 @@ export function RecurringPaymentPayDialog({
             isIncome={isIncome}
             amountLabel={copy.amountLabel}
             selectedCurrency={selectedCurrency}
-            showAccountAmount={showAccountAmount}
           />
         </form>
         <DialogFooter>
@@ -176,7 +158,6 @@ type PayFormFieldsProps = {
   isIncome: boolean;
   amountLabel: string;
   selectedCurrency: CurrencyCode;
-  showAccountAmount: boolean;
 };
 
 function PayFormFields({
@@ -185,7 +166,6 @@ function PayFormFields({
   isIncome,
   amountLabel,
   selectedCurrency,
-  showAccountAmount,
 }: PayFormFieldsProps) {
   const isForeign = !!payment && payment.currency !== "PEN";
 
@@ -224,15 +204,6 @@ function PayFormFields({
           </Field>
         )}
       />
-      {showAccountAmount && payment?.account && (
-        <AccountAmountField
-          control={control}
-          accountName={payment.account.name}
-          accountCurrency={payment.account.currency}
-          paymentCurrency={selectedCurrency}
-          isIncome={isIncome}
-        />
-      )}
       <PaymentDateField control={control} isIncome={isIncome} />
       <Controller
         control={control}
@@ -289,49 +260,6 @@ function PayDialogAlerts({ payment, isIncome }: PayDialogAlertsProps) {
         </Alert>
       )}
     </>
-  );
-}
-
-type AccountAmountFieldProps = {
-  control: Control<RecurringPaymentPaymentValues>;
-  accountName: string;
-  accountCurrency: CurrencyCode;
-  paymentCurrency: CurrencyCode;
-  isIncome: boolean;
-};
-
-function AccountAmountField({
-  control,
-  accountName,
-  accountCurrency,
-  paymentCurrency,
-  isIncome,
-}: AccountAmountFieldProps) {
-  return (
-    <Controller
-      control={control}
-      name="accountAmount"
-      render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor="rpp-account-amount">
-            Monto {isIncome ? "abonado" : "cobrado"} en {accountCurrency}
-          </FieldLabel>
-          <NumberInput
-            {...field}
-            aria-invalid={fieldState.invalid}
-            id="rpp-account-amount"
-            inputMode="decimal"
-            min="0"
-            step="0.01"
-          />
-          <FieldDescription>
-            {accountName} está en {accountCurrency}, y este pago es en{" "}
-            {paymentCurrency}.
-          </FieldDescription>
-          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-        </Field>
-      )}
-    />
   );
 }
 

@@ -1,9 +1,11 @@
-import { type TransactionType } from "@/lib/transaction-types";
+export const categoryTypes = ["expense", "income"] as const;
+
+export type CategoryType = (typeof categoryTypes)[number];
 
 export type Category = {
   id: string;
   name: string;
-  type: TransactionType;
+  type: CategoryType;
   color: string;
   icon: string;
   description: string;

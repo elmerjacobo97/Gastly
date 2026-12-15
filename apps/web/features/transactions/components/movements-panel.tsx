@@ -25,27 +25,24 @@ import {
   type TypeFilter,
 } from "@/features/transactions/components/movements-table";
 import { exportTransactionsToCSV } from "@/features/transactions/lib/export-transactions-csv";
-import { sumByCurrency } from "@/lib/currency-totals";
+import { computeSummary } from "@/features/transactions/lib/transactions-api";
 import {
   transactionAddLabel,
   movementsCardTitle,
 } from "@/features/transactions/lib/movements-labels";
 import { deleteTransaction } from "@/features/transactions/server/actions";
 import { type Transaction } from "@/lib/transaction-types";
-import { type Account } from "@/lib/account-types";
 import { type Category } from "@/lib/category-types";
 
 type MovementsPanelProps = {
   transactions: Transaction[];
   categories: Category[];
-  accounts: Account[];
   month: string;
 };
 
 export function MovementsPanel({
   transactions,
   categories,
-  accounts,
   month: monthStr,
 }: MovementsPanelProps) {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
@@ -71,18 +68,10 @@ export function MovementsPanel({
   const csvTo = format(endOfMonth(month), "d 'de' MMMM yyyy", { locale: es });
   const csvFilename = `gastly-transacciones-${format(month, "yyyy-MM")}.csv`;
 
-  const totals = {
-    income: sumByCurrency(
-      rows.filter((transaction) => transaction.type === "income"),
-      (transaction) => transaction.amount,
-    ),
-    expense: sumByCurrency(
-      rows.filter((transaction) => transaction.type === "expense"),
-      (transaction) => transaction.amount,
-    ),
-  };
+  const summary = computeSummary(rows);
   const incomeCount = rows.filter((t) => t.type === "income").length;
-  const expenseCount = rows.length - incomeCount;
+  const expenseCount = rows.filter((t) => t.type === "expense").length;
+  const refundCount = rows.filter((t) => t.type === "refund").length;
 
   function handleDelete(id: string) {
     startTransition(async () => {
@@ -109,7 +98,7 @@ export function MovementsPanel({
             Transacciones
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Gestiona todos tus ingresos y gastos en un solo lugar.
+            Gestiona todos tus ingresos, gastos y reembolsos en un solo lugar.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -124,8 +113,7 @@ export function MovementsPanel({
           </Button>
           <CreateTransactionDialog
             categories={categories}
-            accounts={accounts}
-            defaultType={typeFilter === "income" ? "income" : "expense"}
+            defaultType={typeFilter === "all" ? "expense" : typeFilter}
             lockType={typeFilter !== "all"}
             triggerLabel={addLabel}
           />
@@ -134,10 +122,12 @@ export function MovementsPanel({
 
       {rows.length > 0 && (
         <MovementsSummaryCards
-          income={totals.income}
-          expense={totals.expense}
+          income={summary.income}
+          expense={summary.expenses}
+          balance={summary.balance}
           incomeCount={incomeCount}
           expenseCount={expenseCount}
+          refundCount={refundCount}
         />
       )}
 
@@ -154,7 +144,6 @@ export function MovementsPanel({
           <MovementsTable
             rows={rows}
             categories={categories}
-            accounts={accounts}
             typeFilter={typeFilter}
             onTypeFilterChange={setTypeFilter}
             onEdit={setEditTransaction}
@@ -167,7 +156,6 @@ export function MovementsPanel({
         <EditTransactionDialog
           transaction={editTransaction}
           categories={categories}
-          accounts={accounts}
           open={Boolean(editTransaction)}
           onOpenChange={(o) => !o && setEditTransaction(null)}
         />

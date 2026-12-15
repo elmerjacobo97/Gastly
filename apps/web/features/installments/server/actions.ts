@@ -81,7 +81,6 @@ export async function createInstallmentPurchase(
       total_installments: values.totalInstallments,
       first_payment_on: values.firstPaymentOn,
       notes: values.notes || null,
-      account_id: values.accountId || null,
     })
     .select("id")
     .single();
@@ -120,7 +119,6 @@ export async function updateInstallmentPurchase(
     description: string;
     category_id: string;
     notes: string | null;
-    account_id: string | null;
     installment_amount?: number;
     interest_amount?: number;
     total_installments?: number;
@@ -131,7 +129,6 @@ export async function updateInstallmentPurchase(
     description: values.description,
     category_id: values.categoryId,
     notes: values.notes || null,
-    account_id: values.accountId || null,
   };
 
   if (paidCount === 0) {
@@ -214,7 +211,6 @@ export async function payMonthInstallments(
           category_id: purchase.category!.id,
           type: "expense",
           amount: payment.amount,
-          account_id: purchase.accountId ?? null,
           description: purchase.description,
           occurred_on: occurredOn,
           notes: `Cuota ${payment.paymentNumber}/${purchase.totalInstallments}`,
@@ -238,22 +234,6 @@ export async function payMonthInstallments(
 
   const updateError = updateResults.find((r) => r.error);
   if (updateError?.error) throw new Error(updateError.error.message);
-
-  const decrementResults = await Promise.all(
-    eligible.flatMap(({ payment, purchase }) =>
-      purchase.accountId
-        ? [
-            supabase.rpc("decrement_account_balance", {
-              p_account_id: purchase.accountId,
-              p_amount: payment.amount,
-            }),
-          ]
-        : [],
-    ),
-  );
-
-  const decrementError = decrementResults.find((r) => r.error);
-  if (decrementError?.error) throw new Error(decrementError.error.message);
 
   revalidateInstallments();
 }

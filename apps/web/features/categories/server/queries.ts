@@ -1,13 +1,12 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import { type Category } from "@/lib/category-types";
-import { type TransactionType } from "@/lib/transaction-types";
+import { type Category, type CategoryType } from "@/lib/category-types";
 
 type CategoryRow = {
   id: string;
   name: string;
-  type: TransactionType;
+  type: CategoryType;
   color: string;
   icon: string;
   description: string | null;
@@ -26,7 +25,7 @@ function mapCategory(row: CategoryRow): Category {
   };
 }
 
-export async function getCategories(type?: TransactionType) {
+export async function getCategories(type?: CategoryType) {
   const supabase = await createClient();
   let query = supabase
     .from("categories")

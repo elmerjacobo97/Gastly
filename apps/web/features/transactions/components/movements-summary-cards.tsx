@@ -1,26 +1,30 @@
 "use client";
 
 import { SummaryMetricCards } from "@/components/summary-metric-cards";
-import {
-  formatCurrencyTotals,
-  subtractCurrencyTotals,
-} from "@/lib/currency-totals";
+import { formatCurrencyTotals } from "@/lib/currency-totals";
 import { type CurrencyTotals } from "@/lib/format";
 
 type MovementsSummaryCardsProps = {
   income: CurrencyTotals;
   expense: CurrencyTotals;
+  balance: CurrencyTotals;
   incomeCount: number;
   expenseCount: number;
+  refundCount: number;
 };
 
 export function MovementsSummaryCards({
   income,
   expense,
+  balance,
   incomeCount,
   expenseCount,
+  refundCount,
 }: MovementsSummaryCardsProps) {
-  const diff = subtractCurrencyTotals(income, expense);
+  const expenseDescription =
+    refundCount > 0
+      ? `${expenseCount} ${expenseCount === 1 ? "gasto" : "gastos"} · ${refundCount} ${refundCount === 1 ? "reembolso" : "reembolsos"}`
+      : `${expenseCount} ${expenseCount === 1 ? "registro" : "registros"}`;
 
   return (
     <SummaryMetricCards
@@ -34,13 +38,13 @@ export function MovementsSummaryCards({
         {
           title: "Gastos",
           value: formatCurrencyTotals(expense),
-          description: `${expenseCount} ${expenseCount === 1 ? "registro" : "registros"}`,
+          description: expenseDescription,
         },
         {
           title: "Diferencia",
-          value: formatCurrencyTotals(diff),
-          description: "Ingresos menos gastos",
-          negative: Object.values(diff).some((amount) => amount < 0),
+          value: formatCurrencyTotals(balance),
+          description: "Ingresos menos gastos netos",
+          negative: Object.values(balance).some((amount) => amount < 0),
         },
       ]}
       columns={3}

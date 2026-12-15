@@ -13,46 +13,6 @@ const validTransaction = {
   occurredOn: "2026-05-10",
 };
 
-describe("transactionSchema account fields", () => {
-  const accountId = "123e4567-e89b-12d3-a456-426614174000";
-
-  it("accepts an account with its amount", () => {
-    const parsed = transactionSchema.parse({
-      ...validTransaction,
-      accountId,
-      accountAmount: "27.5",
-    });
-
-    expect(parsed.accountId).toBe(accountId);
-    expect(parsed.accountAmount).toBe(27.5);
-  });
-
-  it("accepts an empty account, meaning none", () => {
-    expect(
-      transactionSchema.parse({ ...validTransaction, accountId: "" }).accountId,
-    ).toBe("");
-  });
-
-  it("rejects an invalid account id", () => {
-    const result = transactionSchema.safeParse({
-      ...validTransaction,
-      accountId: "acc-1",
-    });
-
-    expect(result.success).toBe(false);
-  });
-
-  it("rejects a zero account amount", () => {
-    const result = transactionSchema.safeParse({
-      ...validTransaction,
-      accountId,
-      accountAmount: "0",
-    });
-
-    expect(result.success).toBe(false);
-  });
-});
-
 describe("transactionSchema", () => {
   it("parses a valid expense and coerces the amount", () => {
     expect(transactionSchema.parse(validTransaction)).toEqual({
@@ -70,11 +30,23 @@ describe("transactionSchema", () => {
       ...validTransaction,
       type: "income",
       amount: 100,
-      notes: "  reembolso  ",
+      notes: "  bono  ",
     });
 
     expect(parsed.type).toBe("income");
-    expect(parsed.notes).toBe("reembolso");
+    expect(parsed.notes).toBe("bono");
+  });
+
+  it("parses a refund transaction", () => {
+    const parsed = transactionSchema.parse({
+      ...validTransaction,
+      type: "refund",
+      amount: "10",
+      description: "Devolución almuerzo",
+    });
+
+    expect(parsed.type).toBe("refund");
+    expect(parsed.amount).toBe(10);
   });
 
   it("trims description and category name", () => {

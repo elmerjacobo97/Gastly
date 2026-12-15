@@ -46,6 +46,7 @@ type MonthlyBudgetRow = {
 };
 
 type BudgetExpenseRow = {
+  type: "expense" | "refund";
   category_id: string | null;
   amount: number | string;
   currency: CurrencyCode;
@@ -82,8 +83,8 @@ async function getMonthUsage(
   for (let offset = 0; ; offset += PAGE_SIZE) {
     const { data, error } = await supabase
       .from("transactions")
-      .select("category_id, amount, currency, id")
-      .eq("type", "expense")
+      .select("type, category_id, amount, currency, id")
+      .in("type", ["expense", "refund"])
       .gte("occurred_on", monthStart)
       .lte("occurred_on", monthEnd)
       .order("id", { ascending: true })
@@ -155,7 +156,7 @@ async function getMonthUsage(
   const spending = aggregateBudgetExpenses(
     expenseRows.map((row): BudgetExpense => ({
       categoryId: row.category_id,
-      amount: Number(row.amount),
+      amount: row.type === "refund" ? -Number(row.amount) : Number(row.amount),
       currency: row.currency,
     })),
   );

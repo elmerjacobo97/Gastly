@@ -14,8 +14,6 @@ function makeTransaction(overrides: Partial<Transaction>): Transaction {
     notes: null,
     category: null,
     recurringExpenseId: null,
-    accountId: null,
-    accountAmount: null,
     ...overrides,
   };
 }
@@ -34,6 +32,34 @@ describe("computeSummary", () => {
       income: { PEN: 100, USD: 15 },
       expenses: { PEN: 20, USD: 30 },
       budgetUsage: { PEN: 20, USD: 200 },
+    });
+  });
+
+  it("subtracts refunds from expenses without inflating income", () => {
+    expect(
+      computeSummary([
+        makeTransaction({ type: "income", amount: 100, currency: "PEN" }),
+        makeTransaction({ type: "expense", amount: 25, currency: "PEN" }),
+        makeTransaction({ type: "refund", amount: 10, currency: "PEN" }),
+      ]),
+    ).toEqual({
+      balance: { PEN: 85 },
+      income: { PEN: 100 },
+      expenses: { PEN: 15 },
+      budgetUsage: { PEN: 15 },
+    });
+  });
+
+  it("clamps displayed expenses at 0 while keeping net balance accurate when refunds exceed expenses", () => {
+    expect(
+      computeSummary([
+        makeTransaction({ type: "refund", amount: 10, currency: "PEN" }),
+      ]),
+    ).toEqual({
+      balance: { PEN: 10 },
+      income: {},
+      expenses: { PEN: 0 },
+      budgetUsage: { PEN: 0 },
     });
   });
 });

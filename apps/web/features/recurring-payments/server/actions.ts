@@ -89,7 +89,6 @@ export async function createRecurringPayment(
     billing_day: new Date(`${values.nextDueOn}T12:00:00`).getDate(),
     notes: values.notes || null,
     is_active: true,
-    account_id: values.accountId || null,
     type: values.type ?? "expense",
   });
 
@@ -121,7 +120,6 @@ export async function updateRecurringPayment(
       next_due_on: values.nextDueOn,
       billing_day: new Date(`${values.nextDueOn}T12:00:00`).getDate(),
       notes: values.notes || null,
-      account_id: values.accountId || null,
       type: values.type ?? "expense",
     })
     .eq("id", id);
@@ -212,23 +210,6 @@ export async function registerRecurringPaymentPayment(
 
   const { supabase, userId } = await requireUser();
 
-  const { data: account } = payment.accountId
-    ? await supabase
-        .from("accounts")
-        .select("currency")
-        .eq("id", payment.accountId)
-        .single()
-    : { data: null };
-
-  const needsAccountAmount = !!account && account.currency !== values.currency;
-  if (needsAccountAmount && !values.accountAmount) {
-    throw new Error(
-      `Ingresa el monto cobrado en ${account.currency} para actualizar el saldo.`,
-    );
-  }
-  const accountAmount = needsAccountAmount ? values.accountAmount : undefined;
-  const balanceAmount = accountAmount ?? values.amount;
-
   const { error } = await supabase.from("transactions").insert({
     user_id: userId,
     category_id: payment.category.id,
@@ -236,8 +217,6 @@ export async function registerRecurringPaymentPayment(
     type: payment.type === "income" ? "income" : "expense",
     amount: values.amount,
     currency: values.currency,
-    account_id: payment.accountId,
-    account_amount: accountAmount ?? null,
     description: payment.description,
     occurred_on: values.occurredOn,
     notes: values.notes || payment.notes,
@@ -263,19 +242,6 @@ export async function registerRecurringPaymentPayment(
 
   if (updateError) {
     throw new Error(updateError.message);
-  }
-
-  // Balance moves in the account's currency: the amount charged when currencies differ, else the payment amount.
-  if (payment.accountId) {
-    const rpcFn =
-      payment.type === "income"
-        ? "increment_account_balance"
-        : "decrement_account_balance";
-    const { error: balanceError } = await supabase.rpc(rpcFn, {
-      p_account_id: payment.accountId,
-      p_amount: balanceAmount,
-    });
-    if (balanceError) throw new Error(balanceError.message);
   }
 
   revalidateRecurring();

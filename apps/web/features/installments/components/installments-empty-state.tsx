@@ -12,16 +12,13 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { InstallmentDialog } from "@/features/installments/components/installment-dialog";
-import { type Account } from "@/lib/account-types";
 import { type Category } from "@/lib/category-types";
 
 type InstallmentsEmptyStateProps = {
-  accounts: Account[];
   categories: Category[];
 };
 
 export function InstallmentsEmptyState({
-  accounts,
   categories,
 }: InstallmentsEmptyStateProps) {
   return (
@@ -39,7 +36,6 @@ export function InstallmentsEmptyState({
           </EmptyHeader>
           <EmptyContent>
             <InstallmentDialog
-              accounts={accounts}
               categories={categories}
               triggerLabel="Registrar primera compra"
             />

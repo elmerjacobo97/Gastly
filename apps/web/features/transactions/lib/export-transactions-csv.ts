@@ -1,4 +1,7 @@
-import { type Transaction } from "@/lib/transaction-types";
+import {
+  transactionTypeLabel,
+  type Transaction,
+} from "@/lib/transaction-types";
 
 export function exportTransactionsToCSV(
   transactions: Transaction[],
@@ -15,7 +18,7 @@ export function exportTransactionsToCSV(
   ];
   const rows = transactions.map((t) => [
     t.occurredOn,
-    t.type === "expense" ? "Gasto" : "Ingreso",
+    transactionTypeLabel(t.type),
     t.description,
     t.category?.name ?? "Sin categoría",
     t.amount.toString(),

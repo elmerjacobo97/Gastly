@@ -7,7 +7,11 @@ import {
   MIN_DESCRIPTION_LENGTH,
   pickCategory,
 } from "@/features/transactions/lib/category-suggestion";
-import { type TransactionType } from "@/lib/transaction-types";
+import {
+  categoryTypeForTransaction,
+  transactionTypes,
+  type TransactionType,
+} from "@/lib/transaction-types";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const MODEL = "openai/gpt-oss-120b";
@@ -30,13 +34,13 @@ export async function suggestCategory(
   const apiKey = process.env.GROQ_API_KEY;
   const text = description.trim().slice(0, MAX_DESCRIPTION_LENGTH);
   if (!apiKey || text.length < MIN_DESCRIPTION_LENGTH) return null;
-  if (type !== "expense" && type !== "income") return null;
+  if (!transactionTypes.includes(type)) return null;
 
   const { data: categories } = await supabase
     .from("categories")
     .select("name")
     .eq("user_id", user.id)
-    .eq("type", type);
+    .eq("type", categoryTypeForTransaction(type));
   const names = (categories ?? []).map((category) => category.name);
   if (names.length === 0) return null;
 

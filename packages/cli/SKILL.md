@@ -1,6 +1,6 @@
 # gastly-cli
 
-CLI for Gastly personal finance tracker. Manage transactions, debts, budgets, and accounts from the terminal. Designed for use by AI agents.
+CLI for Gastly personal finance tracker. Manage transactions, debts, and budgets from the terminal. Designed for use by AI agents.
 
 ## Installation
 
@@ -40,6 +40,14 @@ Optional: `--category <name>`, `--date YYYY-MM-DD`, `--notes <text>`, `--currenc
 gastly-cli transactions new --type income --amount 5000 -d "Salary" --json
 ```
 
+### Record a refund
+
+```bash
+gastly-cli transactions new --type refund --amount 10 -d "Split lunch" --category "Food" --json
+```
+
+Refunds use expense categories and reduce net spending in budgets and reports without inflating income.
+
 ### List recent transactions
 
 ```bash
@@ -75,14 +83,6 @@ gastly-cli debts --json
 
 Returns: loans (borrowed/lent by currency), pending installments, custody holdings, and recurring payments for the current month.
 
-### Check balance
-
-```bash
-gastly-cli balance --json
-```
-
-Returns account balances grouped by currency (PEN/USD).
-
 ### Check budget
 
 ```bash
@@ -94,12 +94,6 @@ gastly-cli budget --month 2026-09 --json
 ```bash
 gastly-cli categories list --json
 gastly-cli categories list --type expense --json
-```
-
-### List accounts
-
-```bash
-gastly-cli accounts list --json
 ```
 
 ## Output Format
@@ -116,7 +110,7 @@ With `--json`: JSON array or object, suitable for programmatic consumption.
 
 ## Currency
 
-Transactions default to PEN and support PEN/USD/MXN. Loans and accounts support PEN/USD/MXN.
+Transactions default to PEN and support PEN/USD/MXN. Loans support PEN/USD/MXN.
 
 ## Auth
 

@@ -2,7 +2,6 @@
 
 import { type Control, Controller, useWatch } from "react-hook-form";
 
-import { AccountSelect } from "@/components/account-select";
 import { CategorySelect } from "@/components/category-select";
 import { CurrencyOptions } from "@/components/currency-options";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -20,19 +19,16 @@ import {
 import { NumberInput } from "@/components/ui/number-input";
 import { Textarea } from "@/components/ui/textarea";
 import { type RecurringPaymentValues } from "@/features/recurring-payments/schemas/recurring-payment-schemas";
-import { type Account } from "@/lib/account-types";
 import { type Category } from "@/lib/category-types";
 
 type RecurringPaymentFormFieldsProps = {
   control: Control<RecurringPaymentValues>;
-  accounts: Account[];
   categories: Category[];
   idPrefix: string;
 };
 
 export function RecurringPaymentFormFields({
   control,
-  accounts,
   categories,
   idPrefix,
 }: RecurringPaymentFormFieldsProps) {
@@ -237,26 +233,6 @@ export function RecurringPaymentFormFields({
               aria-invalid={fieldState.invalid}
             />
             {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-          </Field>
-        )}
-      />
-      <Controller
-        control={control}
-        name="accountId"
-        render={({ field }) => (
-          <Field>
-            <FieldLabel htmlFor={`${idPrefix}-account`}>
-              Cuenta{" "}
-              <span className="font-normal text-muted-foreground">
-                (opcional)
-              </span>
-            </FieldLabel>
-            <AccountSelect
-              accounts={accounts}
-              id={`${idPrefix}-account`}
-              value={field.value ?? ""}
-              onChange={field.onChange}
-            />
           </Field>
         )}
       />

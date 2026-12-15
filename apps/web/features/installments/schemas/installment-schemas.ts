@@ -30,7 +30,6 @@ export const installmentPurchaseSchema = z
         .int("Las cuotas pagadas deben ser un número entero.")
         .min(0, "Las cuotas pagadas no pueden ser negativas."),
     ),
-    accountId: z.string().optional(),
     notes: z.string().trim().optional(),
   })
   .refine((data) => data.alreadyPaid < data.totalInstallments, {
@@ -70,7 +69,6 @@ export const pendingInstallmentsSchema = z.array(
       id: z.string().uuid(),
       description: z.string().min(1),
       totalInstallments: numberInput(z.number().int().positive()),
-      accountId: z.string().uuid().nullable(),
       category: z.object({ id: z.string().uuid() }).nullable(),
     }),
   }),

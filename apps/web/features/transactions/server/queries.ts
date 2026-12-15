@@ -3,14 +3,14 @@ import "server-only";
 import { format, startOfMonth, endOfMonth } from "date-fns";
 
 import { createClient } from "@/lib/supabase/server";
-import { type Category } from "@/lib/category-types";
+import { type Category, type CategoryType } from "@/lib/category-types";
 import {
   type Transaction,
   type TransactionType,
 } from "@/lib/transaction-types";
 
 const TRANSACTION_SELECT =
-  "id, type, amount, currency, description, occurred_on, notes, recurring_expense_id, account_id, account_amount, categories(id, name, type, color, icon, description)";
+  "id, type, amount, currency, description, occurred_on, notes, recurring_expense_id, categories(id, name, type, color, icon, description)";
 
 type TransactionRow = {
   id: string;
@@ -21,15 +21,13 @@ type TransactionRow = {
   occurred_on: string;
   notes: string | null;
   recurring_expense_id: string | null;
-  account_id: string | null;
-  account_amount: number | string | null;
   categories: CategoryRow | null;
 };
 
 type CategoryRow = {
   id: string;
   name: string;
-  type: TransactionType;
+  type: CategoryType;
   color: string;
   icon: string;
   description: string | null;
@@ -56,9 +54,6 @@ function mapTransaction(row: TransactionRow): Transaction {
     occurredOn: row.occurred_on,
     notes: row.notes,
     recurringExpenseId: row.recurring_expense_id,
-    accountId: row.account_id,
-    accountAmount:
-      row.account_amount === null ? null : Number(row.account_amount),
     category: row.categories ? mapCategory(row.categories) : null,
   };
 }

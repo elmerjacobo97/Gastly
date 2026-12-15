@@ -22,13 +22,6 @@ type RecurringPaymentRow = {
   notes: string | null;
   is_active: boolean;
   type: "expense" | "income";
-  account_id: string | null;
-  accounts: {
-    id: string;
-    name: string;
-    color: string;
-    currency: CurrencyCode;
-  } | null;
   categories: {
     id: string;
     name: string;
@@ -71,8 +64,6 @@ function mapRecurringPayment(
     isActive: row.is_active,
     type: row.type,
     category: row.categories,
-    accountId: row.account_id,
-    account: row.accounts ?? null,
     paidOn: paidByExpense.get(row.id) ?? null,
     paidAmount: paidAmountByExpense.get(row.id) ?? null,
     paidCurrency: paidCurrencyByExpense.get(row.id) ?? null,
@@ -104,8 +95,6 @@ export async function getRecurringPayments(
       notes,
       is_active,
       type,
-      account_id,
-      accounts!account_id(id, name, color, currency),
       categories(id, name, color, icon)
     `,
     )

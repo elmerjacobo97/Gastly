@@ -2,7 +2,6 @@ import { format } from "date-fns";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { getAccounts } from "@/features/accounts/server/queries";
 import { getCategories } from "@/features/categories/server/queries";
 import { RecurringPaymentsPanel } from "@/features/recurring-payments/components/recurring-payments-panel";
 import {
@@ -36,9 +35,8 @@ export default async function RecurringPaymentsPage({
 
   const { month } = await searchParams;
   const monthDate = parseMonth(month);
-  const [payments, accounts, categories] = await Promise.all([
+  const [payments, categories] = await Promise.all([
     getRecurringPayments(monthDate),
-    getAccounts(),
     getCategories(),
   ]);
   const historyEntries = await Promise.all(
@@ -52,7 +50,6 @@ export default async function RecurringPaymentsPage({
     <RecurringPaymentsPanel
       payments={payments}
       historyByPaymentId={Object.fromEntries(historyEntries)}
-      accounts={accounts}
       categories={categories}
       month={format(monthDate, "yyyy-MM")}
     />

@@ -4,8 +4,6 @@ import { runLogout } from "./commands/logout.js"
 import { runWhoami } from "./commands/whoami.js"
 import { runTransactions } from "./commands/transactions.js"
 import { runCategories } from "./commands/categories.js"
-import { runAccounts } from "./commands/accounts.js"
-import { runBalance } from "./commands/balance.js"
 import { runBudget } from "./commands/budget.js"
 import { runDebts } from "./commands/debts.js"
 import { getCliVersion } from "./version.js"
@@ -23,8 +21,6 @@ Commands:
   whoami        Show the authenticated user
   transactions  Manage transactions (new|list|search|update|delete)
   categories    List categories
-  accounts      List accounts with balance and currency
-  balance       Show account balances grouped by currency
   budget        Show budget vs spending for the month
   debts         Show all debts: loans, installments, custody, recurring
 
@@ -76,12 +72,6 @@ async function main(argv: string[]): Promise<void> {
         return
       case "categories":
         await runCategories(rest)
-        return
-      case "accounts":
-        await runAccounts(rest)
-        return
-      case "balance":
-        await runBalance(rest)
         return
       case "budget":
         await runBudget(rest)

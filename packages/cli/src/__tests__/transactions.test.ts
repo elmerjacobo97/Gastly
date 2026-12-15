@@ -26,6 +26,7 @@ type QueryBuilder = {
   insert: ReturnType<typeof vi.fn>
   eq: ReturnType<typeof vi.fn>
   ilike: ReturnType<typeof vi.fn>
+  limit: ReturnType<typeof vi.fn>
   single: ReturnType<typeof vi.fn>
   then: (
     onFulfilled?: (value: SupabaseResult) => unknown,
@@ -40,6 +41,7 @@ function queryBuilder(result: SupabaseResult): QueryBuilder {
   builder.insert = vi.fn(chain)
   builder.eq = vi.fn(chain)
   builder.ilike = vi.fn(chain)
+  builder.limit = vi.fn(chain)
   builder.single = vi.fn(chain)
   builder.then = (onFulfilled, onRejected) =>
     Promise.resolve(result).then(onFulfilled, onRejected)
@@ -99,6 +101,54 @@ describe("transactions currency", () => {
     )
     expect(writeJsonMock).toHaveBeenCalledWith(
       expect.objectContaining({ currency: "USD", amount: 50 }),
+    )
+  })
+
+  it("creates a refund using an expense category when no category is specified", async () => {
+    const categories = queryBuilder({
+      data: { id: "food" },
+      error: null,
+    })
+    const transactions = queryBuilder({
+      data: {
+        id: "transaction-2",
+        type: "refund",
+        amount: 10,
+        currency: "PEN",
+        description: "Devolución almuerzo",
+        occurred_on: "2026-10-05",
+        notes: null,
+        categories: { name: "Food" },
+      },
+      error: null,
+    })
+    const supabase = {
+      from: vi.fn((table: string) =>
+        table === "categories" ? categories : transactions,
+      ),
+    }
+    createAuthedClientMock.mockResolvedValue({
+      supabase,
+      session: { userId: "user-1" },
+    })
+
+    await runTransactions([
+      "new",
+      "--type",
+      "refund",
+      "--amount",
+      "10",
+      "-d",
+      "Devolución almuerzo",
+      "--json",
+    ])
+
+    expect(categories.eq).toHaveBeenCalledWith("type", "expense")
+    expect(transactions.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "refund", amount: 10, category_id: "food" }),
+    )
+    expect(writeJsonMock).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "refund", amount: 10 }),
     )
   })
 })

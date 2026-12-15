@@ -17,6 +17,7 @@ type MonthlyTransactionRow = {
 };
 
 type CategoryExpenseRow = {
+  type: string;
   amount: number | string;
   currency: CurrencyCode;
   category_id: string | null;
@@ -99,11 +100,13 @@ export async function getMonthlyTotals(months = 6): Promise<MonthlyTotal[]> {
     const entry = totals.get(key);
     if (!entry) continue;
     if (tx.type === "income") entry.income += Number(tx.amount);
+    else if (tx.type === "refund") entry.expenses -= Number(tx.amount);
     else entry.expenses += Number(tx.amount);
   }
 
   return Array.from(totals.values()).map((entry) => ({
     ...entry,
+    expenses: Math.max(0, entry.expenses),
     month: format(new Date(`${entry.monthDate}-01`), "MMM", { locale: es }),
   }));
 }
@@ -124,9 +127,9 @@ export async function getCategoryTotals(
     const { data: page, error } = await supabase
       .from("transactions")
       .select(
-        "amount, currency, category_id, categories(name, color, icon), id",
+        "type, amount, currency, category_id, categories(name, color, icon), id",
       )
-      .eq("type", "expense")
+      .in("type", ["expense", "refund"])
       .gte("occurred_on", start)
       .lte("occurred_on", end)
       .order("id", { ascending: true })
@@ -161,13 +164,14 @@ export async function getCategoryTotals(
       color,
       icon: cat?.icon ?? "tag",
     };
-    entry.value += Number(tx.amount);
+    entry.value +=
+      tx.type === "refund" ? -Number(tx.amount) : Number(tx.amount);
     totals.set(key, entry);
   }
 
   return CURRENCY_CODES.flatMap((currency) =>
     Array.from(totals.values())
-      .filter((entry) => entry.currency === currency)
+      .filter((entry) => entry.currency === currency && entry.value > 0)
       .sort((a, b) => b.value - a.value)
       .slice(0, 5)
       .map(({ name, value, color, icon }, i) => ({

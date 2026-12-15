@@ -17,7 +17,10 @@ import { Button } from "@/components/ui/button";
 import { CsvExportConfirmDialog } from "@/components/csv-export-confirm-dialog";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
-import { type Transaction } from "@/lib/transaction-types";
+import {
+  transactionTypeLabel,
+  type Transaction,
+} from "@/lib/transaction-types";
 import { CURRENCY_CODES, type CurrencyCode } from "@/lib/format";
 import { type ReportTypeFilter } from "@/features/reports/components/reports-visuals";
 
@@ -91,6 +94,8 @@ function computeMonthlyData(transactions: Transaction[]) {
     const key = transaction.occurredOn.slice(0, 7);
     const entry = map[key] ?? { income: 0, expenses: 0 };
     if (transaction.type === "income") entry.income += transaction.amount;
+    else if (transaction.type === "refund")
+      entry.expenses -= transaction.amount;
     else entry.expenses += transaction.amount;
     map[key] = entry;
   }
@@ -98,15 +103,12 @@ function computeMonthlyData(transactions: Transaction[]) {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, data]) => ({
       month: format(new Date(`${key}-15`), "MMM", { locale: es }),
-      ...data,
+      income: data.income,
+      expenses: Math.max(0, data.expenses),
     }));
 }
 
 function computeCategoryBreakdown(transactions: Transaction[]) {
-  const total = transactions.reduce(
-    (sum, transaction) => sum + transaction.amount,
-    0,
-  );
   const map: Record<string, { amount: number; color: string; icon: string }> =
     {};
   for (const transaction of transactions) {
@@ -116,10 +118,18 @@ function computeCategoryBreakdown(transactions: Transaction[]) {
       color: transaction.category?.color ?? "gray",
       icon: transaction.category?.icon ?? "tag",
     };
-    entry.amount += transaction.amount;
+    entry.amount +=
+      transaction.type === "refund" ? -transaction.amount : transaction.amount;
     map[name] = entry;
   }
-  return Object.entries(map)
+  const positiveEntries = Object.entries(map).filter(
+    ([, entry]) => entry.amount > 0,
+  );
+  const total = positiveEntries.reduce(
+    (sum, [, entry]) => sum + entry.amount,
+    0,
+  );
+  return positiveEntries
     .map(([name, entry]) => ({
       name,
       ...entry,
@@ -132,11 +142,13 @@ function computeCategoryBreakdown(transactions: Transaction[]) {
 function computeRecurringVsVariable(transactions: Transaction[]) {
   const map: Record<string, { recurring: number; variable: number }> = {};
   for (const transaction of transactions.filter(
-    (item) => item.type === "expense",
+    (item) => item.type === "expense" || item.type === "refund",
   )) {
     const key = transaction.occurredOn.slice(0, 7);
     const entry = map[key] ?? { recurring: 0, variable: 0 };
-    if (transaction.recurringExpenseId) entry.recurring += transaction.amount;
+    if (transaction.type === "refund") entry.variable -= transaction.amount;
+    else if (transaction.recurringExpenseId)
+      entry.recurring += transaction.amount;
     else entry.variable += transaction.amount;
     map[key] = entry;
   }
@@ -144,7 +156,8 @@ function computeRecurringVsVariable(transactions: Transaction[]) {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, data]) => ({
       month: format(new Date(`${key}-15`), "MMM", { locale: es }),
-      ...data,
+      recurring: data.recurring,
+      variable: Math.max(0, data.variable),
     }));
 }
 
@@ -160,7 +173,7 @@ function exportToCSV(transactions: Transaction[], filename: string) {
   ];
   const rows = transactions.map((transaction) => [
     transaction.occurredOn,
-    transaction.type === "expense" ? "Gasto" : "Ingreso",
+    transactionTypeLabel(transaction.type),
     transaction.description,
     transaction.category?.name ?? "Sin categoría",
     transaction.amount.toString(),
@@ -215,10 +228,15 @@ export function ReportsPanel({ transactions }: ReportsPanelProps) {
   const totalIncome = currencyTransactions
     .filter((transaction) => transaction.type === "income")
     .reduce((sum, transaction) => sum + transaction.amount, 0);
-  const totalExpenses = currencyTransactions
+  const grossExpenses = currencyTransactions
     .filter((transaction) => transaction.type === "expense")
     .reduce((sum, transaction) => sum + transaction.amount, 0);
-  const balance = totalIncome - totalExpenses;
+  const totalRefunds = currencyTransactions
+    .filter((transaction) => transaction.type === "refund")
+    .reduce((sum, transaction) => sum + transaction.amount, 0);
+  const rawNetExpenses = grossExpenses - totalRefunds;
+  const totalExpenses = Math.max(0, rawNetExpenses);
+  const balance = totalIncome - rawNetExpenses;
   const savingsRate =
     totalIncome > 0 ? Math.round((balance / totalIncome) * 100) : 0;
   const recurringExpenses = currencyTransactions.filter(
@@ -233,16 +251,19 @@ export function ReportsPanel({ transactions }: ReportsPanelProps) {
     (sum, transaction) => sum + transaction.amount,
     0,
   );
-  const totalVariable = variableExpenses.reduce(
-    (sum, transaction) => sum + transaction.amount,
+  const totalVariable = Math.max(
     0,
+    variableExpenses.reduce((sum, transaction) => sum + transaction.amount, 0) -
+      totalRefunds,
   );
   const monthlyData = computeMonthlyData(currencyTransactions);
   const recurringVsVariableData =
     computeRecurringVsVariable(currencyTransactions);
   const breakdownType = typeFilter === "all" ? "expense" : typeFilter;
-  const filteredForBreakdown = currencyTransactions.filter(
-    (transaction) => transaction.type === breakdownType,
+  const filteredForBreakdown = currencyTransactions.filter((transaction) =>
+    breakdownType === "expense"
+      ? transaction.type === "expense" || transaction.type === "refund"
+      : transaction.type === breakdownType,
   );
   const categoryBreakdown = computeCategoryBreakdown(filteredForBreakdown);
   const maxCategory = categoryBreakdown[0]?.amount ?? 1;

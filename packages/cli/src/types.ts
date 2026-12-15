@@ -9,7 +9,8 @@ export type GastlySession = {
   refreshToken: string
 }
 
-export type TransactionType = "expense" | "income"
+export type CategoryType = "expense" | "income"
+export type TransactionType = "expense" | "income" | "refund"
 
 export type TransactionRecord = {
   id: string
@@ -20,7 +21,7 @@ export type TransactionRecord = {
   occurredOn: string
   notes: string | null
   categoryName: string | null
-  categoryType: TransactionType | null
+  categoryType: CategoryType | null
   paymentMethod: string
   createdAt: string
 }
@@ -28,18 +29,9 @@ export type TransactionRecord = {
 export type CategoryRecord = {
   id: string
   name: string
-  type: TransactionType
+  type: CategoryType
   color: string
   icon: string
-}
-
-export type AccountRecord = {
-  id: string
-  name: string
-  currency: string
-  balance: number
-  color: string
-  notes: string | null
 }
 
 export type LoanSummary = {
@@ -82,7 +74,7 @@ export type RecurringPaymentRecord = {
   frequency: string
   nextDueOn: string
   isActive: boolean
-  type: TransactionType
+  type: CategoryType
   paidAmount: number | null
 }
 
@@ -93,12 +85,4 @@ export type BudgetRecord = {
   currency: string
   spent: number
   month: string
-}
-
-export type BalanceRecord = {
-  accountId: string
-  accountName: string
-  currency: string
-  balance: number
-  color: string
 }

@@ -12,16 +12,13 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { CreateRecurringPaymentDialog } from "@/features/recurring-payments/components/create-recurring-payment-dialog";
-import { type Account } from "@/lib/account-types";
 import { type Category } from "@/lib/category-types";
 
 type RecurringPaymentsEmptyStateProps = {
-  accounts: Account[];
   categories: Category[];
 };
 
 export function RecurringPaymentsEmptyState({
-  accounts,
   categories,
 }: RecurringPaymentsEmptyStateProps) {
   return (
@@ -39,10 +36,7 @@ export function RecurringPaymentsEmptyState({
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <CreateRecurringPaymentDialog
-              accounts={accounts}
-              categories={categories}
-            />
+            <CreateRecurringPaymentDialog categories={categories} />
           </EmptyContent>
         </Empty>
       </CardContent>

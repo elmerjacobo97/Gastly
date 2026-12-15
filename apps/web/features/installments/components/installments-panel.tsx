@@ -20,19 +20,16 @@ import {
   type InstallmentPayment,
   type InstallmentPurchase,
 } from "@/lib/installment-types";
-import { type Account } from "@/lib/account-types";
 import { type Category } from "@/lib/category-types";
 
 type InstallmentsPanelProps = {
   purchases: InstallmentPurchase[];
-  accounts: Account[];
   categories: Category[];
   month: string;
 };
 
 export function InstallmentsPanel({
   purchases,
-  accounts,
   categories,
   month: monthStr,
 }: InstallmentsPanelProps) {
@@ -80,7 +77,7 @@ export function InstallmentsPanel({
         </div>
         <div className="flex items-center gap-3">
           <MonthNav value={month} allowFuture />
-          <InstallmentDialog accounts={accounts} categories={categories} />
+          <InstallmentDialog categories={categories} />
         </div>
       </section>
 
@@ -112,13 +109,12 @@ export function InstallmentsPanel({
       )}
 
       {purchases.length === 0 && (
-        <InstallmentsEmptyState accounts={accounts} categories={categories} />
+        <InstallmentsEmptyState categories={categories} />
       )}
 
       {editPurchase && (
         <EditInstallmentDialog
           purchase={editPurchase}
-          accounts={accounts}
           categories={categories}
           open={Boolean(editPurchase)}
           onOpenChange={(o) => !o && setEditPurchase(null)}

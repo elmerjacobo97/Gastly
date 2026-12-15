@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 
-import { AccountLabel } from "@/components/account-label";
 import { CategoryIconBadge } from "@/components/category-icon-badge";
 import { DateCell } from "@/components/date-cell";
 import { ProgressCell } from "@/components/progress-cell";
@@ -66,12 +65,7 @@ export function InstallmentPurchasesTable({
           return true;
         })
         .filter((purchase) =>
-          matchesQuery(
-            query,
-            purchase.description,
-            purchase.category?.name,
-            purchase.account?.name,
-          ),
+          matchesQuery(query, purchase.description, purchase.category?.name),
         ),
     [filter, purchases, query],
   );
@@ -100,7 +94,6 @@ export function InstallmentPurchasesTable({
             <TableHeader>
               <TableRow>
                 <TableHead>Compra</TableHead>
-                <TableHead>Cuenta</TableHead>
                 <TableHead>Progreso</TableHead>
                 <TableHead>Cuota</TableHead>
                 <TableHead>Vence</TableHead>
@@ -116,7 +109,7 @@ export function InstallmentPurchasesTable({
               {visiblePurchases.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={9}
+                    colSpan={8}
                     className="h-24 text-center text-sm text-muted-foreground"
                   >
                     Sin resultados.
@@ -164,9 +157,6 @@ export function InstallmentPurchasesTable({
                             </span>
                           </div>
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <AccountLabel account={purchase.account} />
                       </TableCell>
                       <TableCell>
                         <ProgressCell percent={pctPaid}>

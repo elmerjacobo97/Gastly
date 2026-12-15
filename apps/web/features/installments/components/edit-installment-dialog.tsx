@@ -42,8 +42,6 @@ import {
 import { updateInstallmentPurchase } from "@/features/installments/server/actions";
 import { getNextPaymentDefault } from "@/features/installments/lib/installment-date-utils";
 import { type InstallmentPurchase } from "@/lib/installment-types";
-import { AccountSelect } from "@/components/account-select";
-import { type Account } from "@/lib/account-types";
 import { type Category } from "@/lib/category-types";
 
 function getLastPaymentDate(
@@ -64,7 +62,6 @@ function getLastPaymentDate(
 
 type EditInstallmentDialogProps = {
   purchase: InstallmentPurchase;
-  accounts: Account[];
   categories: Category[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -219,13 +216,11 @@ function EditInstallmentFinancialFields({
 
 function EditInstallmentPaymentFields({
   form,
-  accounts,
   canEditFinancials,
   totalInstallments,
   alreadyPaid,
 }: {
   form: UseFormReturn<InstallmentPurchaseValues>;
-  accounts: Account[];
   canEditFinancials: boolean;
   totalInstallments: number;
   alreadyPaid: number | undefined;
@@ -298,27 +293,6 @@ function EditInstallmentPaymentFields({
 
       <Controller
         control={form.control}
-        name="accountId"
-        render={({ field }) => (
-          <Field>
-            <FieldLabel htmlFor="ei-account">
-              Cuenta de débito{" "}
-              <span className="font-normal text-muted-foreground">
-                (opcional)
-              </span>
-            </FieldLabel>
-            <AccountSelect
-              accounts={accounts}
-              id="ei-account"
-              value={field.value ?? ""}
-              onChange={field.onChange}
-            />
-          </Field>
-        )}
-      />
-
-      <Controller
-        control={form.control}
         name="notes"
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
@@ -345,7 +319,6 @@ function EditInstallmentPaymentFields({
 function EditInstallmentForm({
   form,
   categories,
-  accounts,
   canEditFinancials,
   total,
   interest,
@@ -355,7 +328,6 @@ function EditInstallmentForm({
   alreadyPaid,
   onSubmit,
 }: EditInstallmentFinancialFieldsProps & {
-  accounts: Account[];
   totalInstallments: number;
   alreadyPaid: number | undefined;
   onSubmit: (values: InstallmentPurchaseValues) => void;
@@ -395,7 +367,6 @@ function EditInstallmentForm({
         />
         <EditInstallmentPaymentFields
           form={form}
-          accounts={accounts}
           canEditFinancials={canEditFinancials}
           totalInstallments={totalInstallments}
           alreadyPaid={alreadyPaid}
@@ -407,7 +378,6 @@ function EditInstallmentForm({
 
 export function EditInstallmentDialog({
   purchase,
-  accounts,
   categories,
   open,
   onOpenChange,
@@ -427,7 +397,6 @@ export function EditInstallmentDialog({
     totalInstallments: purchaseTotalInstallments,
     interestAmount: purchaseInterestAmount,
     firstPaymentOn: purchaseFirstPaymentOn,
-    accountId,
     notes,
   } = purchase;
   const categoryId = category?.id ?? "";
@@ -446,7 +415,6 @@ export function EditInstallmentDialog({
       totalInstallments: purchaseTotalInstallments,
       firstPaymentOn: purchaseFirstPaymentOn,
       alreadyPaid: externallyPaidCount,
-      accountId: accountId ?? "",
       notes: notes ?? "",
     }),
     [
@@ -457,7 +425,6 @@ export function EditInstallmentDialog({
       purchaseInterestAmount,
       purchaseFirstPaymentOn,
       externallyPaidCount,
-      accountId,
       notes,
     ],
   );
@@ -521,7 +488,7 @@ export function EditInstallmentDialog({
           <DialogDescription>
             {canEditFinancials
               ? "Sin pagos registrados en app — puedes editar todos los campos."
-              : "Ya hay pagos registrados — solo puedes editar descripción, categoría, cuenta y notas."}
+              : "Ya hay pagos registrados — solo puedes editar descripción, categoría y notas."}
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className="-mx-4 min-h-0">
@@ -529,7 +496,6 @@ export function EditInstallmentDialog({
             <EditInstallmentForm
               form={form}
               categories={categories}
-              accounts={accounts}
               canEditFinancials={canEditFinancials}
               total={total}
               interest={interest}

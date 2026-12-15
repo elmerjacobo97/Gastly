@@ -14,90 +14,6 @@ export type Database = {
   };
   public: {
     Tables: {
-      account_transfers: {
-        Row: {
-          amount: number;
-          created_at: string;
-          from_account_id: string;
-          id: string;
-          notes: string | null;
-          occurred_on: string;
-          to_account_id: string;
-          user_id: string;
-        };
-        Insert: {
-          amount: number;
-          created_at?: string;
-          from_account_id: string;
-          id?: string;
-          notes?: string | null;
-          occurred_on: string;
-          to_account_id: string;
-          user_id: string;
-        };
-        Update: {
-          amount?: number;
-          created_at?: string;
-          from_account_id?: string;
-          id?: string;
-          notes?: string | null;
-          occurred_on?: string;
-          to_account_id?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "account_transfers_from_account_id_fkey";
-            columns: ["from_account_id"];
-            isOneToOne: false;
-            referencedRelation: "accounts";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "account_transfers_to_account_id_fkey";
-            columns: ["to_account_id"];
-            isOneToOne: false;
-            referencedRelation: "accounts";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      accounts: {
-        Row: {
-          balance: number;
-          color: string;
-          created_at: string;
-          currency: string;
-          id: string;
-          name: string;
-          notes: string | null;
-          updated_at: string;
-          user_id: string;
-        };
-        Insert: {
-          balance?: number;
-          color?: string;
-          created_at?: string;
-          currency?: string;
-          id?: string;
-          name: string;
-          notes?: string | null;
-          updated_at?: string;
-          user_id: string;
-        };
-        Update: {
-          balance?: number;
-          color?: string;
-          created_at?: string;
-          currency?: string;
-          id?: string;
-          name?: string;
-          notes?: string | null;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Relationships: [];
-      };
       budgets: {
         Row: {
           amount: number;
@@ -302,7 +218,6 @@ export type Database = {
       };
       installment_purchases: {
         Row: {
-          account_id: string | null;
           category_id: string | null;
           created_at: string;
           description: string;
@@ -315,7 +230,6 @@ export type Database = {
           user_id: string;
         };
         Insert: {
-          account_id?: string | null;
           category_id?: string | null;
           created_at?: string;
           description: string;
@@ -328,7 +242,6 @@ export type Database = {
           user_id: string;
         };
         Update: {
-          account_id?: string | null;
           category_id?: string | null;
           created_at?: string;
           description?: string;
@@ -341,13 +254,6 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [
-          {
-            foreignKeyName: "installment_purchases_account_id_fkey";
-            columns: ["account_id"];
-            isOneToOne: false;
-            referencedRelation: "accounts";
-            referencedColumns: ["id"];
-          },
           {
             foreignKeyName: "installment_purchases_category_id_fkey";
             columns: ["category_id"];
@@ -565,7 +471,6 @@ export type Database = {
       };
       recurring_expenses: {
         Row: {
-          account_id: string | null;
           amount: number;
           billing_day: number;
           category_id: string | null;
@@ -584,7 +489,6 @@ export type Database = {
           user_id: string;
         };
         Insert: {
-          account_id?: string | null;
           amount: number;
           billing_day: number;
           category_id?: string | null;
@@ -603,7 +507,6 @@ export type Database = {
           user_id: string;
         };
         Update: {
-          account_id?: string | null;
           amount?: number;
           billing_day?: number;
           category_id?: string | null;
@@ -622,13 +525,6 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [
-          {
-            foreignKeyName: "recurring_expenses_account_id_fkey";
-            columns: ["account_id"];
-            isOneToOne: false;
-            referencedRelation: "accounts";
-            referencedColumns: ["id"];
-          },
           {
             foreignKeyName: "recurring_expenses_category_id_fkey";
             columns: ["category_id"];
@@ -806,8 +702,6 @@ export type Database = {
       };
       transactions: {
         Row: {
-          account_amount: number | null;
-          account_id: string | null;
           amount: number;
           category_id: string | null;
           created_at: string;
@@ -829,8 +723,6 @@ export type Database = {
           user_id: string;
         };
         Insert: {
-          account_amount?: number | null;
-          account_id?: string | null;
           amount: number;
           category_id?: string | null;
           created_at?: string;
@@ -852,8 +744,6 @@ export type Database = {
           user_id: string;
         };
         Update: {
-          account_amount?: number | null;
-          account_id?: string | null;
           amount?: number;
           category_id?: string | null;
           created_at?: string;
@@ -875,13 +765,6 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [
-          {
-            foreignKeyName: "transactions_account_id_fkey";
-            columns: ["account_id"];
-            isOneToOne: false;
-            referencedRelation: "accounts";
-            referencedColumns: ["id"];
-          },
           {
             foreignKeyName: "transactions_category_id_fkey";
             columns: ["category_id"];
@@ -974,14 +857,6 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      decrement_account_balance: {
-        Args: { p_account_id: string; p_amount: number };
-        Returns: undefined;
-      };
-      increment_account_balance: {
-        Args: { p_account_id: string; p_amount: number };
-        Returns: undefined;
-      };
       start_ticket_timer: {
         Args: { p_ticket_id: string };
         Returns: {

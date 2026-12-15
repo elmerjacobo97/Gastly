@@ -16,10 +16,8 @@ import {
 } from "@/components/ui/table";
 import { MovementsEmptyState } from "@/features/transactions/components/movements-empty-state";
 import { formatCurrency } from "@/lib/format";
-import { AccountLabel } from "@/components/account-label";
 import { DateCell } from "@/components/date-cell";
 import { StatusBadge } from "@/components/status-badge";
-import { type Account } from "@/lib/account-types";
 import { type Category } from "@/lib/category-types";
 import { matchesQuery } from "@/lib/search";
 import {
@@ -33,6 +31,7 @@ const TYPE_OPTIONS: { value: TypeFilter; label: string }[] = [
   { value: "all", label: "Todos" },
   { value: "expense", label: "Gastos" },
   { value: "income", label: "Ingresos" },
+  { value: "refund", label: "Reembolsos" },
 ];
 
 function TransactionDescriptionCell({
@@ -49,6 +48,9 @@ function TransactionDescriptionCell({
         >
           {transaction.description}
         </span>
+        {transaction.type === "refund" && (
+          <StatusBadge tone="info">Reembolso</StatusBadge>
+        )}
         {transaction.recurringExpenseId && (
           <StatusBadge tone="muted">Recurrente</StatusBadge>
         )}
@@ -67,19 +69,17 @@ function TransactionDescriptionCell({
 
 function TransactionAmountCell({ transaction }: { transaction: Transaction }) {
   const isIncome = transaction.type === "income";
+  const isRefund = transaction.type === "refund";
+  const toneClass = isIncome
+    ? "text-emerald-600 dark:text-emerald-400"
+    : isRefund
+      ? "text-sky-600 dark:text-sky-400"
+      : "text-destructive";
+  const sign = isIncome || isRefund ? "+" : "-";
   return (
-    <div
-      className={`text-right font-medium tabular-nums ${
-        isIncome ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
-      }`}
-    >
-      {isIncome ? "+" : "-"}
+    <div className={`text-right font-medium tabular-nums ${toneClass}`}>
+      {sign}
       {formatCurrency(transaction.amount, transaction.currency)}
-      {transaction.accountAmount !== null && (
-        <div className="text-xs font-normal text-muted-foreground">
-          {formatCurrency(transaction.accountAmount)} en cuenta
-        </div>
-      )}
     </div>
   );
 }
@@ -87,7 +87,6 @@ function TransactionAmountCell({ transaction }: { transaction: Transaction }) {
 type MovementsTableProps = {
   rows: Transaction[];
   categories: Category[];
-  accounts: Account[];
   typeFilter: TypeFilter;
   onTypeFilterChange: (value: TypeFilter) => void;
   onEdit: (transaction: Transaction) => void;
@@ -97,14 +96,12 @@ type MovementsTableProps = {
 export function MovementsTable({
   rows,
   categories,
-  accounts,
   typeFilter,
   onTypeFilterChange,
   onEdit,
   onDelete,
 }: MovementsTableProps) {
   const [query, setQuery] = useState("");
-  const accountsById = new Map(accounts.map((a) => [a.id, a]));
 
   const visibleRows = rows.filter((transaction) =>
     matchesQuery(
@@ -112,7 +109,6 @@ export function MovementsTable({
       transaction.description,
       transaction.notes,
       transaction.category?.name,
-      accountsById.get(transaction.accountId ?? "")?.name,
     ),
   );
 
@@ -128,11 +124,7 @@ export function MovementsTable({
       </div>
 
       {rows.length === 0 ? (
-        <MovementsEmptyState
-          typeFilter={typeFilter}
-          categories={categories}
-          accounts={accounts}
-        />
+        <MovementsEmptyState typeFilter={typeFilter} categories={categories} />
       ) : (
         <div className="rounded-md border">
           <Table>
@@ -140,7 +132,6 @@ export function MovementsTable({
               <TableRow>
                 <TableHead>Descripción</TableHead>
                 <TableHead>Categoría</TableHead>
-                <TableHead>Cuenta</TableHead>
                 <TableHead>Fecha</TableHead>
                 <TableHead className="text-right">Monto</TableHead>
                 <TableHead className="sticky right-0 w-12 bg-card">
@@ -152,7 +143,7 @@ export function MovementsTable({
               {visibleRows.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={6}
+                    colSpan={5}
                     className="h-24 text-center text-sm text-muted-foreground"
                   >
                     Sin resultados.
@@ -177,11 +168,6 @@ export function MovementsTable({
                           {transaction.category?.name ?? "Sin categoría"}
                         </span>
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      <AccountLabel
-                        account={accountsById.get(transaction.accountId ?? "")}
-                      />
                     </TableCell>
                     <TableCell>
                       <DateCell value={transaction.occurredOn} />

@@ -40,13 +40,11 @@ describe("installmentPurchaseSchema", () => {
       interestAmount: 25,
       totalInstallments: 12,
       alreadyPaid: 3,
-      accountId: "acc-1",
       notes: "  sin seguro  ",
     });
 
     expect(parsed.totalInstallments).toBe(12);
     expect(parsed.alreadyPaid).toBe(3);
-    expect(parsed.accountId).toBe("acc-1");
     expect(parsed.notes).toBe("sin seguro");
   });
 
@@ -317,7 +315,6 @@ describe("pendingInstallmentsSchema", () => {
         id,
         description: "Laptop",
         totalInstallments: "6",
-        accountId: id,
         category: { id },
       },
     },
@@ -333,14 +330,13 @@ describe("pendingInstallmentsSchema", () => {
           id,
           description: "Laptop",
           totalInstallments: 6,
-          accountId: id,
           category: { id },
         },
       },
     ]);
   });
 
-  it("accepts a null account and null category", () => {
+  it("accepts a null category", () => {
     const parsed = pendingInstallmentsSchema.parse([
       {
         payment: { id, amount: 50, paymentNumber: 2 },
@@ -348,13 +344,11 @@ describe("pendingInstallmentsSchema", () => {
           id,
           description: "Laptop",
           totalInstallments: 6,
-          accountId: null,
           category: null,
         },
       },
     ]);
 
-    expect(parsed[0]?.purchase.accountId).toBeNull();
     expect(parsed[0]?.purchase.category).toBeNull();
   });
 

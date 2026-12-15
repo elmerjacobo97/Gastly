@@ -1,7 +1,7 @@
 import { createAuthedClient } from "../supabase-client.js"
 import { hasFlag } from "../flags.js"
 import { writeJson, writeLine } from "../format.js"
-import type { CategoryRecord, TransactionType } from "../types.js"
+import type { CategoryRecord, CategoryType } from "../types.js"
 
 const CATEGORIES_HELP = `Usage:
   gastly-cli categories list [--type <expense|income>] [--json]
@@ -24,7 +24,7 @@ export async function runCategories(args: string[]): Promise<void> {
 
   const json = hasFlag(args, "--json")
   const type = args.includes("--type")
-    ? (args[args.indexOf("--type") + 1] as TransactionType)
+    ? (args[args.indexOf("--type") + 1] as CategoryType)
     : undefined
 
   const { supabase } = await createAuthedClient()
@@ -43,7 +43,7 @@ export async function runCategories(args: string[]): Promise<void> {
   const categories: CategoryRecord[] = (data ?? []).map((row) => ({
     id: row.id,
     name: row.name,
-    type: row.type as TransactionType,
+    type: row.type as CategoryType,
     color: row.color,
     icon: row.icon,
   }))

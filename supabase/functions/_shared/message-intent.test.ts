@@ -89,3 +89,31 @@ Deno.test("passes through read-only intents", () => {
     intent: "balance",
   });
 });
+
+Deno.test("maps a valid refund using expense categories", () => {
+  const result = parseMessage(
+    {
+      intent: "transactions",
+      items: [
+        {
+          type: "refund",
+          amount: 10,
+          description: "devolución almuerzo",
+          category: "comida",
+        },
+      ],
+    },
+    categories,
+  );
+  assertEquals(result, {
+    intent: "transactions",
+    items: [
+      {
+        type: "refund",
+        amount: 10,
+        description: "Devolución almuerzo",
+        category: "Comida",
+      },
+    ],
+  });
+});

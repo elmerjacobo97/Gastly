@@ -6,14 +6,13 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CategoryCombobox } from "@/components/category-combobox";
 import { QuickCreateCategoryDialog } from "@/components/quick-create-category-dialog";
-import { type Category } from "@/lib/category-types";
-import { type TransactionType } from "@/lib/transaction-types";
+import { type Category, type CategoryType } from "@/lib/category-types";
 
 type CategorySelectProps = {
   categories: Category[];
   value: string;
   onChange: (id: string) => void;
-  type?: TransactionType;
+  type?: CategoryType;
   "aria-invalid"?: boolean;
   id?: string;
 };

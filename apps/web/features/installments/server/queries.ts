@@ -14,9 +14,7 @@ type PurchaseRow = {
   total_installments: number;
   first_payment_on: string;
   notes: string | null;
-  account_id: string | null;
   categories: { id: string; name: string; color: string; icon: string } | null;
-  accounts: { id: string; name: string; color: string } | null;
 };
 
 type PaymentRow = {
@@ -56,8 +54,6 @@ function mapPurchase(
     firstPaymentOn: row.first_payment_on,
     notes: row.notes,
     category: row.categories,
-    accountId: row.account_id,
-    account: row.accounts ?? null,
     payments,
     paidCount: paid.length,
     pendingCount: pending.length,
@@ -74,7 +70,7 @@ export async function getInstallmentPurchases(): Promise<
   const { data: purchases, error } = await supabase
     .from("installment_purchases")
     .select(
-      "id, description, installment_amount, interest_amount, total_installments, first_payment_on, notes, account_id, categories(id, name, color, icon), accounts!account_id(id, name, color)",
+      "id, description, installment_amount, interest_amount, total_installments, first_payment_on, notes, categories(id, name, color, icon)",
     )
     .order("created_at", { ascending: false })
     .overrideTypes<PurchaseRow[], { merge: false }>();

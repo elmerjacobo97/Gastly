@@ -32,7 +32,7 @@ import {
   type CategoryValues,
   categorySchema,
 } from "@/features/categories/schemas/category-schemas";
-import { type TransactionType } from "@/lib/transaction-types";
+import { type CategoryType } from "@/lib/category-types";
 
 const colorOptions = [
   { value: "red", hex: "#ef4444" },
@@ -58,7 +58,7 @@ const colorOptions = [
 type QuickCreateCategoryDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  defaultType: TransactionType;
+  defaultType: CategoryType;
   initialName?: string;
   onCreated: (id: string, name: string) => void;
 };

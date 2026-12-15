@@ -45,13 +45,11 @@ describe("recurringPaymentSchema", () => {
       frequency: "custom_months",
       intervalMonths: 3,
       paymentKind: "variable",
-      accountId: "acc-1",
       notes: "  sube cada trimestre  ",
     });
 
     expect(parsed.description).toBe("Mantenimiento");
     expect(parsed.intervalMonths).toBe(3);
-    expect(parsed.accountId).toBe("acc-1");
     expect(parsed.notes).toBe("sube cada trimestre");
   });
 
@@ -241,38 +239,6 @@ describe("recurringPaymentPaymentSchema", () => {
     });
   });
 
-  it("parses a foreign payment with the PEN amount charged", () => {
-    expect(
-      recurringPaymentPaymentSchema.parse({
-        amount: "10",
-        currency: "USD",
-        accountAmount: "37.5",
-        occurredOn: "2026-02-03",
-      }),
-    ).toEqual({
-      amount: 10,
-      currency: "USD",
-      accountAmount: 37.5,
-      occurredOn: "2026-02-03",
-    });
-  });
-
-  it("rejects a zero account amount", () => {
-    const result = recurringPaymentPaymentSchema.safeParse({
-      amount: "10",
-      currency: "USD",
-      accountAmount: "0",
-      occurredOn: "2026-02-03",
-    });
-
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues[0]?.message).toBe(
-        "El monto en soles debe ser mayor a 0.",
-      );
-    }
-  });
-
   it("rejects a zero amount", () => {
     const result = recurringPaymentPaymentSchema.safeParse({
       amount: "0",
@@ -362,7 +328,6 @@ describe("recurringPaymentRefSchema", () => {
     currency: "PEN",
     notes: null,
     category: { id },
-    accountId: id,
   };
 
   it("parses a valid ref and coerces the interval", () => {
@@ -372,15 +337,13 @@ describe("recurringPaymentRefSchema", () => {
     });
   });
 
-  it("accepts a null category and null account", () => {
+  it("accepts a null category", () => {
     const parsed = recurringPaymentRefSchema.parse({
       ...validRef,
       category: null,
-      accountId: null,
     });
 
     expect(parsed.category).toBeNull();
-    expect(parsed.accountId).toBeNull();
   });
 
   it("rejects an invalid id", () => {

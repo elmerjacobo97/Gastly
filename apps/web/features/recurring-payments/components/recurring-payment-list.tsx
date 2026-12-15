@@ -3,7 +3,6 @@
 import { HistoryIcon, PauseCircleIcon, PlayCircleIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { AccountLabel } from "@/components/account-label";
 import { CategoryIconBadge } from "@/components/category-icon-badge";
 import { DateCell } from "@/components/date-cell";
 import { RowActionsMenu } from "@/components/row-actions-menu";
@@ -90,12 +89,7 @@ export function RecurringPaymentList({
           (payment) => typeFilter === "all" || payment.type === typeFilter,
         )
         .filter((payment) =>
-          matchesQuery(
-            query,
-            payment.description,
-            payment.category?.name,
-            payment.account?.name,
-          ),
+          matchesQuery(query, payment.description, payment.category?.name),
         ),
     [payments, query, typeFilter],
   );
@@ -126,7 +120,6 @@ export function RecurringPaymentList({
               <TableRow>
                 <TableHead>Concepto</TableHead>
                 <TableHead>Frecuencia</TableHead>
-                <TableHead>Cuenta</TableHead>
                 <TableHead>Vence</TableHead>
                 <TableHead>Último pago</TableHead>
                 <TableHead>Estado</TableHead>
@@ -140,7 +133,7 @@ export function RecurringPaymentList({
               {visiblePayments.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={8}
+                    colSpan={7}
                     className="h-24 text-center text-sm text-muted-foreground"
                   >
                     Sin resultados.
@@ -197,9 +190,6 @@ export function RecurringPaymentList({
                               : "Monto variable"}
                           </span>
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <AccountLabel account={payment.account} />
                       </TableCell>
                       <TableCell>
                         <DateCell

@@ -34,16 +34,14 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { QuickCreateCategoryDialog } from "@/components/quick-create-category-dialog";
-import { type Account } from "@/lib/account-types";
 import { type Category } from "@/lib/category-types";
-import { TransactionAccountFields } from "@/features/transactions/components/transaction-account-fields";
-import { getAccountForAmount } from "@/features/transactions/lib/account-amount";
 import { updateTransaction } from "@/features/transactions/server/actions";
 import {
   type TransactionValues,
   transactionSchema,
 } from "@/features/transactions/schemas/transaction-schemas";
 import {
+  categoryTypeForTransaction,
   type Transaction,
   type TransactionType,
 } from "@/lib/transaction-types";
@@ -51,7 +49,6 @@ import {
 type EditTransactionDialogProps = {
   transaction: Transaction;
   categories: Category[];
-  accounts: Account[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -59,23 +56,13 @@ type EditTransactionDialogProps = {
 export function EditTransactionDialog({
   transaction,
   categories,
-  accounts,
   open,
   onOpenChange,
 }: EditTransactionDialogProps) {
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
 
-  const {
-    type,
-    amount,
-    currency,
-    description,
-    category,
-    occurredOn,
-    notes,
-    accountId,
-    accountAmount,
-  } = transaction;
+  const { type, amount, currency, description, category, occurredOn, notes } =
+    transaction;
   const categoryName = category?.name ?? "";
 
   const defaults = useMemo(
@@ -87,20 +74,8 @@ export function EditTransactionDialog({
       categoryName,
       occurredOn,
       notes: notes ?? "",
-      accountId: accountId ?? "",
-      accountAmount: accountAmount ?? undefined,
     }),
-    [
-      type,
-      amount,
-      currency,
-      description,
-      categoryName,
-      occurredOn,
-      notes,
-      accountId,
-      accountAmount,
-    ],
+    [type, amount, currency, description, categoryName, occurredOn, notes],
   );
 
   const form = useForm<TransactionValues>({
@@ -117,23 +92,15 @@ export function EditTransactionDialog({
 
   const [isPending, startTransition] = useTransition();
 
-  const existingCategories = categories.filter((c) => c.type === currentType);
+  const currentCategoryType = categoryTypeForTransaction(currentType);
+  const existingCategories = categories.filter(
+    (c) => c.type === currentCategoryType,
+  );
 
   function onSubmit(values: TransactionValues) {
-    const foreignAccount = getAccountForAmount(accounts, values);
-    if (foreignAccount && !values.accountAmount) {
-      form.setError("accountAmount", {
-        message: `Ingresa el monto en ${foreignAccount.currency}.`,
-      });
-      return;
-    }
-
     startTransition(async () => {
       try {
-        await updateTransaction(transaction.id, {
-          ...values,
-          accountAmount: foreignAccount ? values.accountAmount : undefined,
-        });
+        await updateTransaction(transaction.id, values);
         toast.success("Transacción actualizada");
         onOpenChange(false);
       } catch (error) {
@@ -150,7 +117,7 @@ export function EditTransactionDialog({
       <QuickCreateCategoryDialog
         open={quickCreateOpen}
         onOpenChange={setQuickCreateOpen}
-        defaultType={currentType}
+        defaultType={currentCategoryType}
         onCreated={(_id, name) =>
           form.setValue("categoryName", name, { shouldValidate: true })
         }
@@ -190,6 +157,9 @@ export function EditTransactionDialog({
                           </NativeSelectOption>
                           <NativeSelectOption value="income">
                             Ingreso
+                          </NativeSelectOption>
+                          <NativeSelectOption value="refund">
+                            Reembolso
                           </NativeSelectOption>
                         </NativeSelect>
                         {fieldState.invalid && (
@@ -284,11 +254,6 @@ export function EditTransactionDialog({
                         )}
                       </Field>
                     )}
-                  />
-                  <TransactionAccountFields
-                    control={form.control}
-                    accounts={accounts}
-                    idPrefix="et"
                   />
                   <Controller
                     control={form.control}

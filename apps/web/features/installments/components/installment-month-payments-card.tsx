@@ -2,7 +2,6 @@
 
 import { CheckCircle2Icon } from "lucide-react";
 
-import { AccountLabel } from "@/components/account-label";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -30,7 +29,7 @@ import {
 import { dueTone } from "@/lib/due-tone";
 import { formatCurrency } from "@/lib/format";
 
-const TEXT_COLUMNS = ["Compra", "Cuenta", "Vence", "Estado"];
+const TEXT_COLUMNS = ["Compra", "Vence", "Estado"];
 
 type MonthInstallment = {
   payment: InstallmentPayment;
@@ -127,9 +126,6 @@ export function InstallmentMonthPaymentsCard({
                           </span>
                         </div>
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      <AccountLabel account={purchase.account} />
                     </TableCell>
                     <TableCell>
                       <DateCell

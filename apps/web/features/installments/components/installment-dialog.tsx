@@ -42,8 +42,6 @@ import {
 } from "@/features/installments/schemas/installment-schemas";
 import { createInstallmentPurchase } from "@/features/installments/server/actions";
 import { getNextPaymentDefault } from "@/features/installments/lib/installment-date-utils";
-import { AccountSelect } from "@/components/account-select";
-import { type Account } from "@/lib/account-types";
 import { type Category } from "@/lib/category-types";
 
 function getLastPaymentDate(
@@ -63,7 +61,6 @@ function getLastPaymentDate(
 }
 
 type InstallmentDialogProps = {
-  accounts: Account[];
   categories: Category[];
   triggerLabel?: string;
 };
@@ -71,7 +68,6 @@ type InstallmentDialogProps = {
 function InstallmentForm({
   form,
   categories,
-  accounts,
   total,
   interest,
   installmentAmount,
@@ -82,7 +78,6 @@ function InstallmentForm({
 }: {
   form: UseFormReturn<InstallmentPurchaseValues>;
   categories: Category[];
-  accounts: Account[];
   total: number;
   interest: number;
   installmentAmount: number;
@@ -305,27 +300,6 @@ function InstallmentForm({
 
         <Controller
           control={form.control}
-          name="accountId"
-          render={({ field }) => (
-            <Field>
-              <FieldLabel htmlFor="inst-account">
-                Cuenta de débito{" "}
-                <span className="font-normal text-muted-foreground">
-                  (opcional)
-                </span>
-              </FieldLabel>
-              <AccountSelect
-                accounts={accounts}
-                id="inst-account"
-                value={field.value ?? ""}
-                onChange={field.onChange}
-              />
-            </Field>
-          )}
-        />
-
-        <Controller
-          control={form.control}
           name="notes"
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
@@ -351,7 +325,6 @@ function InstallmentForm({
 }
 
 export function InstallmentDialog({
-  accounts,
   categories,
   triggerLabel = "Nueva compra en cuotas",
 }: InstallmentDialogProps) {
@@ -370,7 +343,6 @@ export function InstallmentDialog({
       totalInstallments: 6,
       firstPaymentOn: getNextPaymentDefault(),
       alreadyPaid: 0 as number,
-      accountId: "",
       notes: "",
     },
   });
@@ -388,7 +360,6 @@ export function InstallmentDialog({
           totalInstallments: 6,
           firstPaymentOn: getNextPaymentDefault(),
           alreadyPaid: 0 as number,
-          accountId: "",
           notes: "",
         });
         setOpen(false);
@@ -447,7 +418,6 @@ export function InstallmentDialog({
             <InstallmentForm
               form={form}
               categories={categories}
-              accounts={accounts}
               total={total}
               interest={interest}
               installmentAmount={installmentAmount}

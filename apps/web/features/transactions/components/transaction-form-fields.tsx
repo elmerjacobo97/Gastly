@@ -42,6 +42,7 @@ export function TransactionAmountFields({
             >
               <NativeSelectOption value="expense">Gasto</NativeSelectOption>
               <NativeSelectOption value="income">Ingreso</NativeSelectOption>
+              <NativeSelectOption value="refund">Reembolso</NativeSelectOption>
             </NativeSelect>
             {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
           </Field>

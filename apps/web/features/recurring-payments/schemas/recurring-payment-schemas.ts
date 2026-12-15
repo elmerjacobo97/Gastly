@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { CURRENCY_CODES } from "@/lib/format";
-import { numberInput, optionalNumberInput } from "@/lib/validation";
+import { numberInput } from "@/lib/validation";
 
 export const recurringPaymentSchema = z.object({
   description: z.string().trim().min(2, "Ingresa un nombre."),
@@ -22,7 +22,6 @@ export const recurringPaymentSchema = z.object({
   ),
   paymentKind: z.enum(["fixed", "variable"]),
   nextDueOn: z.string().min(1, "Selecciona la proxima fecha de pago."),
-  accountId: z.string().optional(),
   notes: z.string().trim().optional(),
   type: z.enum(["expense", "income"]),
 });
@@ -42,9 +41,6 @@ export const recurringPaymentPaymentSchema = z.object({
       .positive("El monto real debe ser mayor a 0."),
   ),
   currency: z.enum(CURRENCY_CODES),
-  accountAmount: optionalNumberInput(
-    z.number().positive("El monto en soles debe ser mayor a 0."),
-  ),
   occurredOn: z.string().min(1, "Selecciona la fecha de pago."),
   notes: z.string().trim().optional(),
 });
@@ -75,5 +71,4 @@ export const recurringPaymentRefSchema = z.object({
   currency: z.enum(CURRENCY_CODES),
   notes: z.string().nullable(),
   category: z.object({ id: z.string().uuid() }).nullable(),
-  accountId: z.string().uuid().nullable(),
 });

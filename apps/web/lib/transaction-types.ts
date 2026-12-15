@@ -1,9 +1,21 @@
-import { type Category } from "@/lib/category-types";
+import { type Category, type CategoryType } from "@/lib/category-types";
 import { type CurrencyCode, type CurrencyTotals } from "@/lib/format";
 
-export const transactionTypes = ["expense", "income"] as const;
+export const transactionTypes = ["expense", "income", "refund"] as const;
 
 export type TransactionType = (typeof transactionTypes)[number];
+
+export function categoryTypeForTransaction(
+  type: TransactionType,
+): CategoryType {
+  return type === "income" ? "income" : "expense";
+}
+
+export function transactionTypeLabel(type: TransactionType): string {
+  if (type === "income") return "Ingreso";
+  if (type === "refund") return "Reembolso";
+  return "Gasto";
+}
 
 export type Transaction = {
   id: string;
@@ -15,8 +27,6 @@ export type Transaction = {
   notes: string | null;
   category: Category | null;
   recurringExpenseId: string | null;
-  accountId: string | null;
-  accountAmount: number | null;
 };
 
 export type TransactionSummary = {

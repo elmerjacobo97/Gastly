@@ -24,13 +24,11 @@ import {
 import { type PaymentHistoryEntry } from "@/lib/recurring-payment-types";
 import { type RecurringPaymentPaymentValues } from "@/features/recurring-payments/schemas/recurring-payment-schemas";
 import { type RecurringPayment } from "@/lib/recurring-payment-types";
-import { type Account } from "@/lib/account-types";
 import { type Category } from "@/lib/category-types";
 
 type RecurringPaymentsPanelProps = {
   payments: RecurringPayment[];
   historyByPaymentId: Record<string, PaymentHistoryEntry[]>;
-  accounts: Account[];
   categories: Category[];
   month: string;
 };
@@ -38,7 +36,6 @@ type RecurringPaymentsPanelProps = {
 export function RecurringPaymentsPanel({
   payments,
   historyByPaymentId,
-  accounts,
   categories,
   month: monthStr,
 }: RecurringPaymentsPanelProps) {
@@ -124,10 +121,7 @@ export function RecurringPaymentsPanel({
         </div>
         <div className="flex items-center gap-3">
           <MonthNav value={month} allowFuture />
-          <CreateRecurringPaymentDialog
-            accounts={accounts}
-            categories={categories}
-          />
+          <CreateRecurringPaymentDialog categories={categories} />
         </div>
       </section>
 
@@ -151,16 +145,12 @@ export function RecurringPaymentsPanel({
       />
 
       {payments.length === 0 && (
-        <RecurringPaymentsEmptyState
-          accounts={accounts}
-          categories={categories}
-        />
+        <RecurringPaymentsEmptyState categories={categories} />
       )}
 
       {editPayment && (
         <EditRecurringPaymentDialog
           payment={editPayment}
-          accounts={accounts}
           categories={categories}
           open={!!editPayment}
           onOpenChange={(open) => !open && setEditPayment(null)}

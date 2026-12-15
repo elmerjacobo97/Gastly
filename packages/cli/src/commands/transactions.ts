@@ -12,10 +12,19 @@ import {
   writeLine,
   writeError,
 } from "../format.js"
-import type { TransactionRecord, TransactionType } from "../types.js"
+import type { CategoryType, TransactionRecord, TransactionType } from "../types.js"
 
+const TRANSACTION_TYPES = ["expense", "income", "refund"] as const
 const TRANSACTION_CURRENCIES = ["PEN", "USD", "MXN"] as const
 const DEFAULT_CURRENCY = "PEN"
+
+function isTransactionType(value: string): value is TransactionType {
+  return (TRANSACTION_TYPES as readonly string[]).includes(value)
+}
+
+function categoryTypeForTransaction(type: TransactionType): CategoryType {
+  return type === "income" ? "income" : "expense"
+}
 
 function isTransactionCurrency(value: string): boolean {
   return (TRANSACTION_CURRENCIES as readonly string[]).includes(value)
@@ -34,7 +43,7 @@ const TRANSACTIONS_HELP = `Usage:
   gastly-cli transactions <subcommand> [options]
 
 Subcommands:
-  new       Create a transaction (expense or income)
+  new       Create a transaction (expense, income, or refund)
   list      List recent transactions
   search    Search transactions by description
   update    Update an existing transaction
@@ -45,10 +54,10 @@ Common options:
 `
 
 const NEW_HELP = `Usage:
-  gastly-cli transactions new --type <expense|income> --amount <N> -d <description> [options]
+  gastly-cli transactions new --type <expense|income|refund> --amount <N> -d <description> [options]
 
 Required:
-  --type <expense|income>   Transaction type
+  --type <expense|income|refund>  Transaction type
   --amount <N>              Amount (must be > 0)
   -d, --description <text>  Description (min 2 chars)
 
@@ -64,7 +73,7 @@ const UPDATE_HELP = `Usage:
   gastly-cli transactions update <id> [options]
 
 Options:
-  --type <expense|income>   New type
+  --type <expense|income|refund>  New type
   --amount <N>              New amount
   -d, --description <text>  New description
   --category <name>         New category name
@@ -149,7 +158,7 @@ async function runNew(args: string[]): Promise<void> {
   }
 
   const json = hasFlag(args, "--json")
-  const type = getFlagValue(args, "--type") as TransactionType | undefined
+  const type = getFlagValue(args, "--type")
   const amountStr = getFlagValue(args, "--amount")
   const description = getFlagValue(args, "-d") ?? getFlagValue(args, "--description")
   const categoryName = getFlagValue(args, "--category")
@@ -157,8 +166,8 @@ async function runNew(args: string[]): Promise<void> {
   const date = getFlagValue(args, "--date") ?? todayString()
   const notes = getFlagValue(args, "--notes")
 
-  if (!type || (type !== "expense" && type !== "income")) {
-    writeError("--type must be 'expense' or 'income'")
+  if (!type || !isTransactionType(type)) {
+    writeError("--type must be 'expense', 'income', or 'refund'")
     process.exitCode = 1
     return
   }
@@ -194,7 +203,7 @@ async function runNew(args: string[]): Promise<void> {
       .from("categories")
       .select("id")
       .eq("user_id", session.userId)
-      .eq("type", type)
+      .eq("type", categoryTypeForTransaction(type))
       .limit(1)
       .single()
     categoryId = defaultCat?.id ?? null
@@ -288,7 +297,7 @@ async function runList(args: string[]): Promise<void> {
     occurredOn: row.occurred_on,
     notes: row.notes,
     categoryName: joinField(row.categories, "name"),
-    categoryType: joinField(row.categories, "type") as TransactionType | null,
+    categoryType: joinField(row.categories, "type") as CategoryType | null,
     paymentMethod: row.payment_method ?? "cash",
     createdAt: row.created_at,
   }))
@@ -340,7 +349,7 @@ async function runSearch(args: string[]): Promise<void> {
     occurredOn: row.occurred_on,
     notes: row.notes,
     categoryName: joinField(row.categories, "name"),
-    categoryType: joinField(row.categories, "type") as TransactionType | null,
+    categoryType: joinField(row.categories, "type") as CategoryType | null,
     paymentMethod: "cash",
     createdAt: "",
   }))
@@ -392,7 +401,14 @@ async function runUpdate(args: string[]): Promise<void> {
     return
   }
 
-  const type = (getFlagValue(args, "--type") as TransactionType) ?? (existing.type as TransactionType)
+  const rawType = getFlagValue(args, "--type")
+  if (rawType !== undefined && !isTransactionType(rawType)) {
+    writeError("--type must be 'expense', 'income', or 'refund'")
+    process.exitCode = 1
+    return
+  }
+  const type: TransactionType =
+    rawType !== undefined ? rawType : (existing.type as TransactionType)
   const amountStr = getFlagValue(args, "--amount")
   const amount = amountStr ? Number(amountStr) : Number(existing.amount)
   const currency = getFlagValue(args, "--currency") ?? existing.currency ?? DEFAULT_CURRENCY

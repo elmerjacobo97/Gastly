@@ -28,19 +28,19 @@ import {
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { QuickCreateCategoryDialog } from "@/components/quick-create-category-dialog";
-import { type Account } from "@/lib/account-types";
 import { type Category } from "@/lib/category-types";
 import {
   TransactionAmountFields,
   TransactionDateField,
   TransactionNotesField,
 } from "@/features/transactions/components/transaction-form-fields";
-import { TransactionAccountFields } from "@/features/transactions/components/transaction-account-fields";
-import { getAccountForAmount } from "@/features/transactions/lib/account-amount";
 import { MIN_DESCRIPTION_LENGTH } from "@/features/transactions/lib/category-suggestion";
 import { createTransaction } from "@/features/transactions/server/actions";
 import { suggestCategory } from "@/features/transactions/server/suggest-category";
-import { type TransactionType } from "@/lib/transaction-types";
+import {
+  categoryTypeForTransaction,
+  type TransactionType,
+} from "@/lib/transaction-types";
 import {
   type TransactionValues,
   transactionSchema,
@@ -48,7 +48,6 @@ import {
 
 type CreateTransactionDialogProps = {
   categories: Category[];
-  accounts: Account[];
   defaultType?: TransactionType;
   lockType?: boolean;
   triggerLabel?: string;
@@ -75,14 +74,12 @@ function buildDefaultValues(
     categoryName: "",
     occurredOn: getToday(),
     notes: "",
-    accountId: "",
     ...initialValues,
   };
 }
 
 export function CreateTransactionDialog({
   categories,
-  accounts,
   defaultType = "expense",
   lockType = false,
   triggerLabel = "Nueva transacción",
@@ -113,7 +110,10 @@ export function CreateTransactionDialog({
     name: "type",
   }) as TransactionType;
 
-  const existingCategories = categories.filter((c) => c.type === currentType);
+  const currentCategoryType = categoryTypeForTransaction(currentType);
+  const existingCategories = categories.filter(
+    (c) => c.type === currentCategoryType,
+  );
 
   // A category the user picked is never overwritten; one we suggested is replaced on the next description.
   function canApplySuggestion() {
@@ -154,20 +154,9 @@ export function CreateTransactionDialog({
   }
 
   function onSubmit(values: TransactionValues) {
-    const foreignAccount = getAccountForAmount(accounts, values);
-    if (foreignAccount && !values.accountAmount) {
-      form.setError("accountAmount", {
-        message: `Ingresa el monto en ${foreignAccount.currency}.`,
-      });
-      return;
-    }
-
     startTransition(async () => {
       try {
-        await createTransaction({
-          ...values,
-          accountAmount: foreignAccount ? values.accountAmount : undefined,
-        });
+        await createTransaction(values);
         toast.success("Transacción registrada");
         form.reset(buildDefaultValues(defaultType));
         setOpen(false);
@@ -193,7 +182,7 @@ export function CreateTransactionDialog({
       <QuickCreateCategoryDialog
         open={quickCreateOpen}
         onOpenChange={setQuickCreateOpen}
-        defaultType={currentType}
+        defaultType={currentCategoryType}
         onCreated={(_id, name) => setCategoryManually(name)}
       />
       <Dialog open={open} onOpenChange={setOpen}>
@@ -202,7 +191,8 @@ export function CreateTransactionDialog({
           <DialogHeader>
             <DialogTitle>Nueva transacción</DialogTitle>
             <DialogDescription>
-              Registra un ingreso o gasto para mantener tu balance al día.
+              Registra un ingreso, gasto o reembolso para mantener tu balance al
+              día.
             </DialogDescription>
           </DialogHeader>
           <ScrollArea className="-mx-4 min-h-0">
@@ -266,11 +256,6 @@ export function CreateTransactionDialog({
                     )}
                   />
                   <TransactionDateField control={form.control} idPrefix="ct" />
-                  <TransactionAccountFields
-                    control={form.control}
-                    accounts={accounts}
-                    idPrefix="ct"
-                  />
                   <TransactionNotesField control={form.control} idPrefix="ct" />
                 </FieldGroup>
               </form>

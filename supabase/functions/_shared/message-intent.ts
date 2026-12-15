@@ -2,7 +2,7 @@ export const MAX_ITEMS = 5;
 export const MAX_AMOUNT = 100_000;
 
 export type ParsedItem = {
-  type: "expense" | "income";
+  type: "expense" | "income" | "refund";
   amount: number;
   description: string;
   category: string | null;
@@ -25,7 +25,7 @@ export const MESSAGE_SCHEMA = {
       items: {
         type: "object",
         properties: {
-          type: { type: "string", enum: ["expense", "income"] },
+          type: { type: "string", enum: ["expense", "income", "refund"] },
           amount: { type: ["number", "null"] },
           description: { type: "string" },
           category: { type: ["string", "null"] },
@@ -61,7 +61,13 @@ function parseItem(
   categoryNames: { expense: string[]; income: string[] },
 ): ParsedItem | "missing_amount" | null {
   if (!isRecord(raw)) return null;
-  if (raw.type !== "expense" && raw.type !== "income") return null;
+  if (
+    raw.type !== "expense" &&
+    raw.type !== "income" &&
+    raw.type !== "refund"
+  ) {
+    return null;
+  }
 
   if (raw.amount === null || raw.amount === undefined) return "missing_amount";
   if (
@@ -76,15 +82,19 @@ function parseItem(
   const description =
     typeof raw.description === "string" ? raw.description.trim() : "";
 
+  const categoryType = raw.type === "income" ? "income" : "expense";
+  const defaultDescription =
+    raw.type === "expense"
+      ? "Gasto desde Telegram"
+      : raw.type === "refund"
+        ? "Reembolso desde Telegram"
+        : "Ingreso desde Telegram";
+
   return {
     type: raw.type,
     amount: Math.round(raw.amount * 100) / 100,
-    description:
-      capitalize(description.slice(0, 120)) ||
-      (raw.type === "expense"
-        ? "Gasto desde Telegram"
-        : "Ingreso desde Telegram"),
-    category: matchCategory(raw.category, categoryNames[raw.type]),
+    description: capitalize(description.slice(0, 120)) || defaultDescription,
+    category: matchCategory(raw.category, categoryNames[categoryType]),
   };
 }
 

@@ -35,6 +35,13 @@ export function aggregateBudgetExpenses(
     }
   }
 
+  for (const currency of Object.keys(totalByCurrency) as CurrencyCode[]) {
+    totalByCurrency[currency] = Math.max(0, totalByCurrency[currency] ?? 0);
+  }
+  for (const key of Object.keys(categoryByCurrency)) {
+    categoryByCurrency[key] = Math.max(0, categoryByCurrency[key] ?? 0);
+  }
+
   return { totalByCurrency, categoryByCurrency };
 }
 

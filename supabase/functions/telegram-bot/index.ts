@@ -10,7 +10,7 @@ import { parseMessage } from "../_shared/message-intent.ts";
 import { hasValidWebhookSecret } from "../_shared/webhook-auth.ts";
 
 const HELP_TEXT =
-  "Comandos disponibles:\n\n/gaste &lt;monto&gt; &lt;descripción&gt;\n/ingreso &lt;monto&gt; &lt;descripción&gt;\n/saldo\n/pagos\n/resumen\n/deshacer\n\nO escribe (o envía una nota de voz) en lenguaje natural: <i>gasté 45 en almuerzo</i>";
+  "Comandos disponibles:\n\n/gaste &lt;monto&gt; &lt;descripción&gt;\n/ingreso &lt;monto&gt; &lt;descripción&gt;\n/reembolso &lt;monto&gt; &lt;descripción&gt;\n/saldo\n/pagos\n/resumen\n/deshacer\n\nO escribe (o envía una nota de voz) en lenguaje natural: <i>gasté 45 en almuerzo</i>";
 
 const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
 const TELEGRAM_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN")!;
@@ -126,7 +126,7 @@ async function handleStart(
 
   await sendMessage(
     chatId,
-    "✅ <b>Cuenta vinculada correctamente.</b>\n\nComandos disponibles:\n/gaste &lt;monto&gt; &lt;descripción&gt;\n/ingreso &lt;monto&gt; &lt;descripción&gt;\n/saldo\n/pagos\n/resumen",
+    "✅ <b>Cuenta vinculada correctamente.</b>\n\nComandos disponibles:\n/gaste &lt;monto&gt; &lt;descripción&gt;\n/ingreso &lt;monto&gt; &lt;descripción&gt;\n/reembolso &lt;monto&gt; &lt;descripción&gt;\n/saldo\n/pagos\n/resumen",
   );
 }
 
@@ -232,6 +232,58 @@ async function handleIngreso(chatId: number, userId: string, args: string) {
   );
 }
 
+// /reembolso 10 almuerzo → register refund
+async function handleReembolso(chatId: number, userId: string, args: string) {
+  const parts = args.trim().split(" ");
+  const amount = Number(parts[0]);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    await sendMessage(
+      chatId,
+      "❌ Formato: /reembolso &lt;monto&gt; &lt;descripción&gt;\nEjemplo: /reembolso 10 devolución almuerzo",
+    );
+    return;
+  }
+
+  const description =
+    parts.slice(1).join(" ").trim() || "Reembolso desde Telegram";
+
+  const { data: categories } = await supabase
+    .from("categories")
+    .select("id, name")
+    .eq("user_id", userId)
+    .eq("type", "expense");
+
+  let categoryId: string | null = null;
+  if (categories && description) {
+    const lower = description.toLowerCase();
+    const match = categories.find((c) => lower.includes(c.name.toLowerCase()));
+    if (match) categoryId = match.id;
+  }
+
+  const today = dateInTimeZone(new Date(), "America/Lima");
+  const { error } = await supabase.from("transactions").insert({
+    user_id: userId,
+    type: "refund",
+    source: "telegram",
+    amount,
+    description,
+    category_id: categoryId,
+    occurred_on: today,
+  });
+
+  if (error) {
+    await sendMessage(chatId, `❌ Error al registrar: ${error.message}`);
+    return;
+  }
+
+  const categoryName = categories?.find((c) => c.id === categoryId)?.name;
+  const reply = categoryName
+    ? `✅ Reembolso registrado\n<b>${formatCurrency(amount)}</b> — ${description}\nCategoría: ${categoryName}`
+    : `✅ Reembolso registrado\n<b>${formatCurrency(amount)}</b> — ${description}\n<i>Sin categoría — asígnala en Gastly</i>`;
+
+  await sendMessage(chatId, reply);
+}
+
 // /saldo → available balance this month
 async function handleSaldo(chatId: number, userId: string) {
   const { monthKey, start, endExclusive } = currentMonthRange();
@@ -244,13 +296,15 @@ async function handleSaldo(chatId: number, userId: string) {
     .lt("occurred_on", endExclusive);
 
   let actualIncome = 0;
-  let totalExpenses = 0;
+  let rawExpenses = 0;
   for (const transaction of transactions ?? []) {
     if (transaction.type === "income") actualIncome += transaction.amount;
-    if (transaction.type === "expense") totalExpenses += transaction.amount;
+    if (transaction.type === "expense") rawExpenses += transaction.amount;
+    if (transaction.type === "refund") rawExpenses -= transaction.amount;
   }
 
-  const balance = actualIncome - totalExpenses;
+  const totalExpenses = Math.max(0, rawExpenses);
+  const balance = actualIncome - rawExpenses;
   const available = Math.max(balance, 0);
 
   await sendMessage(
@@ -310,11 +364,14 @@ async function handleResumen(chatId: number, userId: string) {
     .filter((t) => t.type === "income")
     .reduce((sum, t) => sum + t.amount, 0);
 
-  const expenses = (transactions ?? [])
-    .filter((t) => t.type === "expense")
-    .reduce((sum, t) => sum + t.amount, 0);
+  const rawExpenses = (transactions ?? []).reduce((sum, t) => {
+    if (t.type === "expense") return sum + t.amount;
+    if (t.type === "refund") return sum - t.amount;
+    return sum;
+  }, 0);
 
-  const balance = income - expenses;
+  const expenses = Math.max(0, rawExpenses);
+  const balance = income - rawExpenses;
 
   const msg = `📈 <b>Resumen ${monthKey}</b>\n\nIngresos: ${formatCurrency(income)}\nGastos: ${formatCurrency(expenses)}\nBalance: <b>${formatCurrency(balance)}</b>`;
 
@@ -421,17 +478,21 @@ async function handleFreeText(chatId: number, userId: string, text: string) {
   }
 
   const today = dateInTimeZone(new Date(), "America/Lima");
-  const rows = parsed.items.map((item) => ({
-    user_id: userId,
-    source: "telegram",
-    type: item.type,
-    amount: item.amount,
-    description: item.description,
-    category_id:
-      categories?.find((c) => c.type === item.type && c.name === item.category)
-        ?.id ?? null,
-    occurred_on: today,
-  }));
+  const rows = parsed.items.map((item) => {
+    const categoryType = item.type === "income" ? "income" : "expense";
+    return {
+      user_id: userId,
+      source: "telegram",
+      type: item.type,
+      amount: item.amount,
+      description: item.description,
+      category_id:
+        categories?.find(
+          (c) => c.type === categoryType && c.name === item.category,
+        )?.id ?? null,
+      occurred_on: today,
+    };
+  });
 
   const { error } = await supabase.from("transactions").insert(rows);
   if (error) {
@@ -448,7 +509,9 @@ async function handleFreeText(chatId: number, userId: string, text: string) {
       ? `✅ ${parsed.items.length} movimientos registrados`
       : parsed.items[0].type === "expense"
         ? "✅ Gasto registrado"
-        : "✅ Ingreso registrado";
+        : parsed.items[0].type === "refund"
+          ? "✅ Reembolso registrado"
+          : "✅ Ingreso registrado";
   await sendMessage(chatId, `${title}\n${lines.join("\n")}`);
 }
 
@@ -575,6 +638,9 @@ Deno.serve(async (req) => {
         break;
       case "/ingreso":
         await handleIngreso(chatId, userId, args);
+        break;
+      case "/reembolso":
+        await handleReembolso(chatId, userId, args);
         break;
       case "/saldo":
         await handleSaldo(chatId, userId);

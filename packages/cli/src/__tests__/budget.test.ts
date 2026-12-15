@@ -25,6 +25,7 @@ function queryBuilder(data: unknown) {
   Object.assign(builder, {
     select: vi.fn(chain),
     eq: vi.fn(chain),
+    in: vi.fn(chain),
     gte: vi.fn(chain),
     lte: vi.fn(chain),
     order: vi.fn(chain),
@@ -56,9 +57,10 @@ describe("runBudget", () => {
       },
     ])
     const transactions = queryBuilder([
-      { category_id: "food", amount: 25, currency: "PEN" },
-      { category_id: "food", amount: 12, currency: "USD" },
-      { category_id: "food", amount: 9, currency: "PEN" },
+      { type: "expense", category_id: "food", amount: 25, currency: "PEN" },
+      { type: "expense", category_id: "food", amount: 12, currency: "USD" },
+      { type: "expense", category_id: "food", amount: 9, currency: "PEN" },
+      { type: "refund", category_id: "food", amount: 10, currency: "PEN" },
     ])
     const supabase = {
       from: vi.fn((table: string) =>
@@ -75,7 +77,7 @@ describe("runBudget", () => {
         categoryName: "Comida",
         amount: 100,
         currency: "PEN",
-        spent: 34,
+        spent: 24,
         month: "2026-10",
       },
       {

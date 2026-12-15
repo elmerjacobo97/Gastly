@@ -29,12 +29,12 @@ export async function runBudget(args: string[]): Promise<void> {
 
   if (budgetError) throw new Error(budgetError.message)
 
-  const transactions: { category_id: string | null; amount: number; currency: string }[] = []
+  const transactions: { type: string; category_id: string | null; amount: number; currency: string }[] = []
   for (let offset = 0; ; offset += PAGE_SIZE) {
     const { data, error } = await supabase
       .from("transactions")
-      .select("category_id, amount, currency, id")
-      .eq("type", "expense")
+      .select("type, category_id, amount, currency, id")
+      .in("type", ["expense", "refund"])
       .gte("occurred_on", monthStart)
       .lte("occurred_on", monthEnd)
       .order("id", { ascending: true })
@@ -49,7 +49,8 @@ export async function runBudget(args: string[]): Promise<void> {
   for (const tx of transactions) {
     const key = `${tx.category_id ?? "uncategorized"}:${tx.currency}`
     const current = spentByCategory.get(key) ?? 0
-    spentByCategory.set(key, current + Number(tx.amount))
+    const delta = tx.type === "refund" ? -Number(tx.amount) : Number(tx.amount)
+    spentByCategory.set(key, current + delta)
   }
 
   const records: BudgetRecord[] = (budgets ?? []).map((row) => {
@@ -61,9 +62,11 @@ export async function runBudget(args: string[]): Promise<void> {
       categoryName: cat?.name ?? "Unknown",
       amount: Number(row.amount),
       currency: row.currency,
-      spent:
-        spentByCategory.get(`${cat?.id ?? "uncategorized"}:${row.currency}`) ??
+      spent: Math.max(
         0,
+        spentByCategory.get(`${cat?.id ?? "uncategorized"}:${row.currency}`) ??
+          0,
+      ),
       month: monthLabel,
     }
   })

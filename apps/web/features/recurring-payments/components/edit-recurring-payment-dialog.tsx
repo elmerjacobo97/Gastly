@@ -20,7 +20,6 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { RecurringPaymentFormFields } from "@/features/recurring-payments/components/recurring-payment-form-fields";
 import { updateRecurringPayment } from "@/features/recurring-payments/server/actions";
-import { type Account } from "@/lib/account-types";
 import { type Category } from "@/lib/category-types";
 import {
   recurringPaymentSchema,
@@ -30,7 +29,6 @@ import { type RecurringPayment } from "@/lib/recurring-payment-types";
 
 type EditRecurringPaymentDialogProps = {
   payment: RecurringPayment;
-  accounts: Account[];
   categories: Category[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -38,7 +36,6 @@ type EditRecurringPaymentDialogProps = {
 
 export function EditRecurringPaymentDialog({
   payment,
-  accounts,
   categories,
   open,
   onOpenChange,
@@ -52,7 +49,6 @@ export function EditRecurringPaymentDialog({
     intervalMonths,
     paymentKind,
     nextDueOn,
-    accountId,
     notes,
     type: paymentType,
   } = payment;
@@ -68,7 +64,6 @@ export function EditRecurringPaymentDialog({
       intervalMonths: intervalMonths ?? 2,
       paymentKind,
       nextDueOn,
-      accountId: accountId ?? "",
       notes: notes ?? "",
       type: paymentType,
     }),
@@ -81,7 +76,6 @@ export function EditRecurringPaymentDialog({
       intervalMonths,
       paymentKind,
       nextDueOn,
-      accountId,
       notes,
       paymentType,
     ],
@@ -133,7 +127,6 @@ export function EditRecurringPaymentDialog({
             >
               <RecurringPaymentFormFields
                 control={form.control}
-                accounts={accounts}
                 categories={categories}
                 idPrefix="erp"
               />

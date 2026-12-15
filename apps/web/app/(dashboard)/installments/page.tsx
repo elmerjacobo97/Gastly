@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { InstallmentsPanel } from "@/features/installments/components/installments-panel";
-import { getAccounts } from "@/features/accounts/server/queries";
 import { getCategories } from "@/features/categories/server/queries";
 import { getInstallmentPurchases } from "@/features/installments/server/queries";
 import { createClient } from "@/lib/supabase/server";
@@ -36,16 +35,14 @@ export default async function InstallmentsPage({
   const { month } = await searchParams;
   const monthDate = parseMonth(month);
 
-  const [purchases, accounts, categories] = await Promise.all([
+  const [purchases, categories] = await Promise.all([
     getInstallmentPurchases(),
-    getAccounts(),
     getCategories(),
   ]);
 
   return (
     <InstallmentsPanel
       purchases={purchases}
-      accounts={accounts.filter((account) => account.currency === "PEN")}
       categories={categories}
       month={format(monthDate, "yyyy-MM")}
     />
