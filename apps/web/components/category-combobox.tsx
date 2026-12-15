@@ -9,7 +9,6 @@ import {
   Command,
   CommandEmpty,
   CommandGroup,
-  CommandInput,
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
@@ -77,7 +76,6 @@ export function CategoryCombobox({
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--anchor-width) p-0">
         <Command>
-          <CommandInput placeholder="Buscar categoría..." />
           <CommandList>
             <CommandEmpty>Sin resultados.</CommandEmpty>
             <CommandGroup>
