@@ -155,6 +155,7 @@ function GlobalBudgetCard({
             <Button
               variant="destructive"
               size="sm"
+              className="border-destructive/20"
               onClick={() =>
                 onDelete({
                   id: totalBudget.id,
