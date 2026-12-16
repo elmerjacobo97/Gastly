@@ -153,9 +153,8 @@ function GlobalBudgetCard({
           </Button>
           {totalBudget && (
             <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Eliminar límite global"
+              variant="destructive"
+              size="sm"
               onClick={() =>
                 onDelete({
                   id: totalBudget.id,
@@ -165,6 +164,7 @@ function GlobalBudgetCard({
               }
             >
               <Trash2Icon />
+              Eliminar
             </Button>
           )}
         </CardAction>
