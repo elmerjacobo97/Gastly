@@ -69,8 +69,8 @@ export function CustodyPanel({ orders }: CustodyPanelProps) {
             Encargos
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Dinero en custodia de terceros. Lleva un historial claro de cada
-            depósito y desembolso.
+            Dinero que te encargan otras personas. Lleva un historial claro de
+            cada depósito y desembolso.
           </p>
         </div>
         <CustodyOrderDialog />

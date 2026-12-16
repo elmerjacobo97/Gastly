@@ -125,7 +125,7 @@ export function CreateMovementDialog({
         <DialogHeader>
           <DialogTitle>Registrar movimiento</DialogTitle>
           <DialogDescription>
-            {personName} · {title} · En custodia: {formatCurrency(balanceHeld)}
+            {personName} · {title} · Guardado: {formatCurrency(balanceHeld)}
           </DialogDescription>
         </DialogHeader>
         <form

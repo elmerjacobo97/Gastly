@@ -78,16 +78,6 @@ export function MovementsHistory({
     [movements, query],
   );
 
-  const totals = movements.reduce(
-    (acc, m) => {
-      if (m.type === "deposit") acc.deposited += m.amount;
-      else acc.disbursed += m.amount;
-      return acc;
-    },
-    { deposited: 0, disbursed: 0 },
-  );
-  const balance = totals.deposited - totals.disbursed;
-
   return (
     <Card>
       <CardHeader>
@@ -98,47 +88,6 @@ export function MovementsHistory({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {movements.length > 0 && (
-          <div className="mb-4 grid gap-3 sm:grid-cols-3">
-            <Card size="sm">
-              <CardHeader>
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Total entradas
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-lg font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-                  {formatCurrency(totals.deposited)}
-                </p>
-              </CardContent>
-            </Card>
-            <Card size="sm">
-              <CardHeader>
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Total salidas
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-lg font-semibold tabular-nums text-destructive">
-                  {formatCurrency(totals.disbursed)}
-                </p>
-              </CardContent>
-            </Card>
-            <Card size="sm">
-              <CardHeader>
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  En custodia
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-lg font-semibold tabular-nums">
-                  {formatCurrency(balance)}
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        )}
-
         {movements.length === 0 ? (
           <Empty className="bg-muted/20">
             <EmptyHeader>

@@ -111,7 +111,7 @@ export function OrdersSection({
                 <TableHead>Estimado</TableHead>
                 <TableHead className="text-right">Depositado</TableHead>
                 <TableHead className="text-right">Devuelto</TableHead>
-                <TableHead className="text-right">En custodia</TableHead>
+                <TableHead className="text-right">Guardado</TableHead>
                 <TableHead className="sticky right-0 w-12 bg-card">
                   <span className="sr-only">Acciones</span>
                 </TableHead>
@@ -251,8 +251,8 @@ export function EmptyOrders() {
       <div>
         <p className="font-medium">No hay encargos registrados</p>
         <p className="text-sm text-muted-foreground">
-          Registra dinero en custodia para llevar un historial de depósitos y
-          desembolsos.
+          Registra el dinero que te encargan para llevar un historial de
+          depósitos y desembolsos.
         </p>
       </div>
     </div>

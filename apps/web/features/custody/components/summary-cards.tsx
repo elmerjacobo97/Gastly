@@ -8,10 +8,10 @@ export function SummaryCards({ orders }: { orders: CustodyOrder[] }) {
 
   return (
     <SummaryMetricCards
-      ariaLabel="Resumen de custodia"
+      ariaLabel="Resumen de encargos"
       cards={[
         {
-          title: "En custodia",
+          title: "Guardado",
           value: formatCurrency(summary.totalHeld),
           description: `${summary.activeCount} ${summary.activeCount === 1 ? "encargo activo" : "encargos activos"}`,
         },

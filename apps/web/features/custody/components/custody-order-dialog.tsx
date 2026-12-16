@@ -81,7 +81,7 @@ export function CustodyOrderDialog({
         <DialogHeader>
           <DialogTitle>Nuevo encargo</DialogTitle>
           <DialogDescription>
-            Registra dinero en custodia de otra persona para llevar un historial
+            Registra dinero que te encarga otra persona para llevar un historial
             claro.
           </DialogDescription>
         </DialogHeader>
