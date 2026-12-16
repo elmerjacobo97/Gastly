@@ -16,6 +16,8 @@ export type Statement = {
 
 const MARGIN = 14;
 const LINE_HEIGHT = 6;
+/** The only column allowed to wrap: it holds the free text of each row. */
+const TEXT_COLUMN = 1;
 
 async function renderStatementPdf(statement: Statement) {
   // Loaded on demand so the PDF libraries stay out of the page bundle.
@@ -49,8 +51,11 @@ async function renderStatementPdf(statement: Statement) {
       head: [table.columns],
       body: table.rows,
       theme: "striped",
+      rowPageBreak: "avoid",
       headStyles: { fillColor: [40, 40, 40] },
       didParseCell: ({ cell, column }) => {
+        // Without this, a long link in the text squeezes dates and amounts.
+        if (column.index !== TEXT_COLUMN) cell.styles.cellWidth = "wrap";
         if (table.amountColumns.includes(column.index)) {
           cell.styles.halign = "right";
         }
