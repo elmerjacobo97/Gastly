@@ -42,7 +42,7 @@ const today = new Date("2026-10-14T12:00:00");
 
 describe("buildAccountStatement", () => {
   it("lists only pending disbursements, split by who benefits, with the net balance", () => {
-    const text = buildAccountStatement({
+    const statement = buildAccountStatement({
       group,
       ownerName: "Elmer",
       today,
@@ -66,34 +66,29 @@ describe("buildAccountStatement", () => {
       ],
     });
 
-    expect(text).toContain("*Estado de cuenta · Elmer y Richard Cruz*");
-    expect(text).toContain("*Richard Cruz debe a Elmer*");
-    expect(text).toContain(`Repisa recta Facility · ${pen(47.4)}`);
-    expect(text).toContain("*Elmer debe a Richard Cruz*");
-    expect(text).toContain(`Pollo a la brasa · ${pen(13)}`);
-    expect(text).toContain(
-      `${pen(333.97)} − ${pen(13)} = *Richard Cruz debe ${pen(320.97)}*`,
-    );
-    expect(text.match(/•/g)).toHaveLength(2);
+    expect(statement.tables.map((table) => table.heading)).toEqual([
+      "Richard Cruz debe a Elmer",
+      "Elmer debe a Richard Cruz",
+    ]);
+    expect(
+      statement.tables.flatMap((table) => table.rows.map((row) => row[1])),
+    ).toEqual(["Repisa recta Facility", "Pollo a la brasa"]);
+    expect(statement.highlights).toEqual([`Richard Cruz debe ${pen(320.97)}`]);
   });
 
-  it("shows partial payments and interest", () => {
-    const text = buildAccountStatement({
+  it("shows the original and the pending amount", () => {
+    const [table] = buildAccountStatement({
       group,
       ownerName: "Elmer",
       today,
-      movements: [
-        movement({ id: "a", amount: 100, pendingAmount: 60 }),
-        movement({ id: "b", amount: 100, pendingAmount: 110 }),
-      ],
-    });
+      movements: [movement({ amount: 100, pendingAmount: 60 })],
+    }).tables;
 
-    expect(text).toContain(`${pen(60)} pendientes de ${pen(100)}`);
-    expect(text).toContain(`${pen(110)} con interés`);
+    expect(table.rows[0].slice(2)).toEqual([pen(100), pen(60)]);
   });
 
   it("names the person when the net favors them", () => {
-    const text = buildAccountStatement({
+    const statement = buildAccountStatement({
       group: {
         ...group,
         totals: [{ currency: "PEN", lent: 0, borrowed: 1150, net: -1150 }],
@@ -105,8 +100,8 @@ describe("buildAccountStatement", () => {
       ],
     });
 
-    expect(text).toContain(`*Elmer debe ${pen(1150)}*`);
-    expect(text).not.toContain("*Richard Cruz debe a Elmer*");
+    expect(statement.highlights).toEqual([`Elmer debe ${pen(1150)}`]);
+    expect(statement.tables).toHaveLength(1);
   });
 
   it("says so when nothing is pending", () => {
@@ -116,7 +111,7 @@ describe("buildAccountStatement", () => {
         ownerName: "Elmer",
         today,
         movements: [],
-      }),
-    ).toContain("Sin saldos pendientes.");
+      }).highlights,
+    ).toEqual(["Sin saldos pendientes."]);
   });
 });

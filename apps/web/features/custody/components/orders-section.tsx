@@ -4,8 +4,10 @@ import {
   ArrowLeftRightIcon,
   CheckCircle2Icon,
   PackageIcon,
+  Share2Icon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 
 import { ProgressCell } from "@/components/progress-cell";
 import { DateCell } from "@/components/date-cell";
@@ -29,6 +31,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { CreateMovementDialog } from "@/features/custody/components/create-movement-dialog";
+import { buildCustodyStatement } from "@/features/custody/lib/custody-statement";
 import {
   type CustodyMovementType,
   type CustodyOrder,
@@ -36,6 +39,7 @@ import {
 import { dueTone } from "@/lib/due-tone";
 import { formatCurrency } from "@/lib/format";
 import { matchesQuery } from "@/lib/search";
+import { shareStatementPdf } from "@/lib/statement-pdf";
 
 type OrderFilter = "active" | "closed" | "all";
 
@@ -82,6 +86,14 @@ export function OrdersSection({
         ),
     [filter, orders, query],
   );
+
+  async function shareOrder(order: CustodyOrder) {
+    try {
+      await shareStatementPdf(buildCustodyStatement(order));
+    } catch {
+      toast.error("No se pudo generar el PDF");
+    }
+  }
 
   return (
     <Card>
@@ -199,8 +211,8 @@ export function OrdersSection({
                           <RowActionsMenu
                             onEdit={() => onEdit(order)}
                             onDelete={() => onDelete(order.id)}
-                            additionalActions={
-                              isActive
+                            additionalActions={[
+                              ...(isActive
                                 ? [
                                     {
                                       icon: <ArrowLeftRightIcon />,
@@ -214,8 +226,13 @@ export function OrdersSection({
                                       onSelect: () => onComplete(order.id),
                                     },
                                   ]
-                                : undefined
-                            }
+                                : []),
+                              {
+                                icon: <Share2Icon />,
+                                label: "Compartir PDF",
+                                onSelect: () => shareOrder(order),
+                              },
+                            ]}
                             className="text-muted-foreground data-[state=open]:bg-muted"
                           />
                         </div>

@@ -4,9 +4,7 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
   ArrowLeftRightIcon,
-  CopyIcon,
   HistoryIcon,
-  MessageCircleIcon,
   Share2Icon,
   PlusIcon,
   ReceiptTextIcon,
@@ -17,12 +15,6 @@ import { useMemo, useState } from "react";
 import { RowActionsMenu } from "@/components/row-actions-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Empty,
   EmptyDescription,
@@ -57,7 +49,6 @@ export type LoanOffset = {
 type LoanHistorySheetProps = {
   group: LoanPersonGroup;
   movements: LoanMovementRow[];
-  onCopyStatement: () => void;
   onShareStatement: () => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -261,7 +252,6 @@ function MovementSection({
 export function LoanHistorySheet({
   group,
   movements,
-  onCopyStatement,
   onShareStatement,
   open,
   onOpenChange,
@@ -307,29 +297,10 @@ export function LoanHistorySheet({
                 Compensar {formatCurrency(offset.amount, offset.lent.currency)}
               </Button>
             ))}
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    aria-label="Compartir estado de cuenta"
-                    size="icon-sm"
-                    variant="outline"
-                  />
-                }
-              >
-                <Share2Icon />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="min-w-56">
-                <DropdownMenuItem onClick={onCopyStatement}>
-                  <CopyIcon />
-                  Copiar estado de cuenta
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={onShareStatement}>
-                  <MessageCircleIcon />
-                  Enviar por WhatsApp
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Button onClick={onShareStatement} size="sm" variant="outline">
+              <Share2Icon data-icon="inline-start" />
+              Compartir PDF
+            </Button>
           </div>
         </SheetHeader>
         <div className="border-b p-4">

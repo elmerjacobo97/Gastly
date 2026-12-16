@@ -31,6 +31,7 @@ import {
   type LoanPersonGroup,
 } from "@/features/loans/types/loan-types";
 import { formatCurrency } from "@/lib/format";
+import { shareStatementPdf } from "@/lib/statement-pdf";
 
 type LoansWorkspaceProps = {
   loans: Loan[];
@@ -92,21 +93,12 @@ export function LoansWorkspace({ loans, ownerName }: LoansWorkspaceProps) {
     });
   }
 
-  async function copyStatement(group: LoanPersonGroup) {
+  async function shareStatement(group: LoanPersonGroup) {
     try {
-      await navigator.clipboard.writeText(statementFor(group));
-      toast.success("Estado de cuenta copiado");
+      await shareStatementPdf(statementFor(group));
     } catch {
-      toast.error("No se pudo copiar");
+      toast.error("No se pudo generar el PDF");
     }
-  }
-
-  function shareStatement(group: LoanPersonGroup) {
-    window.open(
-      `https://wa.me/?text=${encodeURIComponent(statementFor(group))}`,
-      "_blank",
-      "noopener,noreferrer",
-    );
   }
 
   function handleDeleteGroup(group: LoanPersonGroup) {
@@ -145,7 +137,6 @@ export function LoansWorkspace({ loans, ownerName }: LoansWorkspaceProps) {
         groups={groups}
         onAdd={(group) => setAddPersonName(group.personName)}
         onDelete={setDeleteGroup}
-        onCopyStatement={copyStatement}
         onEdit={(group) => setEditKey(group.key)}
         onShareStatement={shareStatement}
         onOpen={(group) => setDetailKey(group.key)}
@@ -155,7 +146,6 @@ export function LoansWorkspace({ loans, ownerName }: LoansWorkspaceProps) {
         <LoanHistorySheet
           group={detailGroup}
           movements={detailMovements}
-          onCopyStatement={() => copyStatement(detailGroup)}
           onShareStatement={() => shareStatement(detailGroup)}
           onAdd={() => setAddPersonName(detailGroup.personName)}
           onCompensate={setOffset}

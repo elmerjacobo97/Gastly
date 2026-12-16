@@ -1,4 +1,4 @@
-import { CopyIcon, EyeIcon, MessageCircleIcon, PlusIcon } from "lucide-react";
+import { EyeIcon, PlusIcon, Share2Icon } from "lucide-react";
 
 import { ProgressCell } from "@/components/progress-cell";
 import { RowActionsMenu } from "@/components/row-actions-menu";
@@ -36,7 +36,6 @@ type LoanPersonCardProps = {
   onAdd: () => void;
   onOpen: () => void;
   onEdit: () => void;
-  onCopyStatement: () => void;
   onShareStatement: () => void;
   onDelete: () => void;
 };
@@ -46,7 +45,6 @@ export function LoanPersonCard({
   onAdd,
   onOpen,
   onEdit,
-  onCopyStatement,
   onShareStatement,
   onDelete,
 }: LoanPersonCardProps) {
@@ -75,15 +73,10 @@ export function LoanPersonCard({
               },
               { icon: <EyeIcon />, label: "Ver movimientos", onSelect: onOpen },
               {
-                icon: <CopyIcon />,
-                label: "Copiar estado de cuenta",
-                onSelect: onCopyStatement,
-                separatorBefore: true,
-              },
-              {
-                icon: <MessageCircleIcon />,
-                label: "Enviar por WhatsApp",
+                icon: <Share2Icon />,
+                label: "Compartir PDF",
                 onSelect: onShareStatement,
+                separatorBefore: true,
               },
             ]}
             className="text-muted-foreground data-[state=open]:bg-muted"

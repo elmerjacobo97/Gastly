@@ -36,7 +36,6 @@ type LoanBalancesGridProps = {
   onAdd: (group: LoanPersonGroup) => void;
   onOpen: (group: LoanPersonGroup) => void;
   onEdit: (group: LoanPersonGroup) => void;
-  onCopyStatement: (group: LoanPersonGroup) => void;
   onShareStatement: (group: LoanPersonGroup) => void;
   onDelete: (group: LoanPersonGroup) => void;
 };
@@ -46,7 +45,6 @@ export function LoanBalancesGrid({
   onAdd,
   onOpen,
   onEdit,
-  onCopyStatement,
   onShareStatement,
   onDelete,
 }: LoanBalancesGridProps) {
@@ -96,7 +94,6 @@ export function LoanBalancesGrid({
                 group={group}
                 key={group.key}
                 onAdd={() => onAdd(group)}
-                onCopyStatement={() => onCopyStatement(group)}
                 onDelete={() => onDelete(group)}
                 onEdit={() => onEdit(group)}
                 onOpen={() => onOpen(group)}
