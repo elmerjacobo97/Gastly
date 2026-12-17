@@ -13,13 +13,13 @@ const APP_URL = (
 const RECURRING_PAYMENTS_URL = `${APP_URL}/recurring-payments`;
 // Light theme tokens from apps/web/app/globals.css (email clients ignore CSS variables).
 const EMAIL_COLORS = {
-  background: "#f7f7f2",
+  background: "#f3f0e8",
   card: "#ffffff",
-  foreground: "#050505",
-  mutedForeground: "#55554f",
-  border: "#d6d6ce",
-  primary: "#536b00",
-  primaryForeground: "#f7f7f2",
+  foreground: "#0a0a09",
+  mutedForeground: "#57554e",
+  border: "#d5d1c5",
+  primary: "#0a0a09",
+  primaryForeground: "#f3f0e8",
   destructive: "#ff4a1c",
 } as const;
 
@@ -41,15 +41,17 @@ type EmailLayout = {
 const EMAIL_DARK_STYLES = `
   :root { color-scheme: light dark; supported-color-schemes: light dark; }
   @media (prefers-color-scheme: dark) {
-    .bg-page { background-color: #050505 !important; }
-    .bg-card { background-color: #161616 !important; border-color: #242424 !important; }
-    .text-fg { color: #f7f7f2 !important; }
-    .text-muted { color: #8a8a82 !important; }
-    .line { border-color: #242424 !important; }
-    .cta-primary { background-color: #d4ff3f !important; }
-    .cta-primary a { color: #050505 !important; }
-    .logo { background-color: #d4ff3f !important; }
-    .logo span { color: #050505 !important; }
+    .bg-page { background-color: #0a0a09 !important; }
+    .bg-card { background-color: #141413 !important; border-color: #282825 !important; }
+    .text-fg { color: #f3f0e8 !important; }
+    .text-muted { color: #8c897f !important; }
+    .line { border-color: #282825 !important; }
+    .cta-primary { background-color: #e8dcc0 !important; }
+    .cta-primary a { color: #0a0a09 !important; }
+    .cta-danger { background-color: #ff4a1c !important; }
+    .cta-danger a { color: #f3f0e8 !important; }
+    .logo { background-color: #e8dcc0 !important; }
+    .logo span { color: #0a0a09 !important; }
   }`;
 
 function renderRow({ description, detail, amount }: EmailRow) {
