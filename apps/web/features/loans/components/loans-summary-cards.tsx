@@ -1,5 +1,6 @@
 "use client";
 
+import { SignedCurrencyTotals } from "@/components/signed-currency-totals";
 import { SummaryMetricCards } from "@/components/summary-metric-cards";
 import { groupLoansByPerson } from "@/features/loans/lib/group-loans";
 import {
@@ -74,19 +75,12 @@ export function LoansSummaryCards({ loans }: LoansSummaryCardsProps) {
         },
         {
           title: "Balance neto",
-          value:
-            net.length === 0
-              ? formatCurrency(0)
-              : net
-                  .map(
-                    ([currency, amount]) =>
-                      `${amount < 0 ? "-" : "+"}${formatCurrency(Math.abs(amount), currency)}`,
-                  )
-                  .join(" · "),
+          value: (
+            <SignedCurrencyTotals showPlus totals={Object.fromEntries(net)} />
+          ),
           description: isNetPositive
             ? "A tu favor"
             : "+ a tu favor · − en tu contra",
-          negative: !isNetPositive,
         },
       ]}
       columns={3}

@@ -1,0 +1,33 @@
+import { Fragment } from "react";
+
+import {
+  CURRENCY_CODES,
+  formatCurrency,
+  type CurrencyTotals,
+} from "@/lib/format";
+
+type SignedCurrencyTotalsProps = {
+  totals: CurrencyTotals;
+  showPlus?: boolean;
+};
+
+export function SignedCurrencyTotals({
+  totals,
+  showPlus = false,
+}: SignedCurrencyTotalsProps) {
+  const codes = CURRENCY_CODES.filter((code) => totals[code] !== undefined);
+  if (codes.length === 0) return formatCurrency(0);
+
+  return codes.map((code, index) => {
+    const amount = totals[code] ?? 0;
+    return (
+      <Fragment key={code}>
+        {index > 0 && " · "}
+        <span className={amount < 0 ? "text-destructive" : undefined}>
+          {showPlus && amount > 0 && "+"}
+          {formatCurrency(amount, code)}
+        </span>
+      </Fragment>
+    );
+  });
+}

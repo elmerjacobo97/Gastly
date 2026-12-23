@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 export type SummaryMetricCard = {
   title: string;
-  value: string;
+  value: ReactNode;
   description?: ReactNode;
   negative?: boolean;
   footer?: ReactNode;

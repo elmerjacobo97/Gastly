@@ -1,3 +1,4 @@
+import { SignedCurrencyTotals } from "@/components/signed-currency-totals";
 import {
   SummaryMetricCards,
   type SummaryMetricCard,
@@ -27,9 +28,8 @@ export function DashboardSummaryCards({
   const cards: SummaryMetricCard[] = [
     {
       title: "Balance neto",
-      value: formatCurrencyTotals(monthlyBalance),
+      value: <SignedCurrencyTotals totals={monthlyBalance} />,
       description: "Ingresos menos gastos del mes",
-      negative: Object.values(monthlyBalance).some((amount) => amount < 0),
     },
     {
       title: "Ingresos del mes",

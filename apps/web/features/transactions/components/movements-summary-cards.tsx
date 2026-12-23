@@ -1,5 +1,6 @@
 "use client";
 
+import { SignedCurrencyTotals } from "@/components/signed-currency-totals";
 import { SummaryMetricCards } from "@/components/summary-metric-cards";
 import { formatCurrencyTotals } from "@/lib/currency-totals";
 import { type CurrencyTotals } from "@/lib/format";
@@ -42,9 +43,8 @@ export function MovementsSummaryCards({
         },
         {
           title: "Diferencia",
-          value: formatCurrencyTotals(balance),
+          value: <SignedCurrencyTotals totals={balance} />,
           description: "Ingresos menos gastos netos",
-          negative: Object.values(balance).some((amount) => amount < 0),
         },
       ]}
       columns={3}
