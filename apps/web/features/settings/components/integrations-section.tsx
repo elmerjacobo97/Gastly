@@ -1,4 +1,4 @@
-import { CalendarDaysIcon, SendIcon } from "lucide-react";
+import { BellIcon, CalendarDaysIcon, SendIcon } from "lucide-react";
 
 import {
   Card,
@@ -9,16 +9,21 @@ import {
 } from "@/components/ui/card";
 
 import { CalendarConnect } from "./calendar-connect";
+import { PushConnect } from "./push-connect";
 import { TelegramConnect, type TelegramConnection } from "./telegram-connect";
+
+const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
 type IntegrationsSectionProps = {
   calendarUrl: string;
   telegramConnection: TelegramConnection | null;
+  pushEndpoints: string[];
 };
 
 export function IntegrationsSection({
   calendarUrl,
   telegramConnection,
+  pushEndpoints,
 }: IntegrationsSectionProps) {
   return (
     <div className="flex flex-col gap-6">
@@ -29,6 +34,31 @@ export function IntegrationsSection({
         </p>
       </div>
       <div className="flex flex-col gap-4">
+        {VAPID_PUBLIC_KEY && (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500">
+                  <BellIcon className="size-4" />
+                </div>
+                <div>
+                  <CardTitle>Notificaciones</CardTitle>
+                  <CardDescription>
+                    Avisos de pagos recurrentes: 3 días antes, el mismo día y un
+                    día después si siguen pendientes.
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <PushConnect
+                publicKey={VAPID_PUBLIC_KEY}
+                registeredEndpoints={pushEndpoints}
+              />
+            </CardContent>
+          </Card>
+        )}
+
         <Card>
           <CardHeader>
             <div className="flex items-center gap-3">

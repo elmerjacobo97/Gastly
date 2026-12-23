@@ -16,6 +16,11 @@ const DEFAULT_OG_IMAGE = {
 export const sharedMetadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
+  appleWebApp: {
+    capable: true,
+    title: SITE_NAME,
+    statusBarStyle: "black",
+  },
   title: {
     default: SITE_TITLE,
     template: `%s | ${SITE_NAME}`,

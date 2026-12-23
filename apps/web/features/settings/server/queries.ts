@@ -10,3 +10,9 @@ export async function getTelegramConnection() {
     .single();
   return data ?? null;
 }
+
+export async function getPushEndpoints(): Promise<string[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("push_subscriptions").select("endpoint");
+  return (data ?? []).map((subscription) => subscription.endpoint);
+}

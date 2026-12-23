@@ -159,3 +159,12 @@
 [data-slot="badge"] {
   border-radius: var(--radius-sm);
 }
+
+/* iOS zooms the page when a focused field is smaller than 16px. Unlayered to beat `text-sm`. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

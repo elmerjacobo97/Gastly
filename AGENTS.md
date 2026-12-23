@@ -9,7 +9,7 @@
   - `pnpm lint` — `turbo run lint`.
   - `pnpm typecheck` — `turbo run typecheck` (`tsc --noEmit` in `apps/web`).
   - `pnpm test` — Vitest in `apps/web` and `packages/cli`, plus Deno unit tests for shared Edge Function helpers.
-  - `pnpm edge:check` — type-checks the `send-reminders` and `telegram-bot` Edge Functions with the `supabase/functions/deno.json` import map.
+  - `pnpm edge:check` — type-checks the `send-reminders`, `send-test-push`, and `telegram-bot` Edge Functions with the `supabase/functions/deno.json` import map.
   - `pnpm format` / `pnpm format:check` — Prettier over the repo; `.prettierignore` excludes `packages/cli`, `apps/web/components/ui`, and generated dirs.
   - `pnpm check` — format check, Turbo lint/typecheck/build, all Vitest + Deno tests, and Edge Function type-check.
   - `pnpm --filter web run doctor` — React Doctor (`npx react-doctor@latest`). Run it after changing React/Next code in `apps/web`; keep the score at 100 and fix new warnings instead of ignoring them. Use `run doctor`: bare `pnpm doctor` is pnpm's built-in command.
@@ -28,7 +28,7 @@
 - pnpm workspace + Turborepo monorepo. `pnpm-workspace.yaml` globs `apps/*` and `packages/*`; `turbo.json` defines the task graph.
 - `apps/web/` — the Next.js 16 App Router app. Paths in the App Shape, UI, Tooling, and Supabase sections below are relative to this directory unless stated otherwise.
 - `packages/cli/` — `@codigoconelmer/gastly-cli`: TypeScript compiled with `tsc` to `dist/`, tests with Vitest, published from the repo root with `pnpm publish:cli`.
-- `supabase/` — shared backend infrastructure: `migrations/`, `functions/` (`send-reminders`, `telegram-bot`), `config.toml`.
+- `supabase/` — shared backend infrastructure: `migrations/`, `functions/` (`send-reminders`, `send-test-push`, `telegram-bot`), `config.toml`.
 - `docs/` — supporting docs (email, Telegram, reminders).
 - `graphify-out/` — generated knowledge graph; query it before broad code exploration.
 
@@ -48,7 +48,7 @@
 - Tests are colocated next to the module they cover (`foo.test.ts`). Existing tests target pure helpers and schemas. For `server-only` modules, mock the guard with `vi.mock("server-only", () => ({}))`.
 - No React Testing Library, Playwright, or component/end-to-end tests yet; add them only when the task requires it.
 - `packages/cli` has its own Vitest suite under `packages/cli/src/__tests__/` (flag parsing, config/session parsing, formatting).
-- Deno Edge Function helpers have unit tests in `supabase/functions/_shared/`; run them with `pnpm edge:test`.
+- Deno Edge Function helpers have colocated unit tests under `supabase/functions/`; run them with `pnpm edge:test`.
 - `pnpm test` runs both suites through Turbo. Run the focused test file while iterating; report only tests actually executed.
 
 ## Architectural Exceptions

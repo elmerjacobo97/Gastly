@@ -102,7 +102,7 @@ send-payment-reminders   | 0 13 * * * | select net.http_post(...)
 
 ## Lógica de envío
 
-- Busca pagos con `is_active = true` y fechas calculadas desde el día actual de Lima (+3 días o venció ayer)
+- Busca pagos de tipo gasto con `is_active = true` y fechas calculadas desde el día actual de Lima (+3 días o venció ayer)
 - Agrupa por usuario
 - Por cada usuario, llama `supabase.auth.admin.getUserById()` para obtener email y nombre
 - Si un usuario tiene múltiples pagos ese día, recibe **un solo email** con todos listados
@@ -136,8 +136,8 @@ curl -X POST \
 Respuestas posibles:
 
 ```json
-{ "upcoming": 0, "overdue": 0, "date": "2026-05-25" } // Sin pagos para notificar
-{ "upcoming": 2, "overdue": 1, "date": "2026-05-25" } // Emails enviados por tipo
+{ "upcoming": 0, "overdue": 0, "push": 0, "date": "2026-05-25" } // Sin pagos para notificar
+{ "upcoming": 2, "overdue": 1, "push": 3, "date": "2026-05-25" } // Emails enviados por tipo
 { "error": "..." }               // Error (ver logs)
 ```
 

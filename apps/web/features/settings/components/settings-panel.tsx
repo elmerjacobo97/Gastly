@@ -25,6 +25,7 @@ type SettingsPanelProps = {
   userName: string;
   calendarUrl: string;
   telegramConnection: TelegramConnection | null;
+  pushEndpoints: string[];
   securitySection?: React.ReactNode;
   categoriesSection?: React.ReactNode;
 };
@@ -34,6 +35,7 @@ export function SettingsPanel({
   userName,
   calendarUrl,
   telegramConnection,
+  pushEndpoints,
   securitySection,
   categoriesSection,
 }: SettingsPanelProps) {
@@ -88,6 +90,7 @@ export function SettingsPanel({
           <IntegrationsSection
             calendarUrl={calendarUrl}
             telegramConnection={telegramConnection}
+            pushEndpoints={pushEndpoints}
           />
         )}
       </div>

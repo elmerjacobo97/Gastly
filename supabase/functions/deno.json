@@ -1,5 +1,7 @@
 {
   "imports": {
-    "@supabase/supabase-js": "jsr:@supabase/supabase-js@2"
+    "@supabase/supabase-js": "jsr:@supabase/supabase-js@2",
+    "@types/web-push": "npm:@types/web-push@3",
+    "web-push": "npm:web-push@3"
   }
 }

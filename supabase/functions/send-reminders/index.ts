@@ -1,6 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { buildEmail, buildOverdueEmail } from "./email-template.ts";
 import type { DuePayment } from "./types.ts";
+import { sendPushToUser } from "../_shared/push.ts";
+import { buildPushReminder } from "./push-reminder.ts";
 import { addDays, dateInTimeZone } from "../_shared/date.ts";
 import { hasValidWebhookSecret } from "../_shared/webhook-auth.ts";
 
@@ -105,6 +107,35 @@ async function processAndSend(
   return sent;
 }
 
+async function pushReminders(
+  rows: PaymentRow[],
+  daysUntil: number,
+  runDate: string,
+): Promise<number> {
+  let sent = 0;
+  for (const [userId, payments] of groupByUser(rows)) {
+    try {
+      sent += await sendPushToUser(
+        supabase,
+        userId,
+        buildPushReminder(payments, daysUntil, runDate),
+      );
+    } catch (err) {
+      console.error(`Failed to push to user ${userId}:`, err);
+    }
+  }
+  return sent;
+}
+
+function expensesDueOn(date: string) {
+  return supabase
+    .from("recurring_expenses")
+    .select("user_id, description, amount, currency, next_due_on")
+    .eq("is_active", true)
+    .eq("type", "expense")
+    .eq("next_due_on", date);
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
@@ -124,26 +155,20 @@ Deno.serve(async (req) => {
     const in3DaysStr = addDays(todayStr, 3);
     const yesterdayStr = addDays(todayStr, -1);
 
-    // Query upcoming (hoy + 3) and overdue (ayer) in parallel
-    const [upcomingRes, overdueRes] = await Promise.all([
-      supabase
-        .from("recurring_expenses")
-        .select("user_id, description, amount, currency, next_due_on")
-        .eq("is_active", true)
-        .eq("next_due_on", in3DaysStr),
-      supabase
-        .from("recurring_expenses")
-        .select("user_id, description, amount, currency, next_due_on")
-        .eq("is_active", true)
-        .eq("next_due_on", yesterdayStr),
+    const [upcomingRes, todayRes, overdueRes] = await Promise.all([
+      expensesDueOn(in3DaysStr),
+      expensesDueOn(todayStr),
+      expensesDueOn(yesterdayStr),
     ]);
 
     if (upcomingRes.error)
       console.error("Upcoming query error:", upcomingRes.error.message);
+    if (todayRes.error)
+      console.error("Due today query error:", todayRes.error.message);
     if (overdueRes.error)
       console.error("Overdue query error:", overdueRes.error.message);
 
-    const [upcomingSent, overdueSent] = await Promise.all([
+    const [upcomingSent, overdueSent, ...pushCounts] = await Promise.all([
       upcomingRes.data?.length
         ? processAndSend(
             upcomingRes.data,
@@ -168,13 +193,20 @@ Deno.serve(async (req) => {
             buildOverdueEmail,
           )
         : Promise.resolve(0),
+      pushReminders(upcomingRes.data ?? [], 3, todayStr),
+      pushReminders(todayRes.data ?? [], 0, todayStr),
+      pushReminders(overdueRes.data ?? [], -1, todayStr),
     ]);
+    const pushSent = pushCounts.reduce((total, count) => total + count, 0);
 
-    console.log(`Done. Upcoming: ${upcomingSent}, Overdue: ${overdueSent}`);
+    console.log(
+      `Done. Upcoming: ${upcomingSent}, Overdue: ${overdueSent}, Push: ${pushSent}`,
+    );
     return new Response(
       JSON.stringify({
         upcoming: upcomingSent,
         overdue: overdueSent,
+        push: pushSent,
         date: todayStr,
       }),
     );
