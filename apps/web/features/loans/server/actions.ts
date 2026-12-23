@@ -15,15 +15,21 @@ import {
   loanPaymentIdSchema,
   loanPaymentSchema,
   loanSchema,
+  loanSettlementSchema,
   type EditLoanPersonValues,
   type LoanDisbursementValues,
   type LoanPaymentValues,
+  type LoanSettlementValues,
   type LoanValues,
 } from "@/features/loans/schemas/loan-schemas";
 import {
   allocateOffset,
   normalizePersonName,
 } from "@/features/loans/lib/group-loans";
+import {
+  buildSettlement,
+  settlementDateError,
+} from "@/features/loans/lib/loan-settlement";
 import { getLoans } from "@/features/loans/server/queries";
 
 async function requireUser() {
@@ -118,23 +124,20 @@ async function validateLoanPayment(
   return disbursement;
 }
 
-async function createSaleIncome(
+type SaleIncome = {
+  paymentId: string;
+  description: string | null;
+  amount: number;
+  occurredOn: string;
+  notes?: string;
+};
+
+async function createSaleIncomes(
   supabase: ServerClient,
   userId: string,
-  loanId: string,
-  paymentId: string,
-  saleDescription: string | null,
-  values: LoanPaymentValues,
+  loan: { personName: string; currency: string },
+  sales: SaleIncome[],
 ) {
-  const { data: loan, error: loanError } = await supabase
-    .from("loans")
-    .select("person_name, currency")
-    .eq("id", loanId)
-    .single();
-  if (loanError || !loan) {
-    throw new Error(loanError?.message ?? "Préstamo no encontrado.");
-  }
-
   const { data: category, error: categoryError } = await supabase
     .from("categories")
     .upsert(
@@ -145,19 +148,21 @@ async function createSaleIncome(
     .single();
   if (categoryError) throw new Error(categoryError.message);
 
-  const { error } = await supabase.from("transactions").insert({
-    user_id: userId,
-    category_id: category.id,
-    type: "income",
-    amount: values.amount,
-    currency: loan.currency,
-    description: saleDescription
-      ? `Venta a ${loan.person_name}: ${saleDescription}`
-      : `Venta a ${loan.person_name}`,
-    occurred_on: values.occurredOn,
-    notes: values.notes || null,
-    loan_payment_id: paymentId,
-  });
+  const { error } = await supabase.from("transactions").insert(
+    sales.map((sale) => ({
+      user_id: userId,
+      category_id: category.id,
+      type: "income" as const,
+      amount: sale.amount,
+      currency: loan.currency,
+      description: sale.description
+        ? `Venta a ${loan.personName}: ${sale.description}`
+        : `Venta a ${loan.personName}`,
+      occurred_on: sale.occurredOn,
+      notes: sale.notes || null,
+      loan_payment_id: sale.paymentId,
+    })),
+  );
   if (error) throw new Error(error.message);
 }
 
@@ -333,16 +338,103 @@ export async function recordLoanPayment(
   }
 
   try {
-    await createSaleIncome(
+    const { data: loan, error: loanError } = await supabase
+      .from("loans")
+      .select("person_name, currency")
+      .eq("id", loanId)
+      .single();
+    if (loanError || !loan) {
+      throw new Error(loanError?.message ?? "Préstamo no encontrado.");
+    }
+    await createSaleIncomes(
       supabase,
       userId,
-      loanId,
-      payment.id,
-      disbursement.description,
-      values,
+      { personName: loan.person_name, currency: loan.currency },
+      [
+        {
+          paymentId: payment.id,
+          description: disbursement.description,
+          amount: values.amount,
+          occurredOn: values.occurredOn,
+          notes: values.notes,
+        },
+      ],
     );
   } catch (incomeError) {
     await supabase.from("loan_payments").delete().eq("id", payment.id);
+    throw incomeError;
+  }
+  revalidateLoansAndIncome();
+}
+
+export async function settleLoan(
+  rawLoanId: string,
+  rawValues: LoanSettlementValues,
+): Promise<void> {
+  const loanId = parseOrThrow(loanIdSchema, rawLoanId);
+  const values = parseOrThrow(loanSettlementSchema, rawValues);
+  const { supabase, userId } = await requireUser();
+
+  const loan = (await getLoans()).find((item) => item.id === loanId);
+  if (!loan) throw new Error("Préstamo no encontrado.");
+
+  const today = format(new Date(), "yyyy-MM-dd");
+  const dateError = settlementDateError(loan, values.occurredOn, today);
+  if (dateError) throw new Error(dateError);
+
+  const { items } = buildSettlement(loan, values.occurredOn);
+  if (items.length === 0) throw new Error("No hay saldo pendiente.");
+
+  const { data: payments, error } = await supabase
+    .from("loan_payments")
+    .insert(
+      items.map((item) => ({
+        loan_id: loanId,
+        disbursement_id: item.disbursementId,
+        amount: item.amount,
+        occurred_on: values.occurredOn,
+        notes: values.notes || null,
+      })),
+    )
+    .select("id, disbursement_id");
+  if (error || !payments) {
+    throw new Error(error?.message ?? "No se pudo registrar el pago.");
+  }
+
+  const itemsById = new Map(items.map((item) => [item.disbursementId, item]));
+  const sales = payments.flatMap((payment): SaleIncome[] => {
+    const item = itemsById.get(payment.disbursement_id);
+    if (!item?.isSale) return [];
+    return [
+      {
+        paymentId: payment.id,
+        description: item.description,
+        amount: item.amount,
+        occurredOn: values.occurredOn,
+        notes: values.notes,
+      },
+    ];
+  });
+  if (sales.length === 0) {
+    revalidateLoans();
+    return;
+  }
+
+  try {
+    await createSaleIncomes(supabase, userId, loan, sales);
+  } catch (incomeError) {
+    const { error: rollbackError } = await supabase
+      .from("loan_payments")
+      .delete()
+      .in(
+        "id",
+        payments.map((payment) => payment.id),
+      );
+    if (rollbackError) {
+      throw new Error(
+        "Los pagos se guardaron sin su ingreso. Elimínalos del historial e inténtalo de nuevo.",
+      );
+    }
     throw incomeError;
   }
   revalidateLoansAndIncome();

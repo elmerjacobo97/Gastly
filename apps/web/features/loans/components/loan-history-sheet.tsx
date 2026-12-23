@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
   ArrowLeftRightIcon,
+  HandCoinsIcon,
   HistoryIcon,
   Share2Icon,
   PlusIcon,
@@ -54,6 +55,7 @@ type LoanHistorySheetProps = {
   onOpenChange: (open: boolean) => void;
   onAdd: () => void;
   onCompensate: (offset: LoanOffset) => void;
+  onSettle: (balances: Loan[]) => void;
   onPay: (movement: LoanMovementRow) => void;
   onEdit: (movement: LoanMovementRow) => void;
   onDelete: (movement: LoanMovementRow) => void;
@@ -257,6 +259,7 @@ export function LoanHistorySheet({
   onOpenChange,
   onAdd,
   onCompensate,
+  onSettle,
   onPay,
   onEdit,
   onDelete,
@@ -271,6 +274,17 @@ export function LoanHistorySheet({
     [movements, term],
   );
   const offsets = getOffsets(group);
+  const openBalances = group.balances.filter((loan) => !loan.isSettled);
+  const settleActions = [
+    {
+      label: "Cobrar todo",
+      balances: openBalances.filter((loan) => loan.direction === "lent"),
+    },
+    {
+      label: "Pagar todo",
+      balances: openBalances.filter((loan) => loan.direction === "borrowed"),
+    },
+  ].filter((action) => action.balances.length > 0);
   return (
     <Sheet onOpenChange={onOpenChange} open={open}>
       <SheetContent className="w-full gap-0 p-0 sm:max-w-lg">
@@ -286,6 +300,17 @@ export function LoanHistorySheet({
               <PlusIcon data-icon="inline-start" />
               Registrar préstamo
             </Button>
+            {settleActions.map((action) => (
+              <Button
+                key={action.label}
+                onClick={() => onSettle(action.balances)}
+                size="sm"
+                variant="outline"
+              >
+                <HandCoinsIcon data-icon="inline-start" />
+                {action.label}
+              </Button>
+            ))}
             {offsets.map((offset) => (
               <Button
                 key={offset.lent.currency}

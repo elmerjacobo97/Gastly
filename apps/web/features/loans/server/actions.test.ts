@@ -17,6 +17,7 @@ import {
   deleteLoanDisbursement,
   deleteLoanPayment,
   recordLoanPayment,
+  settleLoan,
   updateLoanDisbursement,
   updateLoanPayment,
   updateLoanPerson,
@@ -437,17 +438,19 @@ describe("recordLoanPayment", () => {
       name: "Ventas",
       type: "income",
     });
-    expect(supabase.callsOn("transactions", "insert")[0]?.args[0]).toEqual({
-      user_id: USER_ID,
-      category_id: "cat-1",
-      type: "income",
-      amount: 40,
-      currency: "PEN",
-      description: "Venta a María López: Repisa",
-      occurred_on: "2026-01-20",
-      notes: null,
-      loan_payment_id: PAYMENT_ID,
-    });
+    expect(supabase.callsOn("transactions", "insert")[0]?.args[0]).toEqual([
+      {
+        user_id: USER_ID,
+        category_id: "cat-1",
+        type: "income",
+        amount: 40,
+        currency: "PEN",
+        description: "Venta a María López: Repisa",
+        occurred_on: "2026-01-20",
+        notes: null,
+        loan_payment_id: PAYMENT_ID,
+      },
+    ]);
     expect(revalidatePathMock).toHaveBeenCalledWith("/transactions");
   });
 
@@ -872,39 +875,39 @@ describe("deleteLoanDisbursement", () => {
   });
 });
 
+function loan(overrides: Partial<Loan>): Loan {
+  return {
+    id: LOAN_ID,
+    personName: "Richard",
+    direction: "lent",
+    currency: "PEN",
+    expectedOn: null,
+    notes: null,
+    disbursements: [],
+    payments: [],
+    accruedInterest: 0,
+    pendingAmount: 0,
+    isSettled: false,
+    ...overrides,
+  };
+}
+
+function disbursement(id: string, loanId: string, outstanding: number) {
+  return {
+    id,
+    loanId,
+    amount: outstanding,
+    occurredOn: "2026-01-01",
+    description: null,
+    notes: null,
+    interestRate: 0,
+    isSale: false,
+    outstandingAmount: outstanding,
+  };
+}
+
 describe("compensateLoans", () => {
   const BORROWED_ID = "77777777-7777-4777-8777-777777777777";
-
-  function loan(overrides: Partial<Loan>): Loan {
-    return {
-      id: LOAN_ID,
-      personName: "Richard",
-      direction: "lent",
-      currency: "PEN",
-      expectedOn: null,
-      notes: null,
-      disbursements: [],
-      payments: [],
-      accruedInterest: 0,
-      pendingAmount: 0,
-      isSettled: false,
-      ...overrides,
-    };
-  }
-
-  function disbursement(id: string, loanId: string, outstanding: number) {
-    return {
-      id,
-      loanId,
-      amount: outstanding,
-      occurredOn: "2026-01-01",
-      description: null,
-      notes: null,
-      interestRate: 0,
-      isSale: false,
-      outstandingAmount: outstanding,
-    };
-  }
 
   it("registra abonos cruzados por el menor saldo en un solo insert", async () => {
     vi.mocked(getLoans).mockResolvedValue([
@@ -957,6 +960,94 @@ describe("compensateLoans", () => {
 
     await expect(compensateLoans(LOAN_ID, BORROWED_ID)).rejects.toThrow(
       "Solo se compensan saldos opuestos de la misma persona y moneda.",
+    );
+    expect(supabase.callsOn("loan_payments", "insert")).toHaveLength(0);
+  });
+});
+
+describe("settleLoan", () => {
+  const values = { occurredOn: "2026-01-20", notes: "" };
+
+  function mixedLoan() {
+    return loan({
+      pendingAmount: 150,
+      disbursements: [
+        disbursement(DISBURSEMENT_ID, LOAN_ID, 100),
+        {
+          ...disbursement(OTHER_PAYMENT_ID, LOAN_ID, 50),
+          description: "Repisa",
+          isSale: true,
+        },
+      ],
+    });
+  }
+
+  function queuePayments() {
+    supabase.queue("loan_payments", {
+      data: [
+        { id: "payment-loan", disbursement_id: DISBURSEMENT_ID },
+        { id: "payment-sale", disbursement_id: OTHER_PAYMENT_ID },
+      ],
+      error: null,
+    });
+    supabase.queue("categories", { data: { id: "cat-1" }, error: null });
+  }
+
+  it("rechaza cuando no hay usuario autenticado", async () => {
+    supabase.setUser(null);
+
+    await expect(settleLoan(LOAN_ID, values)).rejects.toThrow(
+      "Debes iniciar sesión.",
+    );
+  });
+
+  it("paga cada pendiente y solo registra ingreso por las ventas", async () => {
+    vi.mocked(getLoans).mockResolvedValue([mixedLoan()]);
+    queuePayments();
+    supabase.queue("transactions", { error: null });
+
+    await expect(settleLoan(LOAN_ID, values)).resolves.toBeUndefined();
+
+    expect(supabase.callsOn("loan_payments", "insert")[0]?.args[0]).toEqual([
+      expect.objectContaining({
+        disbursement_id: DISBURSEMENT_ID,
+        amount: 100,
+        occurred_on: "2026-01-20",
+      }),
+      expect.objectContaining({
+        disbursement_id: OTHER_PAYMENT_ID,
+        amount: 50,
+      }),
+    ]);
+    expect(supabase.callsOn("transactions", "insert")[0]?.args[0]).toEqual([
+      expect.objectContaining({
+        amount: 50,
+        description: "Venta a Richard: Repisa",
+        loan_payment_id: "payment-sale",
+      }),
+    ]);
+    expect(revalidatePathMock).toHaveBeenCalledWith("/transactions");
+  });
+
+  it("borra todos los pagos si falla el ingreso", async () => {
+    vi.mocked(getLoans).mockResolvedValue([mixedLoan()]);
+    queuePayments();
+    supabase.queue("transactions", { error: { message: "fallo" } });
+    supabase.queue("loan_payments", { error: null });
+
+    await expect(settleLoan(LOAN_ID, values)).rejects.toThrow("fallo");
+
+    expect(supabase.callsOn("loan_payments", "in")[0]?.args).toEqual([
+      "id",
+      ["payment-loan", "payment-sale"],
+    ]);
+  });
+
+  it("rechaza un saldo sin pendientes", async () => {
+    vi.mocked(getLoans).mockResolvedValue([loan({ isSettled: true })]);
+
+    await expect(settleLoan(LOAN_ID, values)).rejects.toThrow(
+      "No hay saldo pendiente.",
     );
     expect(supabase.callsOn("loan_payments", "insert")).toHaveLength(0);
   });

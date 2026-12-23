@@ -13,6 +13,7 @@ import {
   type LoanOffset,
 } from "@/features/loans/components/loan-history-sheet";
 import { RecordPaymentDialog } from "@/features/loans/components/record-payment-dialog";
+import { SettleLoanDialog } from "@/features/loans/components/settle-loan-dialog";
 import { buildAccountStatement } from "@/features/loans/lib/account-statement";
 import {
   flattenLoanMovements,
@@ -45,6 +46,7 @@ export function LoansWorkspace({ loans, ownerName }: LoansWorkspaceProps) {
   const [detailKey, setDetailKey] = useState<string | null>(null);
   const [deleteGroup, setDeleteGroup] = useState<LoanPersonGroup | null>(null);
   const [offset, setOffset] = useState<LoanOffset | null>(null);
+  const [settleBalances, setSettleBalances] = useState<Loan[] | null>(null);
   const [paymentMovement, setPaymentMovement] =
     useState<LoanMovementRow | null>(null);
   const [editMovement, setEditMovement] = useState<LoanMovementRow | null>(
@@ -149,6 +151,7 @@ export function LoansWorkspace({ loans, ownerName }: LoansWorkspaceProps) {
           onShareStatement={() => shareStatement(detailGroup)}
           onAdd={() => setAddPersonName(detailGroup.personName)}
           onCompensate={setOffset}
+          onSettle={setSettleBalances}
           onDelete={setDeleteMovement}
           onEdit={setEditMovement}
           onOpenChange={(open) => !open && setDetailKey(null)}
@@ -178,6 +181,14 @@ export function LoansWorkspace({ loans, ownerName }: LoansWorkspaceProps) {
         <RecordPaymentDialog
           movement={paymentMovement}
           onOpenChange={(open) => !open && setPaymentMovement(null)}
+          open
+        />
+      )}
+
+      {settleBalances && (
+        <SettleLoanDialog
+          balances={settleBalances}
+          onOpenChange={(open) => !open && setSettleBalances(null)}
           open
         />
       )}

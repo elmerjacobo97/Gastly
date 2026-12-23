@@ -50,6 +50,10 @@ export const loanPaymentSchema = z.object({
 
 export type LoanPaymentValues = z.infer<typeof loanPaymentSchema>;
 
+export const loanSettlementSchema = loanPaymentSchema.omit({ amount: true });
+
+export type LoanSettlementValues = z.infer<typeof loanSettlementSchema>;
+
 export const loanDisbursementSchema = loanPaymentSchema.extend({
   description: z.string().trim().optional(),
   interestRate: numberInput(
