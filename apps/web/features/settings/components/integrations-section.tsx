@@ -44,8 +44,9 @@ export function IntegrationsSection({
                 <div>
                   <CardTitle>Notificaciones</CardTitle>
                   <CardDescription>
-                    Avisos de pagos recurrentes: 3 días antes, el mismo día y un
-                    día después si siguen pendientes.
+                    Pagos recurrentes y cuotas: 3 días antes, el mismo día y un
+                    día después si siguen pendientes. Préstamos: el día de la
+                    devolución.
                   </CardDescription>
                 </div>
               </div>

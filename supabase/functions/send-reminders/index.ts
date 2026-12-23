@@ -2,7 +2,14 @@ import { createClient } from "@supabase/supabase-js";
 import { buildEmail, buildOverdueEmail } from "./email-template.ts";
 import type { DuePayment } from "./types.ts";
 import { sendPushToUser } from "../_shared/push.ts";
-import { buildPushReminder } from "./push-reminder.ts";
+import type { PushMessage } from "../_shared/push-message.ts";
+import { installmentsDueOn } from "./installments.ts";
+import { buildLoanMessage, loansDueToday } from "./loans.ts";
+import {
+  buildPushReminder,
+  type ReminderKind,
+  type UserReminderPayment,
+} from "./push-reminder.ts";
 import { addDays, dateInTimeZone } from "../_shared/date.ts";
 import { hasValidWebhookSecret } from "../_shared/webhook-auth.ts";
 
@@ -44,8 +51,10 @@ type PaymentRow = {
   next_due_on: string;
 };
 
-function groupByUser(rows: PaymentRow[]): Map<string, PaymentRow[]> {
-  const map = new Map<string, PaymentRow[]>();
+function groupByUser<T extends { user_id: string }>(
+  rows: T[],
+): Map<string, T[]> {
+  const map = new Map<string, T[]>();
   for (const row of rows) {
     const existing = map.get(row.user_id) ?? [];
     existing.push(row);
@@ -107,24 +116,44 @@ async function processAndSend(
   return sent;
 }
 
-async function pushReminders(
-  rows: PaymentRow[],
-  daysUntil: number,
-  runDate: string,
+async function pushByUser<T extends { user_id: string }>(
+  rows: T[],
+  buildMessage: (userRows: T[]) => PushMessage,
 ): Promise<number> {
   let sent = 0;
-  for (const [userId, payments] of groupByUser(rows)) {
+  for (const [userId, userRows] of groupByUser(rows)) {
     try {
-      sent += await sendPushToUser(
-        supabase,
-        userId,
-        buildPushReminder(payments, daysUntil, runDate),
-      );
+      sent += await sendPushToUser(supabase, userId, buildMessage(userRows));
     } catch (err) {
       console.error(`Failed to push to user ${userId}:`, err);
     }
   }
   return sent;
+}
+
+function pushReminders(
+  kind: ReminderKind,
+  rows: UserReminderPayment[],
+  daysUntil: number,
+  runDate: string,
+) {
+  return pushByUser(rows, (payments) =>
+    buildPushReminder(kind, payments, daysUntil, runDate),
+  );
+}
+
+async function pushInstallments(
+  dueOn: string,
+  daysUntil: number,
+  runDate: string,
+) {
+  const rows = await installmentsDueOn(supabase, dueOn);
+  return pushReminders("installment", rows, daysUntil, runDate);
+}
+
+async function pushLoans(today: string) {
+  const rows = await loansDueToday(supabase, today);
+  return pushByUser(rows, (reminders) => buildLoanMessage(reminders, today));
 }
 
 function expensesDueOn(date: string) {
@@ -193,9 +222,13 @@ Deno.serve(async (req) => {
             buildOverdueEmail,
           )
         : Promise.resolve(0),
-      pushReminders(upcomingRes.data ?? [], 3, todayStr),
-      pushReminders(todayRes.data ?? [], 0, todayStr),
-      pushReminders(overdueRes.data ?? [], -1, todayStr),
+      pushReminders("recurring", upcomingRes.data ?? [], 3, todayStr),
+      pushReminders("recurring", todayRes.data ?? [], 0, todayStr),
+      pushReminders("recurring", overdueRes.data ?? [], -1, todayStr),
+      pushInstallments(in3DaysStr, 3, todayStr),
+      pushInstallments(todayStr, 0, todayStr),
+      pushInstallments(yesterdayStr, -1, todayStr),
+      pushLoans(todayStr),
     ]);
     const pushSent = pushCounts.reduce((total, count) => total + count, 0);
 

@@ -1,6 +1,11 @@
 # Notificaciones push (PWA)
 
-Gastly se instala desde Safari (**Compartir → Agregar a inicio**) y recibe avisos de pagos recurrentes: 3 días antes, el mismo día y un día después si siguen pendientes. En iPhone requiere iOS 16.4 o superior y abrir la app desde su ícono.
+Gastly se instala desde Safari (**Compartir → Agregar a inicio**) y recibe avisos a las 8am:
+
+- **Pagos recurrentes y cuotas:** 3 días antes, el mismo día y un día después si siguen pendientes.
+- **Préstamos:** el día de la devolución esperada, con el saldo neto por persona y moneda. Los que no tienen fecha no avisan.
+
+En iPhone requiere iOS 16.4 o superior y abrir la app desde su ícono.
 
 ## Arquitectura
 
@@ -8,6 +13,8 @@ Gastly se instala desde Safari (**Compartir → Agregar a inicio**) y recibe avi
 - `push_subscriptions` guarda un registro por dispositivo.
 - `send-reminders` (8am Lima, ver [email-reminders.md](email-reminders.md)) envía correos y avisos. Un fallo en los avisos no detiene los correos.
 - `send-test-push` envía la prueba desde Configuración → Integraciones.
+
+`send-reminders` importa `apps/web/features/loans/lib/loan-interest.ts` para calcular el mismo saldo que la web. Ese archivo no debe importar otros módulos, y si cambia hay que volver a publicar la función.
 
 ## Setup inicial (una sola vez)
 
