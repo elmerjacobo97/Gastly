@@ -17,7 +17,6 @@ import {
   SummaryMetricCards,
   type SummaryMetricCard,
 } from "@/components/summary-metric-cards";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EditLoanDialog } from "@/features/loans/components/edit-loan-dialog";
@@ -54,14 +53,6 @@ type LoanPersonDetailPanelProps = {
   allLoans: Loan[];
   ownerName: string;
 };
-
-function initialsOf(name: string) {
-  return name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 function getOffsets(group: LoanPersonGroup): LoanOffset[] {
   return group.totals.flatMap((total) => {
@@ -222,11 +213,6 @@ export function LoanPersonDetailPanel({
       <DetailPageHeader
         backHref="/loans"
         backLabel="Volver a préstamos"
-        leading={
-          <Avatar className="mt-0.5 size-10 shrink-0">
-            <AvatarFallback>{initialsOf(group.personName)}</AvatarFallback>
-          </Avatar>
-        }
         title={group.personName}
         badge={
           group.isSettled ? (

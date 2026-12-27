@@ -8,7 +8,6 @@ import { ProgressCell } from "@/components/progress-cell";
 import { RowActionsMenu } from "@/components/row-actions-menu";
 import { StatusBadge } from "@/components/status-badge";
 import { TableSearchInput } from "@/components/table-search-input";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -60,14 +59,6 @@ function netClass(net: number) {
   if (net > 0) return "text-emerald-600 dark:text-emerald-400";
   if (net < 0) return "text-destructive";
   return "text-muted-foreground";
-}
-
-function initialsOf(name: string) {
-  return name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? "")
-    .join("");
 }
 
 function nextExpectedOn(group: LoanPersonGroup) {
@@ -168,16 +159,9 @@ export function LoanBalancesGrid({
                       <TableCell>
                         <Link
                           href={href}
-                          className="group flex items-center gap-2.5"
+                          className="block max-w-48 truncate font-medium hover:underline"
                         >
-                          <Avatar className="size-8 shrink-0">
-                            <AvatarFallback className="text-xs">
-                              {initialsOf(group.personName)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <span className="max-w-48 truncate font-medium group-hover:underline">
-                            {group.personName}
-                          </span>
+                          {group.personName}
                         </Link>
                       </TableCell>
                       <TableCell>

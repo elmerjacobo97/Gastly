@@ -1,11 +1,11 @@
 "use client";
 
-import { format } from "date-fns";
-import { es } from "date-fns/locale";
 import { HistoryIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { InlineRowActions } from "@/components/inline-row-actions";
+import { DateCell } from "@/components/date-cell";
+import { RowActionsMenu } from "@/components/row-actions-menu";
+import { StatusBadge } from "@/components/status-badge";
 import { TableSearchInput } from "@/components/table-search-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,13 +23,36 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Separator } from "@/components/ui/separator";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { type LoanMovementRow } from "@/features/loans/types/loan-types";
 import { formatCurrency } from "@/lib/format";
+import { matchesQuery } from "@/lib/search";
+import { cn } from "@/lib/utils";
 
-function formatLoanDate(value: string) {
-  return format(new Date(`${value}T12:00:00`), "d MMM yyyy", { locale: es });
-}
+type MovementFilter = "all" | "pending" | "history";
+
+const FILTER_OPTIONS: { value: MovementFilter; label: string }[] = [
+  { value: "all", label: "Todos" },
+  { value: "pending", label: "Pendientes" },
+  { value: "history", label: "Historial" },
+];
+
+const MOVEMENT_COLUMNS = [
+  { label: "Fecha", right: false },
+  { label: "Tipo", right: false },
+  { label: "Descripción", right: false },
+  { label: "Estado", right: false },
+  { label: "Monto", right: true },
+  { label: "Acciones", right: true },
+] as const;
 
 function movementLabel(movement: LoanMovementRow) {
   if (movement.kind === "payment") {
@@ -64,136 +87,6 @@ function movementBadgeClass(movement: LoanMovementRow) {
     : "bg-amber-500/10 text-amber-700 dark:text-amber-400";
 }
 
-function matchesMovement(movement: LoanMovementRow, term: string) {
-  return [
-    movement.description,
-    movement.notes,
-    movementLabel(movement),
-    String(movement.amount),
-  ]
-    .filter(Boolean)
-    .some((value) => value!.toLowerCase().includes(term));
-}
-
-function LoanMovementItem({
-  movement,
-  onPay,
-  onEdit,
-  onDelete,
-}: {
-  movement: LoanMovementRow;
-  onPay: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
-}) {
-  const incoming = isIncoming(movement);
-  const isPending = isActive(movement);
-
-  return (
-    <div
-      className={`flex flex-wrap items-center justify-between gap-3 py-3 ${
-        isPending ? "" : "opacity-75"
-      }`}
-    >
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium">
-            {formatLoanDate(movement.occurredOn)}
-          </span>
-          <Badge className={movementBadgeClass(movement)} variant="secondary">
-            {movementLabel(movement)}
-          </Badge>
-          {movement.kind === "disbursement" && movement.interestRate > 0 && (
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {movement.interestRate}% mensual
-            </span>
-          )}
-        </div>
-        {movement.description && (
-          <p className="mt-1 text-sm">{movement.description}</p>
-        )}
-        {movement.kind === "payment" && movement.notes && (
-          <p className="mt-0.5 text-xs text-muted-foreground italic">
-            {movement.notes}
-          </p>
-        )}
-      </div>
-
-      <div className="flex shrink-0 items-center gap-2">
-        <div className="text-right">
-          <span
-            className={`text-sm font-semibold tabular-nums ${
-              incoming
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-destructive"
-            }`}
-          >
-            {incoming ? "+" : "-"}
-            {formatCurrency(movement.amount, movement.currency)}
-          </span>
-          {movement.kind === "disbursement" && (
-            <span className="block text-xs text-muted-foreground tabular-nums">
-              {isPending
-                ? `Pendiente ${formatCurrency(movement.pendingAmount, movement.currency)}`
-                : "Pagado"}
-            </span>
-          )}
-        </div>
-        {isPending && (
-          <Button size="sm" variant="outline" onClick={onPay}>
-            {movement.direction === "lent" ? "Cobrar" : "Pagar"}
-          </Button>
-        )}
-        <InlineRowActions
-          onEdit={isPending ? onEdit : undefined}
-          onDelete={onDelete}
-          editLabel="Editar movimiento"
-          deleteLabel="Eliminar movimiento"
-        />
-      </div>
-    </div>
-  );
-}
-
-function LoanMovementsSection({
-  title,
-  movements,
-  muted = false,
-  onPay,
-  onEdit,
-  onDelete,
-}: {
-  title: string;
-  muted?: boolean;
-  movements: LoanMovementRow[];
-  onPay: (movement: LoanMovementRow) => void;
-  onEdit: (movement: LoanMovementRow) => void;
-  onDelete: (movement: LoanMovementRow) => void;
-}) {
-  if (movements.length === 0) return null;
-
-  return (
-    <section
-      className={`flex flex-col ${muted ? "rounded-lg border bg-muted/30 px-4 py-3" : ""}`}
-    >
-      <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        {title} · {movements.length}
-      </h3>
-      {movements.map((movement, index) => (
-        <div className="flex flex-col" key={`${movement.kind}-${movement.id}`}>
-          {index > 0 && <Separator />}
-          <LoanMovementItem
-            movement={movement}
-            onDelete={() => onDelete(movement)}
-            onEdit={() => onEdit(movement)}
-            onPay={() => onPay(movement)}
-          />
-        </div>
-      ))}
-    </section>
-  );
-}
-
 type LoanPersonMovementsCardProps = {
   movements: LoanMovementRow[];
   onPay: (movement: LoanMovementRow) => void;
@@ -207,14 +100,30 @@ export function LoanPersonMovementsCard({
   onEdit,
   onDelete,
 }: LoanPersonMovementsCardProps) {
+  const [filter, setFilter] = useState<MovementFilter>("all");
   const [query, setQuery] = useState("");
-  const term = query.trim().toLowerCase();
+
+  const pendingCount = movements.filter(isActive).length;
+  const historyCount = movements.length - pendingCount;
+
   const visibleMovements = useMemo(
     () =>
-      term
-        ? movements.filter((movement) => matchesMovement(movement, term))
-        : movements,
-    [movements, term],
+      movements
+        .filter((movement) => {
+          if (filter === "pending") return isActive(movement);
+          if (filter === "history") return !isActive(movement);
+          return true;
+        })
+        .filter((movement) =>
+          matchesQuery(
+            query,
+            movement.description,
+            movement.notes,
+            movementLabel(movement),
+            String(movement.amount),
+          ),
+        ),
+    [filter, movements, query],
   );
 
   return (
@@ -222,50 +131,165 @@ export function LoanPersonMovementsCard({
       <CardHeader>
         <CardTitle className="text-base">Movimientos</CardTitle>
         <CardDescription>
-          {visibleMovements.length} movimiento
-          {visibleMovements.length !== 1 ? "s" : ""} registrado
-          {visibleMovements.length !== 1 ? "s" : ""}
+          {pendingCount} pendiente{pendingCount !== 1 ? "s" : ""} ·{" "}
+          {historyCount} en historial
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        <TableSearchInput value={query} onChange={setQuery} />
-
-        {visibleMovements.length === 0 ? (
+      <CardContent className="flex flex-col gap-4">
+        {movements.length === 0 ? (
           <Empty className="bg-muted/20">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <HistoryIcon />
               </EmptyMedia>
-              <EmptyTitle>
-                {term ? "Sin resultados" : "Sin movimientos"}
-              </EmptyTitle>
+              <EmptyTitle>Sin movimientos</EmptyTitle>
               <EmptyDescription>
-                {term
-                  ? "Prueba con otro motivo, nota o monto."
-                  : "Los préstamos y devoluciones de esta persona aparecerán aquí."}
+                Los préstamos y devoluciones de esta persona aparecerán aquí.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : (
-          <div className="flex flex-col gap-6">
-            <LoanMovementsSection
-              movements={visibleMovements.filter(isActive)}
-              onDelete={onDelete}
-              onEdit={onEdit}
-              onPay={onPay}
-              title="Pendientes"
-            />
-            <LoanMovementsSection
-              movements={visibleMovements.filter(
-                (movement) => !isActive(movement),
-              )}
-              onDelete={onDelete}
-              onEdit={onEdit}
-              onPay={onPay}
-              muted
-              title="Historial"
-            />
-          </div>
+          <>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <TableSearchInput value={query} onChange={setQuery} />
+              <SegmentedControl
+                value={filter}
+                onChange={setFilter}
+                options={FILTER_OPTIONS}
+              />
+            </div>
+
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    {MOVEMENT_COLUMNS.map((col) => (
+                      <TableHead
+                        key={col.label}
+                        className={col.right ? "text-right" : undefined}
+                      >
+                        {col.label}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {visibleMovements.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={6}
+                        className="h-24 text-center text-sm text-muted-foreground"
+                      >
+                        Sin resultados.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    visibleMovements.map((movement) => {
+                      const incoming = isIncoming(movement);
+                      const isPending = isActive(movement);
+                      const secondaryNote =
+                        movement.kind === "payment" ? movement.notes : null;
+
+                      return (
+                        <TableRow
+                          key={`${movement.kind}-${movement.id}`}
+                          className={cn(!isPending && "opacity-75")}
+                        >
+                          <TableCell>
+                            <DateCell value={movement.occurredOn} />
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              className={movementBadgeClass(movement)}
+                              variant="secondary"
+                            >
+                              {movementLabel(movement)}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex min-w-0 max-w-72 flex-col whitespace-normal">
+                              <span
+                                className="line-clamp-2 font-medium break-words"
+                                title={movement.description ?? undefined}
+                              >
+                                {movement.description || "—"}
+                              </span>
+                              {secondaryNote && (
+                                <span
+                                  className="line-clamp-1 text-xs text-muted-foreground"
+                                  title={secondaryNote}
+                                >
+                                  {secondaryNote}
+                                </span>
+                              )}
+                              {movement.kind === "disbursement" &&
+                                movement.interestRate > 0 && (
+                                  <span className="text-xs text-muted-foreground tabular-nums">
+                                    {movement.interestRate}% mensual
+                                  </span>
+                                )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            {movement.kind === "disbursement" ? (
+                              isPending ? (
+                                <StatusBadge tone="warning">
+                                  Pendiente{" "}
+                                  {formatCurrency(
+                                    movement.pendingAmount,
+                                    movement.currency,
+                                  )}
+                                </StatusBadge>
+                              ) : (
+                                <StatusBadge tone="success">Pagado</StatusBadge>
+                              )
+                            ) : (
+                              <span className="text-xs text-muted-foreground">
+                                Abono
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell
+                            className={cn(
+                              "text-right font-medium tabular-nums",
+                              incoming
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-destructive",
+                            )}
+                          >
+                            {incoming ? "+" : "-"}
+                            {formatCurrency(movement.amount, movement.currency)}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              {isPending && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => onPay(movement)}
+                                >
+                                  {movement.direction === "lent"
+                                    ? "Cobrar"
+                                    : "Pagar"}
+                                </Button>
+                              )}
+                              <RowActionsMenu
+                                editLabel="Editar movimiento"
+                                onEdit={
+                                  isPending ? () => onEdit(movement) : undefined
+                                }
+                                onDelete={() => onDelete(movement)}
+                              />
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </>
         )}
       </CardContent>
     </Card>
