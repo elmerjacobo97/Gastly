@@ -1,4 +1,5 @@
 import { createAuthedClient } from "../supabase-client.js"
+import { resolveEventId } from "./events.js"
 import {
   getFlagValue,
   hasFlag,
@@ -63,6 +64,7 @@ Required:
 
 Optional:
   --category <name>         Category name (must exist)
+  --event <name-or-id>      Event name or ID (must exist)
   --currency <PEN|USD|MXN>  Currency (defaults to PEN)
   --date <YYYY-MM-DD>       Occurred on (defaults to today)
   --notes <text>            Additional notes
@@ -77,6 +79,7 @@ Options:
   --amount <N>              New amount
   -d, --description <text>  New description
   --category <name>         New category name
+  --event <name-or-id|"">   New event name or ID (use "" to unlink)
   --currency <PEN|USD|MXN>  New currency
   --date <YYYY-MM-DD>       New date
   --notes <text>            New notes (omit flag to keep, use "" to clear)
@@ -162,6 +165,7 @@ async function runNew(args: string[]): Promise<void> {
   const amountStr = getFlagValue(args, "--amount")
   const description = getFlagValue(args, "-d") ?? getFlagValue(args, "--description")
   const categoryName = getFlagValue(args, "--category")
+  const eventQuery = getFlagValue(args, "--event")
   const currency = getFlagValue(args, "--currency") ?? DEFAULT_CURRENCY
   const date = getFlagValue(args, "--date") ?? todayString()
   const notes = getFlagValue(args, "--notes")
@@ -209,11 +213,23 @@ async function runNew(args: string[]): Promise<void> {
     categoryId = defaultCat?.id ?? null
   }
 
+  let eventId: string | null = null
+  if (eventQuery) {
+    const resolvedEvent = await resolveEventId(
+      supabase,
+      session.userId,
+      eventQuery,
+      { activeOnly: true },
+    )
+    eventId = resolvedEvent.id
+  }
+
   const { data, error } = await supabase
     .from("transactions")
     .insert({
       user_id: session.userId,
       category_id: categoryId,
+      event_id: eventId,
       type,
       amount,
       currency,
@@ -222,7 +238,7 @@ async function runNew(args: string[]): Promise<void> {
       notes: notes || null,
       payment_method: "cash",
     })
-    .select("id, type, amount, currency, description, occurred_on, notes, categories(name)")
+    .select("id, type, amount, currency, description, occurred_on, notes, categories(name), events(id, name)")
     .single()
 
   if (error) throw new Error(error.message)
@@ -237,6 +253,8 @@ async function runNew(args: string[]): Promise<void> {
     notes: data.notes,
     categoryName: joinField(data.categories, "name"),
     categoryType: null,
+    eventId: joinField(data.events, "id"),
+    eventName: joinField(data.events, "name"),
     paymentMethod: "cash",
     createdAt: "",
   }
@@ -248,7 +266,8 @@ async function runNew(args: string[]): Promise<void> {
     writeLine(
       `  ${record.type === "expense" ? "-" : "+"}${formatCurrency(record.amount, record.currency)} ` +
         `"${record.description}" on ${formatDate(record.occurredOn)}` +
-        (record.categoryName ? ` [${record.categoryName}]` : ""),
+        (record.categoryName ? ` [${record.categoryName}]` : "") +
+        (record.eventName ? ` {${record.eventName}}` : ""),
     )
   }
 }
@@ -257,21 +276,29 @@ async function runList(args: string[]): Promise<void> {
   const json = hasFlag(args, "--json")
   const type = getFlagValue(args, "--type") as TransactionType | undefined
   const month = getFlagValue(args, "--month")
+  const eventQuery = getFlagValue(args, "--event")
   const limitStr = getFlagValue(args, "--limit")
   const limit = limitStr ? Math.min(Number(limitStr), 500) : 50
 
-  const { supabase } = await createAuthedClient()
+  const { supabase, session } = await createAuthedClient()
+
+  let eventIdFilter: string | null = null
+  if (eventQuery) {
+    const resolvedEvent = await resolveEventId(supabase, session.userId, eventQuery)
+    eventIdFilter = resolvedEvent.id
+  }
 
   let query = supabase
     .from("transactions")
     .select(
-      "id, type, amount, currency, description, occurred_on, notes, payment_method, categories(name, type), created_at",
+      "id, type, amount, currency, description, occurred_on, notes, payment_method, categories(name, type), events(id, name), created_at",
     )
     .order("occurred_on", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(limit)
 
   if (type) query = query.eq("type", type)
+  if (eventIdFilter) query = query.eq("event_id", eventIdFilter)
 
   if (month) {
     const match = month.match(/^(\d{4})-(\d{2})$/)
@@ -298,6 +325,8 @@ async function runList(args: string[]): Promise<void> {
     notes: row.notes,
     categoryName: joinField(row.categories, "name"),
     categoryType: joinField(row.categories, "type") as CategoryType | null,
+    eventId: joinField(row.events, "id"),
+    eventName: joinField(row.events, "name"),
     paymentMethod: row.payment_method ?? "cash",
     createdAt: row.created_at,
   }))
@@ -314,7 +343,8 @@ async function runList(args: string[]): Promise<void> {
       writeLine(
         `${tx.id.slice(0, 8)}  ${sign}${formatCurrency(tx.amount, tx.currency).padStart(12)}  ` +
           `${formatDate(tx.occurredOn)}  ${tx.description}` +
-          (tx.categoryName ? ` [${tx.categoryName}]` : ""),
+          (tx.categoryName ? ` [${tx.categoryName}]` : "") +
+          (tx.eventName ? ` {${tx.eventName}}` : ""),
       )
     }
     writeLine(`\n${transactions.length} transaction(s)`)
@@ -333,7 +363,7 @@ async function runSearch(args: string[]): Promise<void> {
   const { supabase } = await createAuthedClient()
   const { data, error } = await supabase
     .from("transactions")
-    .select("id, type, amount, currency, description, occurred_on, notes, categories(name, type)")
+    .select("id, type, amount, currency, description, occurred_on, notes, categories(name, type), events(id, name)")
     .ilike("description", `%${query}%`)
     .order("occurred_on", { ascending: false })
     .limit(50)
@@ -350,6 +380,8 @@ async function runSearch(args: string[]): Promise<void> {
     notes: row.notes,
     categoryName: joinField(row.categories, "name"),
     categoryType: joinField(row.categories, "type") as CategoryType | null,
+    eventId: joinField(row.events, "id"),
+    eventName: joinField(row.events, "name"),
     paymentMethod: "cash",
     createdAt: "",
   }))
@@ -366,7 +398,8 @@ async function runSearch(args: string[]): Promise<void> {
       writeLine(
         `${tx.id.slice(0, 8)}  ${sign}${formatCurrency(tx.amount, tx.currency).padStart(12)}  ` +
           `${formatDate(tx.occurredOn)}  ${tx.description}` +
-          (tx.categoryName ? ` [${tx.categoryName}]` : ""),
+          (tx.categoryName ? ` [${tx.categoryName}]` : "") +
+          (tx.eventName ? ` {${tx.eventName}}` : ""),
       )
     }
     writeLine(`\n${transactions.length} match(es)`)
@@ -391,7 +424,7 @@ async function runUpdate(args: string[]): Promise<void> {
 
   const { data: existing, error: fetchError } = await supabase
     .from("transactions")
-    .select("id, type, amount, currency, description, occurred_on, notes, category_id")
+    .select("id, type, amount, currency, description, occurred_on, notes, category_id, event_id")
     .eq("id", id)
     .single()
 
@@ -416,6 +449,7 @@ async function runUpdate(args: string[]): Promise<void> {
   const date = getFlagValue(args, "--date") ?? existing.occurred_on
   const notes = getFlagValue(args, "--notes") ?? existing.notes
   const categoryName = getFlagValue(args, "--category")
+  const eventQuery = getFlagValue(args, "--event")
 
   if (amountStr && (isNaN(amount) || amount <= 0)) {
     writeError("--amount must be a positive number")
@@ -433,6 +467,21 @@ async function runUpdate(args: string[]): Promise<void> {
     categoryId = await resolveCategoryId(supabase, session.userId, categoryName, type)
   }
 
+  let eventId: string | null = existing.event_id ?? null
+  if (eventQuery !== undefined) {
+    if (eventQuery === "") {
+      eventId = null
+    } else {
+      const resolvedEvent = await resolveEventId(
+        supabase,
+        session.userId,
+        eventQuery,
+        { activeOnly: true },
+      )
+      eventId = resolvedEvent.id
+    }
+  }
+
   const { error: updateError } = await supabase
     .from("transactions")
     .update({
@@ -443,6 +492,7 @@ async function runUpdate(args: string[]): Promise<void> {
       occurred_on: date,
       notes: notes === "" ? null : notes,
       category_id: categoryId,
+      event_id: eventId,
     })
     .eq("id", id)
 

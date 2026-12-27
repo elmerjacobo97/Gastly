@@ -11,6 +11,7 @@ export type GastlySession = {
 
 export type CategoryType = "expense" | "income"
 export type TransactionType = "expense" | "income" | "refund"
+export type EventStatus = "active" | "archived"
 
 export type TransactionRecord = {
   id: string
@@ -22,8 +23,42 @@ export type TransactionRecord = {
   notes: string | null
   categoryName: string | null
   categoryType: CategoryType | null
+  eventId: string | null
+  eventName: string | null
   paymentMethod: string
   createdAt: string
+}
+
+export type EventRecord = {
+  id: string
+  name: string
+  description: string | null
+  budgetAmount: number | null
+  currency: string
+  color: string
+  startDate: string | null
+  endDate: string | null
+  status: EventStatus
+  transactionCount: number
+  expenses: Record<string, number>
+  budgetSpent: number
+  budgetRemaining: number | null
+  budgetProgress: number | null
+  createdAt: string
+}
+
+export type EventCategoryBreakdownRecord = {
+  categoryName: string
+  currency: string
+  amount: number
+  transactionCount: number
+  share: number
+}
+
+export type EventDetailRecord = EventRecord & {
+  income: Record<string, number>
+  refunds: Record<string, number>
+  categories: EventCategoryBreakdownRecord[]
 }
 
 export type CategoryRecord = {

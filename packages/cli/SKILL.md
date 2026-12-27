@@ -32,7 +32,7 @@ All commands support `--json` for machine-readable output.
 gastly-cli transactions new --type expense --amount 100 -d "Groceries" --json
 ```
 
-Optional: `--category <name>`, `--date YYYY-MM-DD`, `--notes <text>`, `--currency PEN|USD|MXN` (defaults to PEN).
+Optional: `--category <name>`, `--event <name-or-id>`, `--date YYYY-MM-DD`, `--notes <text>`, `--currency PEN|USD|MXN` (defaults to PEN).
 
 ### Record income
 
@@ -53,6 +53,7 @@ Refunds use expense categories and reduce net spending in budgets and reports wi
 ```bash
 gastly-cli transactions list --month 2026-09 --json
 gastly-cli transactions list --type expense --limit 10 --json
+gastly-cli transactions list --event "Tour Pacasmayo" --json
 ```
 
 ### Search transactions
@@ -67,6 +68,9 @@ gastly-cli transactions search "groceries" --json
 gastly-cli transactions update <id> --amount 150 -d "Updated description" --json
 # Change currency
 gastly-cli transactions update <id> --currency USD --json
+# Link or unlink an event
+gastly-cli transactions update <id> --event "Tour Pacasmayo" --json
+gastly-cli transactions update <id> --event "" --json
 ```
 
 ### Delete a transaction
@@ -87,6 +91,17 @@ Returns: loans (borrowed/lent by currency), pending installments, custody holdin
 
 ```bash
 gastly-cli budget --month 2026-09 --json
+```
+
+### Manage events (trips, projects, large purchases)
+
+```bash
+gastly-cli events new --name "Tour Pacasmayo" --budget 300 --currency PEN --json
+gastly-cli events list --json
+gastly-cli events show "Tour Pacasmayo" --json
+gastly-cli events archive "Tour Pacasmayo" --json
+gastly-cli events unarchive "Tour Pacasmayo" --json
+gastly-cli events delete "Tour Pacasmayo" --yes --json
 ```
 
 ### List categories
