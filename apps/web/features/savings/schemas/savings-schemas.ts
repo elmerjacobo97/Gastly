@@ -3,14 +3,14 @@ import { z } from "zod";
 import { numberInput } from "@/lib/validation";
 
 export const GOAL_COLORS = [
-  "#1d42d0",
-  "#10b981",
-  "#f59e0b",
-  "#ef4444",
-  "#8b5cf6",
-  "#ec4899",
-  "#06b6d4",
-  "#f97316",
+  { value: "#3f607d", hex: "#3f607d", label: "Azul pizarra" },
+  { value: "#386b4e", hex: "#386b4e", label: "Bosque" },
+  { value: "#b87a24", hex: "#b87a24", label: "Ocre" },
+  { value: "#c85232", hex: "#c85232", label: "Terracota" },
+  { value: "#6d4c78", hex: "#6d4c78", label: "Ciruela" },
+  { value: "#9c4e6b", hex: "#9c4e6b", label: "Malva" },
+  { value: "#2c6f6d", hex: "#2c6f6d", label: "Pino" },
+  { value: "#8b7a5b", hex: "#8b7a5b", label: "Bronce" },
 ] as const;
 
 export const savingsGoalSchema = z.object({

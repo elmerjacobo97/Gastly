@@ -39,7 +39,7 @@ const defaultValues: SavingsGoalValues = {
   name: "",
   targetAmount: 0,
   targetDate: "",
-  color: "#1d42d0",
+  color: "#3f607d",
   notes: "",
 };
 

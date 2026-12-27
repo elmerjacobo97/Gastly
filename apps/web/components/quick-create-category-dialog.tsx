@@ -6,6 +6,7 @@ import { useEffect, useMemo, useTransition } from "react";
 import { toast } from "sonner";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
+import { CATEGORY_COLOR_OPTIONS } from "@/components/category-icon-data";
 import { CategoryIconPicker } from "@/components/category-icon-picker";
 import { ColorPicker } from "@/components/color-picker";
 import { Button } from "@/components/ui/button";
@@ -34,27 +35,6 @@ import {
 } from "@/features/categories/schemas/category-schemas";
 import { type CategoryType } from "@/lib/category-types";
 
-const colorOptions = [
-  { value: "red", hex: "#ef4444" },
-  { value: "orange", hex: "#f97316" },
-  { value: "amber", hex: "#f59e0b" },
-  { value: "yellow", hex: "#eab308" },
-  { value: "lime", hex: "#84cc16" },
-  { value: "green", hex: "#22c55e" },
-  { value: "emerald", hex: "#10b981" },
-  { value: "teal", hex: "#14b8a6" },
-  { value: "cyan", hex: "#06b6d4" },
-  { value: "sky", hex: "#0ea5e9" },
-  { value: "blue", hex: "#3b82f6" },
-  { value: "indigo", hex: "#6366f1" },
-  { value: "violet", hex: "#8b5cf6" },
-  { value: "purple", hex: "#a855f7" },
-  { value: "pink", hex: "#ec4899" },
-  { value: "rose", hex: "#f43f5e" },
-  { value: "slate", hex: "#64748b" },
-  { value: "zinc", hex: "#71717a" },
-];
-
 type QuickCreateCategoryDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -74,7 +54,7 @@ export function QuickCreateCategoryDialog({
     () => ({
       name: initialName,
       type: defaultType,
-      color: "blue",
+      color: "slate-blue",
       icon: "tag",
       description: "",
     }),
@@ -182,7 +162,7 @@ export function QuickCreateCategoryDialog({
                     <Field>
                       <FieldLabel>Color</FieldLabel>
                       <ColorPicker
-                        options={colorOptions}
+                        options={CATEGORY_COLOR_OPTIONS}
                         value={selectedColor}
                         onChange={field.onChange}
                       />
