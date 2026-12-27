@@ -44,7 +44,7 @@ async function requireUser() {
 }
 
 function revalidateLoans() {
-  revalidatePath("/loans");
+  revalidatePath("/loans", "layout");
 }
 
 function revalidateLoansAndIncome() {

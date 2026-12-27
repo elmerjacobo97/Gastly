@@ -14,10 +14,20 @@ import {
 import { transactionAddLabel } from "@/features/transactions/lib/movements-labels";
 import { type TransactionType } from "@/lib/transaction-types";
 import { type Category } from "@/lib/category-types";
+import { type EventRef } from "@/lib/event-types";
+
+const EMPTY_EVENTS: EventRef[] = [];
 
 type MovementsEmptyStateProps = {
   typeFilter: "all" | TransactionType;
   categories: Category[];
+  events?: EventRef[];
+  defaultEventId?: string;
+  lockEvent?: boolean;
+  disableCreate?: boolean;
+  disableCreateTitle?: string;
+  title?: string;
+  description?: string;
 };
 
 const EMPTY_COPY: Record<
@@ -47,6 +57,13 @@ const EMPTY_COPY: Record<
 export function MovementsEmptyState({
   typeFilter,
   categories,
+  events = EMPTY_EVENTS,
+  defaultEventId,
+  lockEvent = false,
+  disableCreate = false,
+  disableCreateTitle,
+  title,
+  description,
 }: MovementsEmptyStateProps) {
   const copy = EMPTY_COPY[typeFilter];
 
@@ -56,14 +73,19 @@ export function MovementsEmptyState({
         <EmptyMedia variant="icon">
           <WalletCardsIcon />
         </EmptyMedia>
-        <EmptyTitle>{copy.title}</EmptyTitle>
-        <EmptyDescription>{copy.description}</EmptyDescription>
+        <EmptyTitle>{title ?? copy.title}</EmptyTitle>
+        <EmptyDescription>{description ?? copy.description}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <CreateTransactionDialog
           categories={categories}
+          events={events}
           defaultType={typeFilter === "all" ? "expense" : typeFilter}
+          defaultEventId={defaultEventId}
           lockType={typeFilter !== "all"}
+          lockEvent={lockEvent}
+          disabled={disableCreate}
+          disabledTitle={disableCreateTitle}
           triggerLabel={transactionAddLabel(typeFilter)}
         />
       </EmptyContent>

@@ -30,7 +30,7 @@ async function requireUser() {
 }
 
 function revalidateInstallments() {
-  revalidatePath("/installments");
+  revalidatePath("/installments", "layout");
   revalidatePath("/");
   revalidatePath("/transactions");
 }

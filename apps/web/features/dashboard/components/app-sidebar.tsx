@@ -5,6 +5,7 @@ import {
   ArrowLeftRightIcon,
   BarChart3Icon,
   CalendarClockIcon,
+  CalendarRangeIcon,
   CreditCardIcon,
   GiftIcon,
   HandCoinsIcon,
@@ -41,6 +42,12 @@ const navigationItems = [
     title: "Transacciones",
     href: "/transactions",
     icon: ArrowLeftRightIcon,
+    exact: false,
+  },
+  {
+    title: "Eventos",
+    href: "/events",
+    icon: CalendarRangeIcon,
     exact: false,
   },
   {

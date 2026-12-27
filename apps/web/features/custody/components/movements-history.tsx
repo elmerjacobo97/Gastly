@@ -3,7 +3,7 @@
 import { PackageIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { RowActionsMenu } from "@/components/row-actions-menu";
+import { InlineRowActions } from "@/components/inline-row-actions";
 import { StatusBadge } from "@/components/status-badge";
 import { DateCell } from "@/components/date-cell";
 import { TableSearchInput } from "@/components/table-search-input";
@@ -37,6 +37,16 @@ import {
 } from "@/features/custody/types/custody-types";
 import { formatCurrency } from "@/lib/format";
 import { matchesQuery } from "@/lib/search";
+
+const MOVEMENT_COLUMNS = [
+  { label: "Fecha", right: false },
+  { label: "Tipo", right: false },
+  { label: "Encargo", right: false },
+  { label: "Método", right: false },
+  { label: "Notas", right: false },
+  { label: "Monto", right: true },
+  { label: "Acciones", right: true },
+] as const;
 
 type MovementsHistoryProps = {
   orders: CustodyOrder[];
@@ -108,15 +118,14 @@ export function MovementsHistory({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Fecha</TableHead>
-                    <TableHead>Tipo</TableHead>
-                    <TableHead>Encargo</TableHead>
-                    <TableHead>Método</TableHead>
-                    <TableHead>Notas</TableHead>
-                    <TableHead className="text-right">Monto</TableHead>
-                    <TableHead className="sticky right-0 w-12 bg-card">
-                      <span className="sr-only">Acciones</span>
-                    </TableHead>
+                    {MOVEMENT_COLUMNS.map((col) => (
+                      <TableHead
+                        key={col.label}
+                        className={col.right ? "text-right" : undefined}
+                      >
+                        {col.label}
+                      </TableHead>
+                    ))}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -178,14 +187,13 @@ export function MovementsHistory({
                             {isDeposit ? "+" : "-"}
                             {formatCurrency(movement.amount)}
                           </TableCell>
-                          <TableCell className="sticky right-0 bg-card shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.15)] [tr:hover>&]:bg-muted">
-                            <div className="flex justify-end">
-                              <RowActionsMenu
-                                onEdit={() => onEditMovement(movement)}
-                                onDelete={() => onDeleteMovement(movement.id)}
-                                className="text-muted-foreground data-[state=open]:bg-muted"
-                              />
-                            </div>
+                          <TableCell className="text-right">
+                            <InlineRowActions
+                              onEdit={() => onEditMovement(movement)}
+                              onDelete={() => onDeleteMovement(movement.id)}
+                              editLabel="Editar movimiento"
+                              deleteLabel="Eliminar movimiento"
+                            />
                           </TableCell>
                         </TableRow>
                       );

@@ -8,6 +8,7 @@ import { type Resolver, Controller, useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { CurrencyField } from "@/components/currency-field";
+import { EventSelect } from "@/components/event-select";
 import { TransactionCategoryField } from "@/components/transaction-category-field";
 import {
   Dialog,
@@ -35,6 +36,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { QuickCreateCategoryDialog } from "@/components/quick-create-category-dialog";
 import { type Category } from "@/lib/category-types";
+import { type EventRef } from "@/lib/event-types";
 import { updateTransaction } from "@/features/transactions/server/actions";
 import {
   type TransactionValues,
@@ -46,9 +48,12 @@ import {
   type TransactionType,
 } from "@/lib/transaction-types";
 
+const EMPTY_EVENTS: EventRef[] = [];
+
 type EditTransactionDialogProps = {
   transaction: Transaction;
   categories: Category[];
+  events?: EventRef[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -56,14 +61,31 @@ type EditTransactionDialogProps = {
 export function EditTransactionDialog({
   transaction,
   categories,
+  events = EMPTY_EVENTS,
   open,
   onOpenChange,
 }: EditTransactionDialogProps) {
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
 
-  const { type, amount, currency, description, category, occurredOn, notes } =
-    transaction;
+  const {
+    type,
+    amount,
+    currency,
+    description,
+    category,
+    event,
+    occurredOn,
+    notes,
+  } = transaction;
   const categoryName = category?.name ?? "";
+  const eventId = event?.id ?? "";
+
+  const selectableEvents = useMemo(() => {
+    if (!event || events.some((item) => item.id === event.id)) {
+      return events;
+    }
+    return [event, ...events];
+  }, [event, events]);
 
   const defaults = useMemo(
     () => ({
@@ -72,10 +94,20 @@ export function EditTransactionDialog({
       currency,
       description,
       categoryName,
+      eventId,
       occurredOn,
       notes: notes ?? "",
     }),
-    [type, amount, currency, description, categoryName, occurredOn, notes],
+    [
+      type,
+      amount,
+      currency,
+      description,
+      categoryName,
+      eventId,
+      occurredOn,
+      notes,
+    ],
   );
 
   const form = useForm<TransactionValues>({
@@ -237,6 +269,32 @@ export function EditTransactionDialog({
                       />
                     )}
                   />
+                  {selectableEvents.length > 0 && (
+                    <Controller
+                      control={form.control}
+                      name="eventId"
+                      render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                          <FieldLabel htmlFor="et-event">
+                            Evento{" "}
+                            <span className="text-muted-foreground">
+                              (opcional)
+                            </span>
+                          </FieldLabel>
+                          <EventSelect
+                            id="et-event"
+                            events={selectableEvents}
+                            value={field.value ?? ""}
+                            onChange={field.onChange}
+                            aria-invalid={fieldState.invalid}
+                          />
+                          {fieldState.invalid && (
+                            <FieldError errors={[fieldState.error]} />
+                          )}
+                        </Field>
+                      )}
+                    />
+                  )}
                   <Controller
                     control={form.control}
                     name="occurredOn"

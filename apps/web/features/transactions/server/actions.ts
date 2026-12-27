@@ -28,6 +28,7 @@ async function requireUser() {
 
 function revalidateTransactions() {
   revalidatePath("/transactions");
+  revalidatePath("/events", "layout");
   revalidatePath("/");
   revalidatePath("/reports");
   revalidatePath("/budgets");
@@ -36,6 +37,23 @@ function revalidateTransactions() {
 export async function createTransaction(rawValues: TransactionValues) {
   const values = parseOrThrow(transactionSchema, rawValues);
   const { supabase, userId } = await requireUser();
+
+  if (values.eventId) {
+    const { data: event, error: eventError } = await supabase
+      .from("events")
+      .select("id, status")
+      .eq("id", values.eventId)
+      .single();
+
+    if (eventError || !event) {
+      throw new Error("El evento seleccionado no existe.");
+    }
+    if (event.status === "archived") {
+      throw new Error(
+        "No puedes agregar movimientos a un evento archivado. Reactívalo primero.",
+      );
+    }
+  }
 
   const { data: category, error: categoryError } = await supabase
     .from("categories")
@@ -55,6 +73,7 @@ export async function createTransaction(rawValues: TransactionValues) {
   const { error } = await supabase.from("transactions").insert({
     user_id: userId,
     category_id: category.id,
+    event_id: values.eventId || null,
     type: values.type,
     amount: values.amount,
     currency: values.currency,
@@ -93,6 +112,7 @@ export async function updateTransaction(
 
   const updateData: TablesUpdate<"transactions"> = {
     category_id: category.id,
+    event_id: values.eventId || null,
     type: values.type,
     amount: values.amount,
     currency: values.currency,

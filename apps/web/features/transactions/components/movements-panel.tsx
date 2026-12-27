@@ -33,16 +33,19 @@ import {
 import { deleteTransaction } from "@/features/transactions/server/actions";
 import { type Transaction } from "@/lib/transaction-types";
 import { type Category } from "@/lib/category-types";
+import { type EventRef } from "@/lib/event-types";
 
 type MovementsPanelProps = {
   transactions: Transaction[];
   categories: Category[];
+  events: EventRef[];
   month: string;
 };
 
 export function MovementsPanel({
   transactions,
   categories,
+  events,
   month: monthStr,
 }: MovementsPanelProps) {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
@@ -113,6 +116,7 @@ export function MovementsPanel({
           </Button>
           <CreateTransactionDialog
             categories={categories}
+            events={events}
             defaultType={typeFilter === "all" ? "expense" : typeFilter}
             lockType={typeFilter !== "all"}
             triggerLabel={addLabel}
@@ -144,6 +148,7 @@ export function MovementsPanel({
           <MovementsTable
             rows={rows}
             categories={categories}
+            events={events}
             typeFilter={typeFilter}
             onTypeFilterChange={setTypeFilter}
             onEdit={setEditTransaction}
@@ -156,6 +161,7 @@ export function MovementsPanel({
         <EditTransactionDialog
           transaction={editTransaction}
           categories={categories}
+          events={events}
           open={Boolean(editTransaction)}
           onOpenChange={(o) => !o && setEditTransaction(null)}
         />

@@ -124,9 +124,7 @@ export function RecurringPaymentList({
                 <TableHead>Último pago</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead className="text-right">Monto</TableHead>
-                <TableHead className="sticky right-0 w-28 bg-card">
-                  <span className="sr-only">Acciones</span>
-                </TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -216,7 +214,7 @@ export function RecurringPaymentList({
                       >
                         {amountLabel(payment)}
                       </TableCell>
-                      <TableCell className="sticky right-0 bg-card shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.15)] [tr:hover>&]:bg-muted">
+                      <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
                           {canPay && (
                             <Button size="sm" onClick={() => onPay(payment)}>
@@ -242,7 +240,6 @@ export function RecurringPaymentList({
                                 onSelect: () => onToggle(payment),
                               },
                             ]}
-                            className="text-muted-foreground data-[state=open]:bg-muted"
                           />
                         </div>
                       </TableCell>

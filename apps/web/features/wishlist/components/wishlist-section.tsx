@@ -1,17 +1,13 @@
 "use client";
 
-import {
-  CheckCircle2Icon,
-  ExternalLinkIcon,
-  GiftIcon,
-  Undo2Icon,
-} from "lucide-react";
+import { ExternalLinkIcon, GiftIcon } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useMemo, useState } from "react";
 
 import { RowActionsMenu } from "@/components/row-actions-menu";
 import { StatusBadge } from "@/components/status-badge";
 import { TableSearchInput } from "@/components/table-search-input";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -140,9 +136,7 @@ export function WishlistSection({
                 <TableHead>Estado</TableHead>
                 <TableHead className="w-32">Agregado</TableHead>
                 <TableHead className="text-right">Precio estimado</TableHead>
-                <TableHead className="sticky right-0 w-12 bg-card">
-                  <span className="sr-only">Acciones</span>
-                </TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -210,29 +204,28 @@ export function WishlistSection({
                       <TableCell className="text-right tabular-nums font-medium">
                         {formatCurrency(item.estimatedPrice, item.currency)}
                       </TableCell>
-                      <TableCell className="sticky right-0 bg-card shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.15)] [tr:hover>&]:bg-muted">
-                        <div className="flex items-center justify-end">
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          {isPending ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => onPurchase(item)}
+                            >
+                              Comprar
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => onRevertToPending(item)}
+                            >
+                              Pendiente
+                            </Button>
+                          )}
                           <RowActionsMenu
                             onEdit={() => onEdit(item)}
                             onDelete={() => onDelete(item.id)}
-                            additionalActions={
-                              isPending
-                                ? [
-                                    {
-                                      icon: <CheckCircle2Icon />,
-                                      label: "Marcar como comprado",
-                                      onSelect: () => onPurchase(item),
-                                    },
-                                  ]
-                                : [
-                                    {
-                                      icon: <Undo2Icon />,
-                                      label: "Volver a pendiente",
-                                      onSelect: () => onRevertToPending(item),
-                                    },
-                                  ]
-                            }
-                            className="text-muted-foreground data-[state=open]:bg-muted"
                           />
                         </div>
                       </TableCell>

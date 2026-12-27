@@ -13,6 +13,7 @@ function makeTransaction(overrides: Partial<Transaction>): Transaction {
     occurredOn: "2026-10-01",
     notes: null,
     category: null,
+    event: null,
     recurringExpenseId: null,
     ...overrides,
   };

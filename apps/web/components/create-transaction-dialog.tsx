@@ -3,11 +3,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
 import { Loader2Icon, PlusIcon } from "lucide-react";
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { type Resolver, Controller, useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import { EventSelect } from "@/components/event-select";
 import { TransactionCategoryField } from "@/components/transaction-category-field";
 import {
   Dialog,
@@ -29,14 +30,13 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { QuickCreateCategoryDialog } from "@/components/quick-create-category-dialog";
 import { type Category } from "@/lib/category-types";
+import { type EventRef } from "@/lib/event-types";
 import {
   TransactionAmountFields,
   TransactionDateField,
   TransactionNotesField,
 } from "@/features/transactions/components/transaction-form-fields";
-import { MIN_DESCRIPTION_LENGTH } from "@/features/transactions/lib/category-suggestion";
 import { createTransaction } from "@/features/transactions/server/actions";
-import { suggestCategory } from "@/features/transactions/server/suggest-category";
 import {
   categoryTypeForTransaction,
   type TransactionType,
@@ -48,8 +48,13 @@ import {
 
 type CreateTransactionDialogProps = {
   categories: Category[];
+  events?: EventRef[];
   defaultType?: TransactionType;
+  defaultEventId?: string;
   lockType?: boolean;
+  lockEvent?: boolean;
+  disabled?: boolean;
+  disabledTitle?: string;
   triggerLabel?: string;
   trigger?: React.ReactElement;
   open?: boolean;
@@ -58,12 +63,15 @@ type CreateTransactionDialogProps = {
   onSuccess?: () => void;
 };
 
+const EMPTY_EVENTS: EventRef[] = [];
+
 function getToday() {
   return format(new Date(), "yyyy-MM-dd");
 }
 
 function buildDefaultValues(
   defaultType: TransactionType,
+  defaultEventId: string,
   initialValues: Partial<TransactionValues> = {},
 ): TransactionValues {
   return {
@@ -72,6 +80,7 @@ function buildDefaultValues(
     currency: "PEN",
     description: "",
     categoryName: "",
+    eventId: defaultEventId,
     occurredOn: getToday(),
     notes: "",
     ...initialValues,
@@ -80,8 +89,13 @@ function buildDefaultValues(
 
 export function CreateTransactionDialog({
   categories,
+  events = EMPTY_EVENTS,
   defaultType = "expense",
+  defaultEventId = "",
   lockType = false,
+  lockEvent = false,
+  disabled = false,
+  disabledTitle,
   triggerLabel = "Nueva transacción",
   trigger,
   open: controlledOpen,
@@ -92,17 +106,17 @@ export function CreateTransactionDialog({
   const [internalOpen, setInternalOpen] = useState(false);
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const [isSuggesting, setIsSuggesting] = useState(false);
-  const autoSuggestedRef = useRef(false);
-  const suggestionRequestRef = useRef(0);
-  const lastSuggestionKeyRef = useRef("");
   const isControlled = controlledOpen !== undefined;
   const open = controlledOpen ?? internalOpen;
   const setOpen = controlledOnOpenChange ?? setInternalOpen;
 
   const form = useForm<TransactionValues>({
     resolver: zodResolver(transactionSchema) as Resolver<TransactionValues>,
-    defaultValues: buildDefaultValues(defaultType, initialValues),
+    defaultValues: buildDefaultValues(
+      defaultType,
+      defaultEventId,
+      initialValues,
+    ),
   });
 
   const currentType = useWatch({
@@ -115,50 +129,12 @@ export function CreateTransactionDialog({
     (c) => c.type === currentCategoryType,
   );
 
-  // A category the user picked is never overwritten; one we suggested is replaced on the next description.
-  function canApplySuggestion() {
-    return !form.getValues("categoryName") || autoSuggestedRef.current;
-  }
-
-  async function suggestCategoryFromDescription(description: string) {
-    if (description.trim().length < MIN_DESCRIPTION_LENGTH) return;
-    if (!canApplySuggestion()) return;
-
-    const key = `${form.getValues("type")}:${description.trim().toLowerCase()}`;
-    if (
-      key === lastSuggestionKeyRef.current &&
-      form.getValues("categoryName")
-    ) {
-      return;
-    }
-    lastSuggestionKeyRef.current = key;
-
-    const requestId = ++suggestionRequestRef.current;
-    setIsSuggesting(true);
-    const name = await suggestCategory(
-      description,
-      form.getValues("type"),
-    ).catch(() => null);
-    if (requestId !== suggestionRequestRef.current) return;
-
-    setIsSuggesting(false);
-    if (name && canApplySuggestion()) {
-      autoSuggestedRef.current = true;
-      form.setValue("categoryName", name, { shouldValidate: true });
-    }
-  }
-
-  function setCategoryManually(name: string) {
-    autoSuggestedRef.current = false;
-    form.setValue("categoryName", name, { shouldValidate: true });
-  }
-
   function onSubmit(values: TransactionValues) {
     startTransition(async () => {
       try {
         await createTransaction(values);
         toast.success("Transacción registrada");
-        form.reset(buildDefaultValues(defaultType));
+        form.reset(buildDefaultValues(defaultType, defaultEventId));
         setOpen(false);
         onSuccess?.();
       } catch (error) {
@@ -171,7 +147,7 @@ export function CreateTransactionDialog({
   }
 
   const defaultTrigger = (
-    <Button>
+    <Button disabled={disabled} title={disabled ? disabledTitle : undefined}>
       <PlusIcon data-icon="inline-start" />
       <span className="hidden sm:inline">{triggerLabel}</span>
     </Button>
@@ -183,7 +159,9 @@ export function CreateTransactionDialog({
         open={quickCreateOpen}
         onOpenChange={setQuickCreateOpen}
         defaultType={currentCategoryType}
-        onCreated={(_id, name) => setCategoryManually(name)}
+        onCreated={(_id, name) =>
+          form.setValue("categoryName", name, { shouldValidate: true })
+        }
       />
       <Dialog open={open} onOpenChange={setOpen}>
         {!isControlled && <DialogTrigger render={trigger ?? defaultTrigger} />}
@@ -221,10 +199,6 @@ export function CreateTransactionDialog({
                           {...field}
                           aria-invalid={fieldState.invalid}
                           id="ct-description"
-                          onBlur={() => {
-                            field.onBlur();
-                            void suggestCategoryFromDescription(field.value);
-                          }}
                           placeholder="Ej. Almuerzo, sueldo de mayo"
                         />
                         {fieldState.invalid && (
@@ -237,24 +211,43 @@ export function CreateTransactionDialog({
                     control={form.control}
                     name="categoryName"
                     render={({ field, fieldState }) => (
-                      <div className="flex flex-col gap-2">
-                        <TransactionCategoryField
-                          categories={existingCategories}
-                          value={field.value}
-                          invalid={fieldState.invalid}
-                          error={fieldState.error}
-                          onChange={setCategoryManually}
-                          onCreate={() => setQuickCreateOpen(true)}
-                        />
-                        {isSuggesting && (
-                          <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                            <Loader2Icon className="size-3 animate-spin" />
-                            Sugiriendo categoría…
-                          </p>
-                        )}
-                      </div>
+                      <TransactionCategoryField
+                        categories={existingCategories}
+                        value={field.value}
+                        invalid={fieldState.invalid}
+                        error={fieldState.error}
+                        onChange={field.onChange}
+                        onCreate={() => setQuickCreateOpen(true)}
+                      />
                     )}
                   />
+                  {events.length > 0 && (
+                    <Controller
+                      control={form.control}
+                      name="eventId"
+                      render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                          <FieldLabel htmlFor="ct-event">
+                            Evento{" "}
+                            <span className="text-muted-foreground">
+                              (opcional)
+                            </span>
+                          </FieldLabel>
+                          <EventSelect
+                            id="ct-event"
+                            events={events}
+                            value={field.value ?? ""}
+                            onChange={field.onChange}
+                            disabled={lockEvent}
+                            aria-invalid={fieldState.invalid}
+                          />
+                          {fieldState.invalid && (
+                            <FieldError errors={[fieldState.error]} />
+                          )}
+                        </Field>
+                      )}
+                    />
+                  )}
                   <TransactionDateField control={form.control} idPrefix="ct" />
                   <TransactionNotesField control={form.control} idPrefix="ct" />
                 </FieldGroup>

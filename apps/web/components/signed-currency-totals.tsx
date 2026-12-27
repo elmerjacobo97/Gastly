@@ -23,7 +23,13 @@ export function SignedCurrencyTotals({
     return (
       <Fragment key={code}>
         {index > 0 && " · "}
-        <span className={amount < 0 ? "text-destructive" : undefined}>
+        <span
+          className={
+            amount < 0
+              ? "whitespace-nowrap text-destructive"
+              : "whitespace-nowrap"
+          }
+        >
           {showPlus && amount > 0 && "+"}
           {formatCurrency(amount, code)}
         </span>

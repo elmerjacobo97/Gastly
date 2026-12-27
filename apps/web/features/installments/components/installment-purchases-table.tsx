@@ -1,5 +1,8 @@
 "use client";
 
+import { CalendarRangeIcon } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { CategoryIconBadge } from "@/components/category-icon-badge";
@@ -50,6 +53,7 @@ export function InstallmentPurchasesTable({
   onEdit,
   onDelete,
 }: InstallmentPurchasesTableProps) {
+  const router = useRouter();
   const [filter, setFilter] = useState<PurchaseFilter>("active");
   const [query, setQuery] = useState("");
 
@@ -100,9 +104,7 @@ export function InstallmentPurchasesTable({
                 <TableHead className="text-right">Monto cuota</TableHead>
                 <TableHead className="text-right">Pagado</TableHead>
                 <TableHead className="text-right">Pendiente</TableHead>
-                <TableHead className="sticky right-0 w-12 bg-card">
-                  <span className="sr-only">Acciones</span>
-                </TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -135,7 +137,10 @@ export function InstallmentPurchasesTable({
                       className={isCompleted ? "opacity-60" : undefined}
                     >
                       <TableCell>
-                        <div className="flex items-center gap-2">
+                        <Link
+                          href={`/installments/${purchase.id}`}
+                          className="group flex items-center gap-2"
+                        >
                           {purchase.category && (
                             <CategoryIconBadge
                               icon={purchase.category.icon}
@@ -145,7 +150,7 @@ export function InstallmentPurchasesTable({
                           )}
                           <div className="flex min-w-0 flex-col">
                             <span
-                              className="line-clamp-2 max-w-64 font-medium whitespace-normal break-words"
+                              className="line-clamp-2 max-w-64 font-medium whitespace-normal break-words group-hover:underline"
                               title={purchase.description}
                             >
                               {purchase.description}
@@ -156,7 +161,7 @@ export function InstallmentPurchasesTable({
                               {purchase.totalInstallments} cuotas
                             </span>
                           </div>
-                        </div>
+                        </Link>
                       </TableCell>
                       <TableCell>
                         <ProgressCell percent={pctPaid}>
@@ -187,16 +192,21 @@ export function InstallmentPurchasesTable({
                       <TableCell className="text-right font-medium tabular-nums">
                         {formatCurrency(purchase.totalPending)}
                       </TableCell>
-                      <TableCell className="sticky right-0 bg-card shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.15)] [tr:hover>&]:bg-muted">
-                        <div className="flex justify-end">
-                          <RowActionsMenu
-                            onEdit={
-                              isCompleted ? undefined : () => onEdit(purchase)
-                            }
-                            onDelete={() => onDelete(purchase.id)}
-                            className="text-muted-foreground data-[state=open]:bg-muted"
-                          />
-                        </div>
+                      <TableCell className="text-right">
+                        <RowActionsMenu
+                          onEdit={
+                            isCompleted ? undefined : () => onEdit(purchase)
+                          }
+                          onDelete={() => onDelete(purchase.id)}
+                          additionalActions={[
+                            {
+                              icon: <CalendarRangeIcon />,
+                              label: "Ver cronograma",
+                              onSelect: () =>
+                                router.push(`/installments/${purchase.id}`),
+                            },
+                          ]}
+                        />
                       </TableCell>
                     </TableRow>
                   );

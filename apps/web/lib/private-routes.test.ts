@@ -3,12 +3,17 @@ import { describe, expect, it } from "vitest";
 import { isPrivatePath, resolveSafePath } from "@/lib/private-routes";
 
 describe("isPrivatePath", () => {
-  it.each(["/", "/transactions", "/settings/categories", "/loans/123"])(
-    "accepts %s",
-    (path) => {
-      expect(isPrivatePath(path)).toBe(true);
-    },
-  );
+  it.each([
+    "/",
+    "/budgets",
+    "/events",
+    "/events/123",
+    "/transactions",
+    "/settings/categories",
+    "/loans/123",
+  ])("accepts %s", (path) => {
+    expect(isPrivatePath(path)).toBe(true);
+  });
 
   it.each(["/login", "/api/health", "/transactionsx", "", "settings"])(
     "rejects %s",

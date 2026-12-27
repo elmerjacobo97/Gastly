@@ -1,10 +1,14 @@
 "use client";
 
+import { CalendarRangeIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { CategoryIconBadge } from "@/components/category-icon-badge";
+import { InlineRowActions } from "@/components/inline-row-actions";
 import { RowActionsMenu } from "@/components/row-actions-menu";
 import { TableSearchInput } from "@/components/table-search-input";
+import { Badge } from "@/components/ui/badge";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   Table,
@@ -19,11 +23,14 @@ import { formatCurrency } from "@/lib/format";
 import { DateCell } from "@/components/date-cell";
 import { StatusBadge } from "@/components/status-badge";
 import { type Category } from "@/lib/category-types";
+import { type EventRef } from "@/lib/event-types";
 import { matchesQuery } from "@/lib/search";
 import {
   type Transaction,
   type TransactionType,
 } from "@/lib/transaction-types";
+
+const EMPTY_EVENTS: EventRef[] = [];
 
 export type TypeFilter = "all" | TransactionType;
 
@@ -36,12 +43,14 @@ const TYPE_OPTIONS: { value: TypeFilter; label: string }[] = [
 
 function TransactionDescriptionCell({
   transaction,
+  hideEventBadge = false,
 }: {
   transaction: Transaction;
+  hideEventBadge?: boolean;
 }) {
   return (
-    <div className="flex min-w-44 max-w-64 flex-col whitespace-normal">
-      <div className="flex items-center gap-1.5">
+    <div className="flex min-w-44 max-w-64 flex-col gap-0.5 whitespace-normal">
+      <div className="flex flex-wrap items-center gap-1.5">
         <span
           className="line-clamp-2 font-medium break-words"
           title={transaction.description}
@@ -53,6 +62,19 @@ function TransactionDescriptionCell({
         )}
         {transaction.recurringExpenseId && (
           <StatusBadge tone="muted">Recurrente</StatusBadge>
+        )}
+        {!hideEventBadge && transaction.event && (
+          <Badge
+            variant="outline"
+            className="max-w-40 gap-1.5 bg-muted/40"
+            title={`Evento: ${transaction.event.name}`}
+          >
+            <span
+              className="size-1.5 shrink-0 rounded-full"
+              style={{ backgroundColor: transaction.event.color }}
+            />
+            <span className="truncate">{transaction.event.name}</span>
+          </Badge>
         )}
       </div>
       {transaction.notes && (
@@ -87,6 +109,14 @@ function TransactionAmountCell({ transaction }: { transaction: Transaction }) {
 type MovementsTableProps = {
   rows: Transaction[];
   categories: Category[];
+  events?: EventRef[];
+  defaultEventId?: string;
+  lockEvent?: boolean;
+  disableCreate?: boolean;
+  disableCreateTitle?: string;
+  hideEventBadge?: boolean;
+  emptyTitle?: string;
+  emptyDescription?: string;
   typeFilter: TypeFilter;
   onTypeFilterChange: (value: TypeFilter) => void;
   onEdit: (transaction: Transaction) => void;
@@ -96,11 +126,20 @@ type MovementsTableProps = {
 export function MovementsTable({
   rows,
   categories,
+  events = EMPTY_EVENTS,
+  defaultEventId,
+  lockEvent = false,
+  disableCreate = false,
+  disableCreateTitle,
+  hideEventBadge = false,
+  emptyTitle,
+  emptyDescription,
   typeFilter,
   onTypeFilterChange,
   onEdit,
   onDelete,
 }: MovementsTableProps) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
 
   const visibleRows = rows.filter((transaction) =>
@@ -109,6 +148,7 @@ export function MovementsTable({
       transaction.description,
       transaction.notes,
       transaction.category?.name,
+      transaction.event?.name,
     ),
   );
 
@@ -124,7 +164,17 @@ export function MovementsTable({
       </div>
 
       {rows.length === 0 ? (
-        <MovementsEmptyState typeFilter={typeFilter} categories={categories} />
+        <MovementsEmptyState
+          typeFilter={typeFilter}
+          categories={categories}
+          events={events}
+          defaultEventId={defaultEventId}
+          lockEvent={lockEvent}
+          disableCreate={disableCreate}
+          disableCreateTitle={disableCreateTitle}
+          title={emptyTitle}
+          description={emptyDescription}
+        />
       ) : (
         <div className="rounded-md border">
           <Table>
@@ -134,9 +184,7 @@ export function MovementsTable({
                 <TableHead>Categoría</TableHead>
                 <TableHead>Fecha</TableHead>
                 <TableHead className="text-right">Monto</TableHead>
-                <TableHead className="sticky right-0 w-12 bg-card">
-                  <span className="sr-only">Acciones</span>
-                </TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -153,7 +201,10 @@ export function MovementsTable({
                 visibleRows.map((transaction) => (
                   <TableRow key={transaction.id}>
                     <TableCell>
-                      <TransactionDescriptionCell transaction={transaction} />
+                      <TransactionDescriptionCell
+                        transaction={transaction}
+                        hideEventBadge={hideEventBadge}
+                      />
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2 text-muted-foreground">
@@ -175,14 +226,34 @@ export function MovementsTable({
                     <TableCell>
                       <TransactionAmountCell transaction={transaction} />
                     </TableCell>
-                    <TableCell className="sticky right-0 bg-card shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.15)] [tr:hover>&]:bg-muted">
-                      <div className="flex justify-end">
+                    <TableCell className="text-right">
+                      {hideEventBadge ? (
+                        <InlineRowActions
+                          onEdit={() => onEdit(transaction)}
+                          onDelete={() => onDelete(transaction.id)}
+                          editLabel="Editar transacción"
+                          deleteLabel="Eliminar transacción"
+                        />
+                      ) : (
                         <RowActionsMenu
                           onEdit={() => onEdit(transaction)}
                           onDelete={() => onDelete(transaction.id)}
-                          className="text-muted-foreground data-[state=open]:bg-muted"
+                          additionalActions={
+                            transaction.event
+                              ? [
+                                  {
+                                    icon: <CalendarRangeIcon />,
+                                    label: "Ver evento",
+                                    onSelect: () =>
+                                      router.push(
+                                        `/events/${transaction.event!.id}`,
+                                      ),
+                                  },
+                                ]
+                              : undefined
+                          }
                         />
-                      </div>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))

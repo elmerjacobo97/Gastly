@@ -3,7 +3,7 @@
 import { type ReactNode, useMemo, useState } from "react";
 
 import { CategoryIconBadge } from "@/components/category-icon-badge";
-import { RowActionsMenu } from "@/components/row-actions-menu";
+import { InlineRowActions } from "@/components/inline-row-actions";
 import { StatusBadge } from "@/components/status-badge";
 import { TableSearchInput } from "@/components/table-search-input";
 import {
@@ -73,15 +73,13 @@ export function CategoryBudgetTable({
           <TableHeader>
             <TableRow>
               <TableHead>Categoría</TableHead>
-              <TableHead className="min-w-56">Progreso</TableHead>
+              <TableHead className="min-w-36">Progreso</TableHead>
               <TableHead>Estado</TableHead>
               <TableHead className="text-right">Gastado</TableHead>
               <TableHead className="text-right">Comprometido</TableHead>
               <TableHead className="text-right">Límite</TableHead>
               <TableHead className="text-right">Disponible</TableHead>
-              <TableHead className="sticky right-0 w-12 bg-card">
-                <span className="sr-only">Acciones</span>
-              </TableHead>
+              <TableHead className="text-right">Acciones</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -164,14 +162,13 @@ export function CategoryBudgetTable({
                       {progress.isOverBudget ? "" : "+"}
                       {formatCurrency(progress.remaining, currency)}
                     </TableCell>
-                    <TableCell className="sticky right-0 bg-card shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.15)] [tr:hover>&]:bg-muted">
-                      <div className="flex justify-end">
-                        <RowActionsMenu
-                          onEdit={() => onEdit(budget)}
-                          onDelete={() => onDelete(budget)}
-                          className="text-muted-foreground data-[state=open]:bg-muted"
-                        />
-                      </div>
+                    <TableCell className="text-right">
+                      <InlineRowActions
+                        onEdit={() => onEdit(budget)}
+                        onDelete={() => onDelete(budget)}
+                        editLabel={`Editar presupuesto de ${budget.categoryName}`}
+                        deleteLabel={`Eliminar presupuesto de ${budget.categoryName}`}
+                      />
                     </TableCell>
                   </TableRow>
                 );

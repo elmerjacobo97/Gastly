@@ -128,6 +128,7 @@ describe("createTransaction", () => {
     expect(transactions.insert).toHaveBeenCalledWith({
       user_id: "user-1",
       category_id: "cat-1",
+      event_id: null,
       type: "expense",
       amount: 100,
       currency: "PEN",
@@ -137,10 +138,55 @@ describe("createTransaction", () => {
     });
     expect(revalidatedRoutes()).toEqual([
       "/transactions",
+      "/events",
       "/",
       "/reports",
       "/budgets",
     ]);
+  });
+
+  it("persists event_id when an active event is selected", async () => {
+    const events = createQueryBuilder({
+      data: { id: validId, status: "active" },
+      error: null,
+    });
+    const categories = createQueryBuilder({
+      data: { id: "cat-1" },
+      error: null,
+    });
+    const transactions = createQueryBuilder({ error: null });
+    useSupabase(
+      createSupabaseMock({ tables: { events, categories, transactions } }),
+    );
+
+    await createTransaction({
+      ...validValues,
+      eventId: validId,
+    });
+
+    expect(transactions.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event_id: validId,
+      }),
+    );
+  });
+
+  it("rejects creating a transaction in an archived event", async () => {
+    const events = createQueryBuilder({
+      data: { id: validId, status: "archived" },
+      error: null,
+    });
+    useSupabase(createSupabaseMock({ tables: { events } }));
+
+    await expect(
+      createTransaction({
+        ...validValues,
+        eventId: validId,
+      }),
+    ).rejects.toThrow(
+      "No puedes agregar movimientos a un evento archivado. Reactívalo primero.",
+    );
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("maps refund transactions to expense categories", async () => {
@@ -218,6 +264,7 @@ describe("updateTransaction", () => {
     );
     expect(transactions.update).toHaveBeenCalledWith({
       category_id: "cat-2",
+      event_id: null,
       type: "refund",
       amount: 25,
       currency: "PEN",
@@ -228,6 +275,7 @@ describe("updateTransaction", () => {
     expect(transactions.eq).toHaveBeenCalledWith("id", validId);
     expect(revalidatedRoutes()).toEqual([
       "/transactions",
+      "/events",
       "/",
       "/reports",
       "/budgets",
@@ -246,6 +294,7 @@ describe("deleteTransaction", () => {
     expect(transactions.eq).toHaveBeenCalledWith("id", validId);
     expect(revalidatedRoutes()).toEqual([
       "/transactions",
+      "/events",
       "/",
       "/reports",
       "/budgets",

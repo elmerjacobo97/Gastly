@@ -1,6 +1,7 @@
 import "server-only";
 
 import { format } from "date-fns";
+import { cache } from "react";
 
 import { createClient } from "@/lib/supabase/server";
 import { computeLoanInterest } from "@/features/loans/lib/loan-interest";
@@ -96,7 +97,7 @@ function mapLoan(
   };
 }
 
-export async function getLoans(): Promise<Loan[]> {
+export const getLoans = cache(async function getLoans(): Promise<Loan[]> {
   const supabase = await createClient();
 
   const { data: loans, error } = await supabase
@@ -154,4 +155,4 @@ export async function getLoans(): Promise<Loan[]> {
       asOf,
     ),
   );
-}
+});

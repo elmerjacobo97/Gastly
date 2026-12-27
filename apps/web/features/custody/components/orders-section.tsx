@@ -1,11 +1,14 @@
 "use client";
 
 import {
-  ArrowLeftRightIcon,
   CheckCircle2Icon,
+  ExternalLinkIcon,
   PackageIcon,
+  PlusIcon,
   Share2Icon,
 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -14,6 +17,7 @@ import { DateCell } from "@/components/date-cell";
 import { RowActionsMenu } from "@/components/row-actions-menu";
 import { StatusBadge } from "@/components/status-badge";
 import { TableSearchInput } from "@/components/table-search-input";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -64,6 +68,7 @@ export function OrdersSection({
   onDelete,
   onComplete,
 }: OrdersSectionProps) {
+  const router = useRouter();
   const [filter, setFilter] = useState<OrderFilter>("active");
   const [query, setQuery] = useState("");
   const [movement, setMovement] = useState<MovementTarget | null>(null);
@@ -124,9 +129,7 @@ export function OrdersSection({
                 <TableHead className="text-right">Depositado</TableHead>
                 <TableHead className="text-right">Devuelto</TableHead>
                 <TableHead className="text-right">Guardado</TableHead>
-                <TableHead className="sticky right-0 w-12 bg-card">
-                  <span className="sr-only">Acciones</span>
-                </TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -155,9 +158,12 @@ export function OrdersSection({
                   return (
                     <TableRow key={order.id}>
                       <TableCell>
-                        <div className="flex flex-col">
+                        <Link
+                          href={`/custody/${order.id}`}
+                          className="group flex flex-col"
+                        >
                           <div className="flex items-center gap-2">
-                            <span className="max-w-48 truncate font-medium">
+                            <span className="max-w-48 truncate font-medium group-hover:underline">
                               {order.personName}
                             </span>
                             {order.status === "completed" && (
@@ -173,7 +179,7 @@ export function OrdersSection({
                           >
                             {order.title}
                           </span>
-                        </div>
+                        </Link>
                       </TableCell>
                       <TableCell>
                         {pctProgress === null ? (
@@ -206,20 +212,32 @@ export function OrdersSection({
                       <TableCell className="text-right font-medium tabular-nums">
                         {formatCurrency(order.balanceHeld)}
                       </TableCell>
-                      <TableCell className="sticky right-0 bg-card shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.15)] [tr:hover>&]:bg-muted">
-                        <div className="flex justify-end">
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          {isActive && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                setMovement({ order, type: "deposit" })
+                              }
+                            >
+                              <PlusIcon data-icon="inline-start" />
+                              Movimiento
+                            </Button>
+                          )}
                           <RowActionsMenu
                             onEdit={() => onEdit(order)}
                             onDelete={() => onDelete(order.id)}
                             additionalActions={[
+                              {
+                                icon: <ExternalLinkIcon />,
+                                label: "Ver detalle",
+                                onSelect: () =>
+                                  router.push(`/custody/${order.id}`),
+                              },
                               ...(isActive
                                 ? [
-                                    {
-                                      icon: <ArrowLeftRightIcon />,
-                                      label: "Registrar movimiento",
-                                      onSelect: () =>
-                                        setMovement({ order, type: "deposit" }),
-                                    },
                                     {
                                       icon: <CheckCircle2Icon />,
                                       label: "Marcar completado",
@@ -233,7 +251,6 @@ export function OrdersSection({
                                 onSelect: () => shareOrder(order),
                               },
                             ]}
-                            className="text-muted-foreground data-[state=open]:bg-muted"
                           />
                         </div>
                       </TableCell>

@@ -1,6 +1,8 @@
 export const PRIVATE_ROUTES = [
   "/",
+  "/budgets",
   "/custody",
+  "/events",
   "/installments",
   "/loans",
   "/recurring-payments",

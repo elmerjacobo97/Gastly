@@ -28,7 +28,7 @@ async function requireUser() {
 }
 
 function revalidateCustody() {
-  revalidatePath("/custody");
+  revalidatePath("/custody", "layout");
   revalidatePath("/");
 }
 

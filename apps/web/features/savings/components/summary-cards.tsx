@@ -1,5 +1,4 @@
 import { SummaryMetricCards } from "@/components/summary-metric-cards";
-import { Progress } from "@/components/ui/progress";
 import { type SavingsGoal } from "@/features/savings/types/savings-types";
 import { formatCurrency } from "@/lib/format";
 
@@ -30,7 +29,6 @@ export function SummaryCards({ goals }: { goals: SavingsGoal[] }) {
           title: "Progreso global",
           value: `${overallProgress}%`,
           description: "Avance frente al total de metas",
-          footer: <Progress value={overallProgress} className="h-1.5" />,
         },
       ]}
       columns={3}

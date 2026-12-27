@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { MovementsPanel } from "@/features/transactions/components/movements-panel";
 import { getCategories } from "@/features/categories/server/queries";
+import { getEventRefs } from "@/features/events/server/queries";
 import { getTransactions } from "@/features/transactions/server/queries";
 import { createClient } from "@/lib/supabase/server";
 
@@ -35,15 +36,17 @@ export default async function TransactionsPage({
   const { month } = await searchParams;
   const monthDate = parseMonth(month);
 
-  const [transactions, categories] = await Promise.all([
+  const [transactions, categories, events] = await Promise.all([
     getTransactions({ month: monthDate }),
     getCategories(),
+    getEventRefs(),
   ]);
 
   return (
     <MovementsPanel
       transactions={transactions}
       categories={categories}
+      events={events}
       month={format(monthDate, "yyyy-MM")}
     />
   );

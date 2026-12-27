@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { createClient } from "@/lib/supabase/server";
 import {
   type InstallmentPayment,
@@ -101,3 +103,36 @@ export async function getInstallmentPurchases(): Promise<
 
   return purchases.map((p) => mapPurchase(p, byPurchase.get(p.id) ?? []));
 }
+
+export const getInstallmentPurchaseById = cache(
+  async function getInstallmentPurchaseById(
+    id: string,
+  ): Promise<InstallmentPurchase | null> {
+    const supabase = await createClient();
+
+    const { data: purchase, error } = await supabase
+      .from("installment_purchases")
+      .select(
+        "id, description, installment_amount, interest_amount, total_installments, first_payment_on, notes, categories(id, name, color, icon)",
+      )
+      .eq("id", id)
+      .maybeSingle()
+      .overrideTypes<PurchaseRow, { merge: false }>();
+
+    if (error) throw new Error(error.message);
+    if (!purchase) return null;
+
+    const { data: payments, error: pError } = await supabase
+      .from("installment_payments")
+      .select(
+        "id, purchase_id, payment_number, due_on, amount, transaction_id, paid_externally",
+      )
+      .eq("purchase_id", id)
+      .order("payment_number", { ascending: true })
+      .overrideTypes<PaymentRow[], { merge: false }>();
+
+    if (pError) throw new Error(pError.message);
+
+    return mapPurchase(purchase, (payments ?? []).map(mapPayment));
+  },
+);

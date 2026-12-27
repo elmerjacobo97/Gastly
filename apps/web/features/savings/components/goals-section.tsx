@@ -141,9 +141,7 @@ export function GoalsSection({ goals, onEdit, onDelete }: GoalsSectionProps) {
                 <TableHead>Fecha límite</TableHead>
                 <TableHead>Ritmo</TableHead>
                 <TableHead className="text-right">Ahorrado</TableHead>
-                <TableHead className="sticky right-0 w-24 bg-card">
-                  <span className="sr-only">Acciones</span>
-                </TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -219,7 +217,7 @@ export function GoalsSection({ goals, onEdit, onDelete }: GoalsSectionProps) {
                           de {formatCurrency(goal.targetAmount)}
                         </span>
                       </TableCell>
-                      <TableCell className="sticky right-0 bg-card shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.15)] [tr:hover>&]:bg-muted">
+                      <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
                           {!goal.isCompleted && (
                             <AddContributionDialog goal={goal} />
@@ -227,7 +225,6 @@ export function GoalsSection({ goals, onEdit, onDelete }: GoalsSectionProps) {
                           <RowActionsMenu
                             onEdit={() => onEdit(goal)}
                             onDelete={() => onDelete(goal.id)}
-                            className="text-muted-foreground data-[state=open]:bg-muted"
                           />
                         </div>
                       </TableCell>

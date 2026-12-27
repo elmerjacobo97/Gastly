@@ -63,9 +63,7 @@ export function InstallmentMonthPaymentsCard({
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
         <div>
-          <CardTitle className="text-base capitalize">
-            Cuotas de {monthLabel}
-          </CardTitle>
+          <CardTitle className="text-base">Cuotas de {monthLabel}</CardTitle>
           <CardDescription>
             {monthPayments.length} cuota{monthPayments.length !== 1 ? "s" : ""}{" "}
             · {formatCurrency(totalThisMonth)}
@@ -90,9 +88,7 @@ export function InstallmentMonthPaymentsCard({
                   <TableHead key={column}>{column}</TableHead>
                 ))}
                 <TableHead className="text-right">Monto</TableHead>
-                <TableHead className="sticky right-0 w-24 bg-card">
-                  <span className="sr-only">Pagar</span>
-                </TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -143,17 +139,15 @@ export function InstallmentMonthPaymentsCard({
                     <TableCell className="text-right font-medium tabular-nums">
                       {formatCurrency(payment.amount)}
                     </TableCell>
-                    <TableCell className="sticky right-0 bg-card shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.15)] [tr:hover>&]:bg-muted">
-                      <div className="flex justify-end">
-                        {!isPaid && (
-                          <Button
-                            size="sm"
-                            onClick={() => onPay({ payment, purchase })}
-                          >
-                            Pagar
-                          </Button>
-                        )}
-                      </div>
+                    <TableCell className="text-right">
+                      {!isPaid && (
+                        <Button
+                          size="sm"
+                          onClick={() => onPay({ payment, purchase })}
+                        >
+                          Pagar
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 );

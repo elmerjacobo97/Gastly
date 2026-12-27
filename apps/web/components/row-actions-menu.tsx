@@ -22,6 +22,9 @@ type RowActionsMenuProps = {
     separatorBefore?: boolean;
   }[];
   editLabel?: string;
+  deleteLabel?: string;
+  triggerVariant?: "ghost" | "outline";
+  disabled?: boolean;
   className?: string;
 };
 
@@ -30,12 +33,23 @@ export function RowActionsMenu({
   onDelete,
   additionalActions,
   editLabel = "Editar",
+  deleteLabel = "Eliminar",
+  triggerVariant = "ghost",
+  disabled = false,
   className,
 }: RowActionsMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon-sm" className={className} />}
+        disabled={disabled}
+        render={
+          <Button
+            variant={triggerVariant}
+            size="icon"
+            disabled={disabled}
+            className={className ? `size-8 ${className}` : "size-8"}
+          />
+        }
       >
         <MoreHorizontalIcon />
         <span className="sr-only">Acciones</span>
@@ -56,13 +70,12 @@ export function RowActionsMenu({
             </DropdownMenuItem>
           </Fragment>
         ))}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={onDelete}
-          className="text-destructive focus:text-destructive"
-        >
+        {(onEdit || (additionalActions && additionalActions.length > 0)) && (
+          <DropdownMenuSeparator />
+        )}
+        <DropdownMenuItem onClick={onDelete} variant="destructive">
           <Trash2Icon />
-          Eliminar
+          {deleteLabel}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

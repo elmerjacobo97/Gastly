@@ -4,13 +4,14 @@ import { format, startOfMonth, endOfMonth } from "date-fns";
 
 import { createClient } from "@/lib/supabase/server";
 import { type Category, type CategoryType } from "@/lib/category-types";
+import { type EventStatus } from "@/lib/event-types";
 import {
   type Transaction,
   type TransactionType,
 } from "@/lib/transaction-types";
 
 const TRANSACTION_SELECT =
-  "id, type, amount, currency, description, occurred_on, notes, recurring_expense_id, categories(id, name, type, color, icon, description)";
+  "id, type, amount, currency, description, occurred_on, notes, recurring_expense_id, categories(id, name, type, color, icon, description), events(id, name, color, status)";
 
 type TransactionRow = {
   id: string;
@@ -22,6 +23,14 @@ type TransactionRow = {
   notes: string | null;
   recurring_expense_id: string | null;
   categories: CategoryRow | null;
+  events: EventRefRow | null;
+};
+
+type EventRefRow = {
+  id: string;
+  name: string;
+  color: string;
+  status: EventStatus;
 };
 
 type CategoryRow = {
@@ -55,6 +64,14 @@ function mapTransaction(row: TransactionRow): Transaction {
     notes: row.notes,
     recurringExpenseId: row.recurring_expense_id,
     category: row.categories ? mapCategory(row.categories) : null,
+    event: row.events
+      ? {
+          id: row.events.id,
+          name: row.events.name,
+          color: row.events.color,
+          status: row.events.status,
+        }
+      : null,
   };
 }
 

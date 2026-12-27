@@ -1,4 +1,5 @@
 import { type Category, type CategoryType } from "@/lib/category-types";
+import { type EventRef } from "@/lib/event-types";
 import { type CurrencyCode, type CurrencyTotals } from "@/lib/format";
 
 export const transactionTypes = ["expense", "income", "refund"] as const;
@@ -26,6 +27,7 @@ export type Transaction = {
   occurredOn: string;
   notes: string | null;
   category: Category | null;
+  event: EventRef | null;
   recurringExpenseId: string | null;
 };
 

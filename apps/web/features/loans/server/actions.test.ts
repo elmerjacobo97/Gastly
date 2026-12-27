@@ -213,7 +213,7 @@ describe("createLoan", () => {
       interest_rate: 0,
       is_sale: false,
     });
-    expect(revalidatePathMock).toHaveBeenCalledWith("/loans");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/loans", "layout");
   });
 
   it("agrega el desembolso al saldo existente y sincroniza los totales", async () => {
@@ -252,7 +252,7 @@ describe("createLoan", () => {
     expect(supabase.callsOn("loans", "update")[1]?.args[0]).toEqual({
       expected_on: "2026-03-01",
     });
-    expect(revalidatePathMock).toHaveBeenCalledWith("/loans");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/loans", "layout");
   });
 
   it("borra el préstamo si falla el insert del desembolso", async () => {
@@ -313,7 +313,7 @@ describe("updateLoanPerson", () => {
       expected_on: null,
     });
     expect(supabase.callsOn("loans", "in")[0]?.args).toEqual(["id", [LOAN_ID]]);
-    expect(revalidatePathMock).toHaveBeenCalledWith("/loans");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/loans", "layout");
   });
 });
 
@@ -346,7 +346,7 @@ describe("deleteLoanBalances", () => {
 
     expect(supabase.callsOn("loans", "delete")).toHaveLength(1);
     expect(supabase.callsOn("loans", "in")[0]?.args).toEqual(["id", [LOAN_ID]]);
-    expect(revalidatePathMock).toHaveBeenCalledWith("/loans");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/loans", "layout");
   });
 });
 
@@ -404,7 +404,7 @@ describe("recordLoanPayment", () => {
       occurred_on: "2026-01-20",
       notes: null,
     });
-    expect(revalidatePathMock).toHaveBeenCalledWith("/loans");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/loans", "layout");
     expect(supabase.callsOn("transactions", "insert")).toHaveLength(0);
   });
 
@@ -596,7 +596,7 @@ describe("updateLoanPayment", () => {
       "loan_payment_id",
       PAYMENT_ID,
     ]);
-    expect(revalidatePathMock).toHaveBeenCalledWith("/loans");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/loans", "layout");
   });
 
   it("propaga el error cuando la devolución no existe", async () => {
@@ -670,7 +670,7 @@ describe("deleteLoanPayment", () => {
       "id",
       PAYMENT_ID,
     ]);
-    expect(revalidatePathMock).toHaveBeenCalledWith("/loans");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/loans", "layout");
   });
 });
 
@@ -727,7 +727,7 @@ describe("updateLoanDisbursement", () => {
       amount: 120,
       loaned_on: "2026-01-05",
     });
-    expect(revalidatePathMock).toHaveBeenCalledWith("/loans");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/loans", "layout");
   });
 
   it("rechaza una fecha posterior a alguna devolución", async () => {
@@ -833,7 +833,7 @@ describe("deleteLoanDisbursement", () => {
       amount: 80,
       loaned_on: "2026-01-02",
     });
-    expect(revalidatePathMock).toHaveBeenCalledWith("/loans");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/loans", "layout");
   });
 
   it("rechaza eliminar un desembolso con devoluciones registradas", async () => {
@@ -944,7 +944,7 @@ describe("compensateLoans", () => {
         amount: 13,
       }),
     ]);
-    expect(revalidatePathMock).toHaveBeenCalledWith("/loans");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/loans", "layout");
   });
 
   it("rechaza saldos de distinta moneda", async () => {

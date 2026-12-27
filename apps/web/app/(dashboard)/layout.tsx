@@ -14,10 +14,12 @@ export const metadata: Metadata = privateMetadata;
 
 type DashboardLayoutProps = {
   children: React.ReactNode;
+  breadcrumb: React.ReactNode;
 };
 
 export default async function DashboardLayout({
   children,
+  breadcrumb,
 }: DashboardLayoutProps) {
   const supabase = await createClient();
   const {
@@ -34,8 +36,9 @@ export default async function DashboardLayout({
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <PageHeader
+          breadcrumb={breadcrumb}
           userEmail={user.email}
           userName={userName}
           signOutAction={signOut}

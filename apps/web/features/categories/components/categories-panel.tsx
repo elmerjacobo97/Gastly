@@ -12,7 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { CategoryIconBadge } from "@/components/category-icon-badge";
-import { RowActionsMenu } from "@/components/row-actions-menu";
+import { InlineRowActions } from "@/components/inline-row-actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Empty,
@@ -151,10 +151,11 @@ export function CategoriesPanel({
                         (category.type === "expense" ? "Gasto" : "Ingreso")}
                     </p>
                   </div>
-                  <RowActionsMenu
+                  <InlineRowActions
                     onEdit={() => setEditCategory(category)}
                     onDelete={() => setDeleteId(category.id)}
-                    className="shrink-0 text-muted-foreground"
+                    editLabel={`Editar ${category.name}`}
+                    deleteLabel={`Eliminar ${category.name}`}
                   />
                 </div>
               ))}

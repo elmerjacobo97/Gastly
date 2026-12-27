@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { createClient } from "@/lib/supabase/server";
 import {
   type CustodyMovement,
@@ -105,3 +107,32 @@ export async function getCustodyOrders(): Promise<CustodyOrder[]> {
 
   return orders.map((o) => mapOrder(o, byOrder.get(o.id) ?? []));
 }
+
+export const getCustodyOrderById = cache(async function getCustodyOrderById(
+  id: string,
+): Promise<CustodyOrder | null> {
+  const supabase = await createClient();
+
+  const { data: order, error } = await supabase
+    .from("custody_orders")
+    .select(
+      "id, person_name, title, target_amount, expected_on, status, notes, created_at",
+    )
+    .eq("id", id)
+    .maybeSingle()
+    .overrideTypes<CustodyOrderRow, { merge: false }>();
+
+  if (error) throw new Error(error.message);
+  if (!order) return null;
+
+  const { data: movements, error: mError } = await supabase
+    .from("custody_movements")
+    .select("id, custody_order_id, type, amount, occurred_on, method, notes")
+    .eq("custody_order_id", id)
+    .order("occurred_on", { ascending: false })
+    .overrideTypes<CustodyMovementRowDb[], { merge: false }>();
+
+  if (mError) throw new Error(mError.message);
+
+  return mapOrder(order, (movements ?? []).map(mapMovement));
+});

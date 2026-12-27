@@ -168,6 +168,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      events: {
+        Row: {
+          budget_amount: number | null;
+          color: string;
+          created_at: string;
+          currency: string;
+          description: string | null;
+          end_date: string | null;
+          id: string;
+          name: string;
+          start_date: string | null;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          budget_amount?: number | null;
+          color?: string;
+          created_at?: string;
+          currency?: string;
+          description?: string | null;
+          end_date?: string | null;
+          id?: string;
+          name: string;
+          start_date?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          budget_amount?: number | null;
+          color?: string;
+          created_at?: string;
+          currency?: string;
+          description?: string | null;
+          end_date?: string | null;
+          id?: string;
+          name?: string;
+          start_date?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       installment_payments: {
         Row: {
           amount: number;
@@ -599,6 +644,7 @@ export type Database = {
       };
       telegram_connections: {
         Row: {
+          active_event_id: string | null;
           created_at: string | null;
           id: string;
           telegram_user_id: number;
@@ -606,6 +652,7 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          active_event_id?: string | null;
           created_at?: string | null;
           id?: string;
           telegram_user_id: number;
@@ -613,13 +660,22 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          active_event_id?: string | null;
           created_at?: string | null;
           id?: string;
           telegram_user_id?: number;
           telegram_username?: string | null;
           user_id?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "telegram_connections_active_event_id_fkey";
+            columns: ["active_event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       telegram_link_tokens: {
         Row: {
@@ -737,6 +793,7 @@ export type Database = {
           credit_card_paid_on: string | null;
           currency: string;
           description: string;
+          event_id: string | null;
           id: string;
           loan_payment_id: string | null;
           monthly_plan_id: string | null;
@@ -758,6 +815,7 @@ export type Database = {
           credit_card_paid_on?: string | null;
           currency?: string;
           description: string;
+          event_id?: string | null;
           id?: string;
           loan_payment_id?: string | null;
           monthly_plan_id?: string | null;
@@ -779,6 +837,7 @@ export type Database = {
           credit_card_paid_on?: string | null;
           currency?: string;
           description?: string;
+          event_id?: string | null;
           id?: string;
           loan_payment_id?: string | null;
           monthly_plan_id?: string | null;
@@ -797,6 +856,13 @@ export type Database = {
             columns: ["category_id"];
             isOneToOne: false;
             referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "transactions_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
             referencedColumns: ["id"];
           },
           {
