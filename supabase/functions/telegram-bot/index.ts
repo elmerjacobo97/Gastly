@@ -6,11 +6,11 @@ import {
   monthRange,
 } from "../_shared/date.ts";
 import { classifyMessage, transcribeAudio } from "../_shared/groq.ts";
-import { parseMessage } from "../_shared/message-intent.ts";
+import { matchEventByQuery, parseMessage } from "../_shared/message-intent.ts";
 import { hasValidWebhookSecret } from "../_shared/webhook-auth.ts";
 
 const HELP_TEXT =
-  "Comandos disponibles:\n\n/gaste &lt;monto&gt; &lt;descripción&gt;\n/ingreso &lt;monto&gt; &lt;descripción&gt;\n/reembolso &lt;monto&gt; &lt;descripción&gt;\n/saldo\n/pagos\n/resumen\n/deshacer\n\nO escribe (o envía una nota de voz) en lenguaje natural: <i>gasté 45 en almuerzo</i>";
+  "Comandos disponibles:\n\n/gaste &lt;monto&gt; &lt;descripción&gt;\n/ingreso &lt;monto&gt; &lt;descripción&gt;\n/reembolso &lt;monto&gt; &lt;descripción&gt;\n/evento [nombre|resumen|off]\n/saldo\n/pagos\n/resumen\n/deshacer\n\nO escribe (o envía una nota de voz) en lenguaje natural: <i>gasté 45 en almuerzo</i>";
 
 const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
 const TELEGRAM_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN")!;
@@ -51,6 +51,88 @@ function formatCurrency(amount: number, currency = "PEN") {
   } catch {
     return `${currency} ${amount.toFixed(2)}`;
   }
+}
+
+type BotEvent = {
+  id: string;
+  name: string;
+  budget_amount: number | null;
+  currency: string;
+  status: string;
+};
+
+async function getActiveEvents(userId: string): Promise<BotEvent[]> {
+  const { data } = await supabase
+    .from("events")
+    .select("id, name, budget_amount, currency, status")
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .order("created_at", { ascending: false });
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    budget_amount:
+      row.budget_amount !== null ? Number(row.budget_amount) : null,
+    currency: row.currency,
+    status: row.status,
+  }));
+}
+
+async function getActiveEventForUser(userId: string): Promise<BotEvent | null> {
+  const { data: conn } = await supabase
+    .from("telegram_connections")
+    .select("active_event_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (!conn?.active_event_id) return null;
+
+  const { data: ev } = await supabase
+    .from("events")
+    .select("id, name, budget_amount, currency, status")
+    .eq("id", conn.active_event_id)
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .maybeSingle();
+
+  if (!ev) return null;
+  return {
+    id: ev.id,
+    name: ev.name,
+    budget_amount: ev.budget_amount !== null ? Number(ev.budget_amount) : null,
+    currency: ev.currency,
+    status: ev.status,
+  };
+}
+
+async function getEventBudgetProgressLine(
+  userId: string,
+  event: BotEvent,
+): Promise<string> {
+  if (event.budget_amount === null) {
+    return `Evento: ${escapeHtml(event.name)}`;
+  }
+
+  const { data: rows } = await supabase
+    .from("transactions")
+    .select("type, amount, currency")
+    .eq("user_id", userId)
+    .eq("event_id", event.id)
+    .eq("currency", event.currency)
+    .in("type", ["expense", "refund"]);
+
+  let rawSpent = 0;
+  for (const row of rows ?? []) {
+    const value = Number(row.amount);
+    if (row.type === "expense") rawSpent += value;
+    else if (row.type === "refund") rawSpent -= value;
+  }
+  const spent = Math.max(0, rawSpent);
+  const pct =
+    event.budget_amount > 0
+      ? Math.round((spent / event.budget_amount) * 100)
+      : 0;
+  return `Evento: ${escapeHtml(event.name)} (${formatCurrency(spent, event.currency)} / ${formatCurrency(event.budget_amount, event.currency)} · ${pct}%)`;
 }
 
 // /start <token> — link Telegram account to Gastly account
@@ -126,7 +208,7 @@ async function handleStart(
 
   await sendMessage(
     chatId,
-    "✅ <b>Cuenta vinculada correctamente.</b>\n\nComandos disponibles:\n/gaste &lt;monto&gt; &lt;descripción&gt;\n/ingreso &lt;monto&gt; &lt;descripción&gt;\n/reembolso &lt;monto&gt; &lt;descripción&gt;\n/saldo\n/pagos\n/resumen",
+    "✅ <b>Cuenta vinculada correctamente.</b>\n\nComandos disponibles:\n/gaste &lt;monto&gt; &lt;descripción&gt;\n/ingreso &lt;monto&gt; &lt;descripción&gt;\n/reembolso &lt;monto&gt; &lt;descripción&gt;\n/evento [nombre|resumen|off]\n/saldo\n/pagos\n/resumen",
   );
 }
 
@@ -144,12 +226,14 @@ async function handleGaste(chatId: number, userId: string, args: string) {
 
   const description = parts.slice(1).join(" ").trim() || "Gasto desde Telegram";
 
-  // Try to match description against user's expense categories
-  const { data: categories } = await supabase
-    .from("categories")
-    .select("id, name")
-    .eq("user_id", userId)
-    .eq("type", "expense");
+  const [{ data: categories }, activeEvent] = await Promise.all([
+    supabase
+      .from("categories")
+      .select("id, name")
+      .eq("user_id", userId)
+      .eq("type", "expense"),
+    getActiveEventForUser(userId),
+  ]);
 
   let categoryId: string | null = null;
   if (categories && description) {
@@ -166,6 +250,7 @@ async function handleGaste(chatId: number, userId: string, args: string) {
     amount,
     description,
     category_id: categoryId,
+    event_id: activeEvent?.id ?? null,
     occurred_on: today,
   });
 
@@ -175,9 +260,12 @@ async function handleGaste(chatId: number, userId: string, args: string) {
   }
 
   const categoryName = categories?.find((c) => c.id === categoryId)?.name;
+  const eventLine = activeEvent
+    ? `\n${await getEventBudgetProgressLine(userId, activeEvent)}`
+    : "";
   const reply = categoryName
-    ? `✅ Gasto registrado\n<b>${formatCurrency(amount)}</b> — ${description}\nCategoría: ${categoryName}`
-    : `✅ Gasto registrado\n<b>${formatCurrency(amount)}</b> — ${description}\n<i>Sin categoría — asígnala en Gastly</i>`;
+    ? `✅ Gasto registrado\n<b>${formatCurrency(amount)}</b> — ${escapeHtml(description)}\nCategoría: ${escapeHtml(categoryName)}${eventLine}`
+    : `✅ Gasto registrado\n<b>${formatCurrency(amount)}</b> — ${escapeHtml(description)}\n<i>Sin categoría — asígnala en Gastly</i>${eventLine}`;
 
   await sendMessage(chatId, reply);
 }
@@ -197,11 +285,14 @@ async function handleIngreso(chatId: number, userId: string, args: string) {
   const description =
     parts.slice(1).join(" ").trim() || "Ingreso desde Telegram";
 
-  const { data: categories } = await supabase
-    .from("categories")
-    .select("id, name")
-    .eq("user_id", userId)
-    .eq("type", "income");
+  const [{ data: categories }, activeEvent] = await Promise.all([
+    supabase
+      .from("categories")
+      .select("id, name")
+      .eq("user_id", userId)
+      .eq("type", "income"),
+    getActiveEventForUser(userId),
+  ]);
 
   let categoryId: string | null = null;
   if (categories && description) {
@@ -218,6 +309,7 @@ async function handleIngreso(chatId: number, userId: string, args: string) {
     amount,
     description,
     category_id: categoryId,
+    event_id: activeEvent?.id ?? null,
     occurred_on: today,
   });
 
@@ -226,9 +318,12 @@ async function handleIngreso(chatId: number, userId: string, args: string) {
     return;
   }
 
+  const eventLine = activeEvent
+    ? `\nEvento: ${escapeHtml(activeEvent.name)}`
+    : "";
   await sendMessage(
     chatId,
-    `✅ Ingreso registrado\n<b>${formatCurrency(amount)}</b> — ${description}`,
+    `✅ Ingreso registrado\n<b>${formatCurrency(amount)}</b> — ${escapeHtml(description)}${eventLine}`,
   );
 }
 
@@ -247,11 +342,14 @@ async function handleReembolso(chatId: number, userId: string, args: string) {
   const description =
     parts.slice(1).join(" ").trim() || "Reembolso desde Telegram";
 
-  const { data: categories } = await supabase
-    .from("categories")
-    .select("id, name")
-    .eq("user_id", userId)
-    .eq("type", "expense");
+  const [{ data: categories }, activeEvent] = await Promise.all([
+    supabase
+      .from("categories")
+      .select("id, name")
+      .eq("user_id", userId)
+      .eq("type", "expense"),
+    getActiveEventForUser(userId),
+  ]);
 
   let categoryId: string | null = null;
   if (categories && description) {
@@ -268,6 +366,7 @@ async function handleReembolso(chatId: number, userId: string, args: string) {
     amount,
     description,
     category_id: categoryId,
+    event_id: activeEvent?.id ?? null,
     occurred_on: today,
   });
 
@@ -277,11 +376,190 @@ async function handleReembolso(chatId: number, userId: string, args: string) {
   }
 
   const categoryName = categories?.find((c) => c.id === categoryId)?.name;
+  const eventLine = activeEvent
+    ? `\n${await getEventBudgetProgressLine(userId, activeEvent)}`
+    : "";
   const reply = categoryName
-    ? `✅ Reembolso registrado\n<b>${formatCurrency(amount)}</b> — ${description}\nCategoría: ${categoryName}`
-    : `✅ Reembolso registrado\n<b>${formatCurrency(amount)}</b> — ${description}\n<i>Sin categoría — asígnala en Gastly</i>`;
+    ? `✅ Reembolso registrado\n<b>${formatCurrency(amount)}</b> — ${escapeHtml(description)}\nCategoría: ${escapeHtml(categoryName)}${eventLine}`
+    : `✅ Reembolso registrado\n<b>${formatCurrency(amount)}</b> — ${escapeHtml(description)}\n<i>Sin categoría — asígnala en Gastly</i>${eventLine}`;
 
   await sendMessage(chatId, reply);
+}
+
+// /evento [nombre|resumen|off] → manage active event mode & inspect event totals
+async function handleEvento(chatId: number, userId: string, args: string) {
+  const trimmed = args.trim();
+  const lower = trimmed.toLowerCase();
+
+  if (lower === "off" || lower === "salir" || lower === "ninguno") {
+    const { error } = await supabase
+      .from("telegram_connections")
+      .update({ active_event_id: null })
+      .eq("user_id", userId);
+    if (error) {
+      await sendMessage(chatId, `❌ Error: ${error.message}`);
+      return;
+    }
+    await sendMessage(
+      chatId,
+      "🔓 Modo evento desactivado. Tus próximos movimientos no se asociarán automáticamente a ningún evento.",
+    );
+    return;
+  }
+
+  const [activeEvents, activeEvent] = await Promise.all([
+    getActiveEvents(userId),
+    getActiveEventForUser(userId),
+  ]);
+
+  if (!trimmed) {
+    const statusLine = activeEvent
+      ? `🎯 Evento activo: <b>${escapeHtml(activeEvent.name)}</b>`
+      : "No tienes ningún evento activo en este chat.";
+    const listText =
+      activeEvents.length > 0
+        ? `\n\n<b>Eventos disponibles:</b>\n${activeEvents.map((e) => `• ${escapeHtml(e.name)}`).join("\n")}\n\nUsa:\n/evento &lt;nombre&gt; — activar\n/evento resumen — ver gasto\n/evento off — desactivar`
+        : "\n\nCrea un evento en <b>Gastly → Eventos</b> para empezar a agrupar movimientos.";
+    await sendMessage(chatId, `${statusLine}${listText}`);
+    return;
+  }
+
+  if (lower === "resumen" || lower.startsWith("resumen ")) {
+    const targetQuery = trimmed.slice("resumen".length).trim();
+    let targetEvent = activeEvent;
+    if (targetQuery) {
+      const { match, ambiguous } = matchEventByQuery(targetQuery, activeEvents);
+      if (ambiguous.length > 0) {
+        await sendMessage(
+          chatId,
+          `Hay varios eventos parecidos: ${ambiguous.map((e) => escapeHtml(e.name)).join(", ")}. Sé más específico.`,
+        );
+        return;
+      }
+      if (!match) {
+        await sendMessage(
+          chatId,
+          `❌ No encontré un evento activo llamado "${escapeHtml(targetQuery)}".`,
+        );
+        return;
+      }
+      targetEvent = match;
+    }
+
+    if (!targetEvent) {
+      await sendMessage(
+        chatId,
+        "No hay un evento activo. Usa /evento &lt;nombre&gt; o /evento resumen &lt;nombre&gt;.",
+      );
+      return;
+    }
+
+    const { data: rows } = await supabase
+      .from("transactions")
+      .select("type, amount, currency, categories(name)")
+      .eq("user_id", userId)
+      .eq("event_id", targetEvent.id);
+
+    const netByCurrency = new Map<string, number>();
+    const byCategory = new Map<string, number>();
+    let count = 0;
+
+    for (const row of rows ?? []) {
+      count += 1;
+      if (row.type !== "expense" && row.type !== "refund") continue;
+      const delta =
+        row.type === "expense" ? Number(row.amount) : -Number(row.amount);
+      netByCurrency.set(
+        row.currency,
+        (netByCurrency.get(row.currency) ?? 0) + delta,
+      );
+      if (row.currency === targetEvent.currency) {
+        const catJoin = row.categories as unknown;
+        const catName = Array.isArray(catJoin)
+          ? ((catJoin[0] as { name?: string } | undefined)?.name ??
+            "Sin categoría")
+          : ((catJoin as { name?: string } | null)?.name ?? "Sin categoría");
+        byCategory.set(catName, (byCategory.get(catName) ?? 0) + delta);
+      }
+    }
+
+    const totalsText =
+      netByCurrency.size > 0
+        ? Array.from(netByCurrency.entries())
+            .map(([cur, val]) => formatCurrency(Math.max(0, val), cur))
+            .join(" · ")
+        : formatCurrency(0, targetEvent.currency);
+
+    const budgetLines: string[] = [];
+    if (targetEvent.budget_amount !== null) {
+      const spent = Math.max(0, netByCurrency.get(targetEvent.currency) ?? 0);
+      const remaining = targetEvent.budget_amount - spent;
+      const pct = Math.round((spent / targetEvent.budget_amount) * 100);
+      budgetLines.push(
+        `Presupuesto: ${formatCurrency(targetEvent.budget_amount, targetEvent.currency)} (${pct}% usado)`,
+      );
+      budgetLines.push(
+        remaining >= 0
+          ? `Disponible: <b>${formatCurrency(remaining, targetEvent.currency)}</b>`
+          : `⚠️ Excedido por <b>${formatCurrency(Math.abs(remaining), targetEvent.currency)}</b>`,
+      );
+    }
+
+    const topCategories = Array.from(byCategory.entries())
+      .filter(([, amount]) => amount > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(
+        ([name, amount]) =>
+          `• ${escapeHtml(name)}: ${formatCurrency(amount, targetEvent.currency)}`,
+      );
+
+    const sections = [
+      `📌 <b>${escapeHtml(targetEvent.name)}</b>`,
+      `Gastado neto: <b>${totalsText}</b> (${count} movimiento${count !== 1 ? "s" : ""})`,
+      ...budgetLines,
+      ...(topCategories.length > 0
+        ? ["", "<b>Por categoría:</b>", ...topCategories]
+        : []),
+    ];
+
+    await sendMessage(chatId, sections.join("\n"));
+    return;
+  }
+
+  const { match, ambiguous } = matchEventByQuery(trimmed, activeEvents);
+  if (ambiguous.length > 0) {
+    await sendMessage(
+      chatId,
+      `Hay varios eventos parecidos: ${ambiguous.map((e) => escapeHtml(e.name)).join(", ")}. Escribe el nombre más completo.`,
+    );
+    return;
+  }
+  if (!match) {
+    const hint =
+      activeEvents.length > 0
+        ? `\n\nEventos activos:\n${activeEvents.map((e) => `• ${escapeHtml(e.name)}`).join("\n")}`
+        : "";
+    await sendMessage(
+      chatId,
+      `❌ No encontré un evento activo llamado "${escapeHtml(trimmed)}".${hint}`,
+    );
+    return;
+  }
+
+  const { error } = await supabase
+    .from("telegram_connections")
+    .update({ active_event_id: match.id })
+    .eq("user_id", userId);
+  if (error) {
+    await sendMessage(chatId, `❌ Error al activar evento: ${error.message}`);
+    return;
+  }
+
+  await sendMessage(
+    chatId,
+    `🎯 Evento activo: <b>${escapeHtml(match.name)}</b>\nTodos los gastos, reembolsos e ingresos que envíes se asociarán a este evento.\nUsa /evento off para desactivarlo.`,
+  );
 }
 
 // /saldo → available balance this month
@@ -432,10 +710,11 @@ async function handleFreeText(chatId: number, userId: string, text: string) {
     return;
   }
 
-  const { data: categories } = await supabase
-    .from("categories")
-    .select("id, name, type")
-    .eq("user_id", userId);
+  const [{ data: categories }, activeEvents, activeEvent] = await Promise.all([
+    supabase.from("categories").select("id, name, type").eq("user_id", userId),
+    getActiveEvents(userId),
+    getActiveEventForUser(userId),
+  ]);
 
   const categoryNames = {
     expense: (categories ?? [])
@@ -445,12 +724,14 @@ async function handleFreeText(chatId: number, userId: string, text: string) {
       .filter((c) => c.type === "income")
       .map((c) => c.name),
   };
+  const eventNames = activeEvents.map((e) => e.name);
 
   let parsed;
   try {
     parsed = parseMessage(
-      await classifyMessage(text, categoryNames, GROQ_API_KEY),
+      await classifyMessage(text, categoryNames, GROQ_API_KEY, eventNames),
       categoryNames,
+      eventNames,
     );
   } catch (e) {
     console.error(e);
@@ -478,7 +759,14 @@ async function handleFreeText(chatId: number, userId: string, text: string) {
   }
 
   const today = dateInTimeZone(new Date(), "America/Lima");
-  const rows = parsed.items.map((item) => {
+  const resolvedItems = parsed.items.map((item) => {
+    const matchedEvent = item.event
+      ? (activeEvents.find((e) => e.name === item.event) ?? null)
+      : activeEvent;
+    return { item, event: matchedEvent };
+  });
+
+  const rows = resolvedItems.map(({ item, event }) => {
     const categoryType = item.type === "income" ? "income" : "expense";
     return {
       user_id: userId,
@@ -490,6 +778,7 @@ async function handleFreeText(chatId: number, userId: string, text: string) {
         categories?.find(
           (c) => c.type === categoryType && c.name === item.category,
         )?.id ?? null,
+      event_id: event?.id ?? null,
       occurred_on: today,
     };
   });
@@ -500,10 +789,24 @@ async function handleFreeText(chatId: number, userId: string, text: string) {
     return;
   }
 
-  const lines = parsed.items.map(
-    (item) =>
-      `<b>${formatCurrency(item.amount)}</b> — ${escapeHtml(item.description)}${item.category ? ` (${escapeHtml(item.category)})` : ""}`,
+  const lines = resolvedItems.map(({ item, event }) => {
+    const meta = [item.category, event ? `Evento: ${event.name}` : null].filter(
+      Boolean,
+    );
+    return `<b>${formatCurrency(item.amount)}</b> — ${escapeHtml(item.description)}${meta.length > 0 ? ` (${escapeHtml(meta.join(" · "))})` : ""}`;
+  });
+
+  const touchedEvents = Array.from(
+    new Map(
+      resolvedItems
+        .filter((entry) => entry.event && entry.event.budget_amount !== null)
+        .map((entry) => [entry.event!.id, entry.event!]),
+    ).values(),
   );
+  const budgetLines = await Promise.all(
+    touchedEvents.map((event) => getEventBudgetProgressLine(userId, event)),
+  );
+
   const title =
     parsed.items.length > 1
       ? `✅ ${parsed.items.length} movimientos registrados`
@@ -512,7 +815,8 @@ async function handleFreeText(chatId: number, userId: string, text: string) {
         : parsed.items[0].type === "refund"
           ? "✅ Reembolso registrado"
           : "✅ Ingreso registrado";
-  await sendMessage(chatId, `${title}\n${lines.join("\n")}`);
+  const footer = budgetLines.length > 0 ? `\n\n${budgetLines.join("\n")}` : "";
+  await sendMessage(chatId, `${title}\n${lines.join("\n")}${footer}`);
 }
 
 const MAX_VOICE_SECONDS = 60;
@@ -641,6 +945,9 @@ Deno.serve(async (req) => {
         break;
       case "/reembolso":
         await handleReembolso(chatId, userId, args);
+        break;
+      case "/evento":
+        await handleEvento(chatId, userId, args);
         break;
       case "/saldo":
         await handleSaldo(chatId, userId);

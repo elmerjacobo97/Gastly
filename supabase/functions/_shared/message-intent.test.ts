@@ -1,6 +1,12 @@
-import { MAX_AMOUNT, MAX_ITEMS, parseMessage } from "./message-intent.ts";
+import {
+  MAX_AMOUNT,
+  MAX_ITEMS,
+  matchEventByQuery,
+  parseMessage,
+} from "./message-intent.ts";
 
 const categories = { expense: ["Comida", "Transporte"], income: ["Sueldo"] };
+const events = ["Tour Pacasmayo", "Viaje Oxapampa"];
 
 function assertEquals(actual: unknown, expected: unknown) {
   const a = JSON.stringify(actual);
@@ -8,11 +14,16 @@ function assertEquals(actual: unknown, expected: unknown) {
   if (a !== e) throw new Error(`Expected ${e}, got ${a}`);
 }
 
-const expense = (amount: unknown, category: unknown = "comida") => ({
+const expense = (
+  amount: unknown,
+  category: unknown = "comida",
+  event: unknown = null,
+) => ({
   type: "expense",
   amount,
   description: "almuerzo",
   category,
+  event,
 });
 
 Deno.test(
@@ -30,6 +41,7 @@ Deno.test(
           amount: 45,
           description: "Almuerzo",
           category: "Comida",
+          event: null,
         },
       ],
     });
@@ -100,10 +112,12 @@ Deno.test("maps a valid refund using expense categories", () => {
           amount: 10,
           description: "devolución almuerzo",
           category: "comida",
+          event: "tour pacasmayo",
         },
       ],
     },
     categories,
+    events,
   );
   assertEquals(result, {
     intent: "transactions",
@@ -113,7 +127,34 @@ Deno.test("maps a valid refund using expense categories", () => {
         amount: 10,
         description: "Devolución almuerzo",
         category: "Comida",
+        event: "Tour Pacasmayo",
       },
     ],
+  });
+});
+
+Deno.test("drops unknown events instead of inventing them", () => {
+  const result = parseMessage(
+    { intent: "transactions", items: [expense(25, "comida", "Cusco")] },
+    categories,
+    events,
+  );
+  if (result.intent !== "transactions") throw new Error("Expected items");
+  assertEquals(result.items[0].event, null);
+});
+
+Deno.test("matches events by partial query ignoring accents and case", () => {
+  const list = [
+    { id: "1", name: "Tour Pacasmayo" },
+    { id: "2", name: "Viaje Oxapampa" },
+    { id: "3", name: "Tour Cañón del Colca" },
+  ];
+  assertEquals(matchEventByQuery("pacasmayo", list).match?.id, "1");
+  assertEquals(matchEventByQuery("canon", list).match?.id, "3");
+  assertEquals(matchEventByQuery("tour", list).match, null);
+  assertEquals(matchEventByQuery("tour", list).ambiguous.length, 2);
+  assertEquals(matchEventByQuery("cusco", list), {
+    match: null,
+    ambiguous: [],
   });
 });

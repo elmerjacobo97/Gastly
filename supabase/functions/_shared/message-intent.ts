@@ -6,6 +6,7 @@ export type ParsedItem = {
   amount: number;
   description: string;
   category: string | null;
+  event: string | null;
 };
 
 export type ParsedMessage =
@@ -29,8 +30,9 @@ export const MESSAGE_SCHEMA = {
           amount: { type: ["number", "null"] },
           description: { type: "string" },
           category: { type: ["string", "null"] },
+          event: { type: ["string", "null"] },
         },
-        required: ["type", "amount", "description", "category"],
+        required: ["type", "amount", "description", "category", "event"],
         additionalProperties: false,
       },
     },
@@ -47,18 +49,47 @@ function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function matchCategory(
+function normalizeText(value: string) {
+  return value
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+function matchName(
   name: unknown,
-  categoryNames: readonly string[],
+  allowedNames: readonly string[],
 ): string | null {
   if (typeof name !== "string") return null;
   const lower = name.trim().toLowerCase();
-  return categoryNames.find((c) => c.toLowerCase() === lower) ?? null;
+  if (!lower) return null;
+  return allowedNames.find((c) => c.toLowerCase() === lower) ?? null;
+}
+
+export function matchEventByQuery<T extends { id: string; name: string }>(
+  query: string,
+  events: readonly T[],
+): { match: T | null; ambiguous: T[] } {
+  const normalized = normalizeText(query);
+  if (!normalized) return { match: null, ambiguous: [] };
+
+  const exact = events.find((e) => normalizeText(e.name) === normalized);
+  if (exact) return { match: exact, ambiguous: [] };
+
+  const partial = events.filter((e) =>
+    normalizeText(e.name).includes(normalized),
+  );
+  if (partial.length === 1) return { match: partial[0], ambiguous: [] };
+  if (partial.length > 1) return { match: null, ambiguous: partial };
+
+  return { match: null, ambiguous: [] };
 }
 
 function parseItem(
   raw: unknown,
   categoryNames: { expense: string[]; income: string[] },
+  eventNames: readonly string[],
 ): ParsedItem | "missing_amount" | null {
   if (!isRecord(raw)) return null;
   if (
@@ -94,7 +125,8 @@ function parseItem(
     type: raw.type,
     amount: Math.round(raw.amount * 100) / 100,
     description: capitalize(description.slice(0, 120)) || defaultDescription,
-    category: matchCategory(raw.category, categoryNames[categoryType]),
+    category: matchName(raw.category, categoryNames[categoryType]),
+    event: matchName(raw.event, eventNames),
   };
 }
 
@@ -102,6 +134,7 @@ function parseItem(
 export function parseMessage(
   raw: unknown,
   categoryNames: { expense: string[]; income: string[] },
+  eventNames: readonly string[] = [],
 ): ParsedMessage {
   if (!isRecord(raw)) return { intent: "unknown" };
 
@@ -126,7 +159,7 @@ export function parseMessage(
 
   const items: ParsedItem[] = [];
   for (const rawItem of raw.items) {
-    const item = parseItem(rawItem, categoryNames);
+    const item = parseItem(rawItem, categoryNames, eventNames);
     if (item === "missing_amount") return { intent: "missing_amount" };
     if (item === null) return { intent: "unknown" };
     items.push(item);

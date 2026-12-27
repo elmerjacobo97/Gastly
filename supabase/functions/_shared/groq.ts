@@ -11,8 +11,9 @@ Return JSON matching the schema.
 - intent "balance": asks how much money is left. "summary": asks for a monthly summary. "payments": asks about upcoming payments.
 - intent "unknown": anything else (greetings, nonsense, questions unrelated to finances). Use items [].
 - amount: number, or null when the message has no amount. Never guess an amount.
-- description: short and clean, without the amount.
-- category: pick one name exactly from the allowed list for that type (use Expense categories for both expense and refund), or null if none fits.`;
+- description: short and clean, without the amount or the matched event name.
+- category: pick one name exactly from the allowed list for that type (use Expense categories for both expense and refund), or null if none fits.
+- event: pick one name exactly from Active events if the message explicitly mentions that trip, tour, project, or event; otherwise null.`;
 
 const TRANSCRIPTION_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
 const TRANSCRIPTION_MODEL = "whisper-large-v3-turbo";
@@ -48,6 +49,7 @@ export async function classifyMessage(
   text: string,
   categoryNames: CategoryNames,
   apiKey: string,
+  eventNames: readonly string[] = [],
 ): Promise<unknown> {
   const response = await fetch(GROQ_URL, {
     method: "POST",
@@ -62,7 +64,7 @@ export async function classifyMessage(
       messages: [
         {
           role: "system",
-          content: `${SYSTEM_PROMPT}\nExpense categories: ${JSON.stringify(categoryNames.expense)}\nIncome categories: ${JSON.stringify(categoryNames.income)}`,
+          content: `${SYSTEM_PROMPT}\nExpense categories: ${JSON.stringify(categoryNames.expense)}\nIncome categories: ${JSON.stringify(categoryNames.income)}\nActive events: ${JSON.stringify(eventNames)}`,
         },
         { role: "user", content: text },
       ],
