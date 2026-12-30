@@ -23,7 +23,7 @@ const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const EVENTS_HELP = `Usage:
-  gastly-cli events <subcommand> [options]
+  eskala-cash events <subcommand> [options]
 
 Subcommands:
   list       List events with net spending and budget progress
@@ -39,7 +39,7 @@ Common options:
 `
 
 const NEW_HELP = `Usage:
-  gastly-cli events new --name <name> [options]
+  eskala-cash events new --name <name> [options]
 
 Required:
   --name <text>               Event name (2-120 chars)
@@ -55,7 +55,7 @@ Optional:
 `
 
 const UPDATE_HELP = `Usage:
-  gastly-cli events update <name-or-id> [options]
+  eskala-cash events update <name-or-id> [options]
 
 Options:
   --name <text>               New name
@@ -102,7 +102,7 @@ export async function resolveEventId(
   const assertActive = (event: { id: string; name: string; status?: string }) => {
     if (opts?.activeOnly && event.status === "archived") {
       throw new Error(
-        `Event "${event.name}" is archived. Run: gastly-cli events unarchive "${event.name}"`,
+        `Event "${event.name}" is archived. Run: eskala-cash events unarchive "${event.name}"`,
       )
     }
     return { id: event.id, name: event.name }
@@ -140,7 +140,7 @@ export async function resolveEventId(
   }
 
   throw new Error(
-    `Event "${nameOrId}" not found. Run: gastly-cli events list --status all`,
+    `Event "${nameOrId}" not found. Run: eskala-cash events list --status all`,
   )
 }
 
@@ -414,7 +414,7 @@ async function runShow(args: string[]): Promise<void> {
   const json = hasFlag(args, "--json")
   const target = getPositionalArg(args)
   if (!target) {
-    writeError("Event name or ID required: gastly-cli events show <name-or-id>")
+    writeError("Event name or ID required: eskala-cash events show <name-or-id>")
     process.exitCode = 1
     return
   }
@@ -562,7 +562,7 @@ async function runUpdate(args: string[]): Promise<void> {
   const json = hasFlag(args, "--json")
   const target = getPositionalArg(args)
   if (!target) {
-    writeError("Event name or ID required: gastly-cli events update <name-or-id>")
+    writeError("Event name or ID required: eskala-cash events update <name-or-id>")
     process.exitCode = 1
     return
   }
@@ -654,7 +654,7 @@ async function runSetStatus(args: string[], status: EventStatus): Promise<void> 
   const target = getPositionalArg(args)
   if (!target) {
     writeError(
-      `Event name or ID required: gastly-cli events ${status === "archived" ? "archive" : "unarchive"} <name-or-id>`,
+      `Event name or ID required: eskala-cash events ${status === "archived" ? "archive" : "unarchive"} <name-or-id>`,
     )
     process.exitCode = 1
     return
@@ -684,7 +684,7 @@ async function runDelete(args: string[]): Promise<void> {
   const yes = hasFlag(args, "--yes")
   const target = getPositionalArg(args)
   if (!target) {
-    writeError("Event name or ID required: gastly-cli events delete <name-or-id>")
+    writeError("Event name or ID required: eskala-cash events delete <name-or-id>")
     process.exitCode = 1
     return
   }

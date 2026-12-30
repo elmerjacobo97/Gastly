@@ -1,24 +1,24 @@
-# `@codigoconelmer/gastly-cli` (`gastly-cli`)
+# `@eskaladev/cash` (`eskala-cash`)
 
-Node CLI for **Gastly** — personal finance tracker. Manage transactions, debts, budgets, and accounts from the terminal. Designed for both human use and AI agents.
+Node CLI for **Eskala Cash** — personal finance tracker. Manage transactions, debts, budgets, and accounts from the terminal. Designed for both human use and AI agents.
 
-npm package: **`@codigoconelmer/gastly-cli`**. Binary name: **`gastly-cli`**.
+npm package: **`@eskaladev/cash`**. Binary name: **`eskala-cash`**.
 
 ## Install
 
 ```bash
-npm install -g @codigoconelmer/gastly-cli
-gastly-cli --version
-gastly-cli --help
+npm install -g @eskaladev/cash
+eskala-cash --version
+eskala-cash --help
 ```
 
 Or run without installing:
 
 ```bash
-npx @codigoconelmer/gastly-cli --help
+npx @eskaladev/cash --help
 ```
 
-Package page: https://www.npmjs.com/package/@codigoconelmer/gastly-cli
+Package page: https://www.npmjs.com/package/@eskaladev/cash
 
 ## Setup (from this repo)
 
@@ -26,7 +26,7 @@ From the repo root:
 
 ```bash
 pnpm install
-pnpm --filter @codigoconelmer/gastly-cli build
+pnpm --filter @eskaladev/cash build
 
 # optional: link globally
 cd packages/cli
@@ -37,18 +37,18 @@ pnpm link --global
 
 ```bash
 # Auto-read from the web app's env file (run from the repo root)
-gastly-cli init --from-env apps/web/.env.local
+eskala-cash init --from-env apps/web/.env.local
 
 # Or explicit values
-gastly-cli init --url https://yadpullgqqehyusoonxs.supabase.co --key <publishable-key>
+eskala-cash init --url https://yadpullgqqehyusoonxs.supabase.co --key <publishable-key>
 
 # Sign in
-gastly-cli login --email you@example.com
-gastly-cli whoami
-gastly-cli logout
+eskala-cash login --email you@example.com
+eskala-cash whoami
+eskala-cash logout
 ```
 
-Config and session live under `~/.gastly/` with `0600` file modes. Authenticated commands auto-refresh tokens before each request.
+Config and session live under `~/.eskala-cash/` with `0600` file modes. Authenticated commands auto-refresh tokens before each request.
 
 ## Commands
 
@@ -56,43 +56,43 @@ Config and session live under `~/.gastly/` with `0600` file modes. Authenticated
 
 ```bash
 # Create expense
-gastly-cli transactions new --type expense --amount 100 -d "Groceries"
+eskala-cash transactions new --type expense --amount 100 -d "Groceries"
 
 # Create income
-gastly-cli transactions new --type income --amount 5000 -d "Salary"
+eskala-cash transactions new --type income --amount 5000 -d "Salary"
 
 # With options
-gastly-cli transactions new --type expense --amount 50 -d "Lunch" \
+eskala-cash transactions new --type expense --amount 50 -d "Lunch" \
   --category "Food" --date 2026-09-08 --notes "With team"
 
 # List recent
-gastly-cli transactions list
-gastly-cli transactions list --month 2026-09 --type expense --limit 10
+eskala-cash transactions list
+eskala-cash transactions list --month 2026-09 --type expense --limit 10
 
 # Search by description
-gastly-cli transactions search "groceries"
+eskala-cash transactions search "groceries"
 
 # Update
-gastly-cli transactions update <id> --amount 150 -d "Updated description"
+eskala-cash transactions update <id> --amount 150 -d "Updated description"
 
 # Delete (with confirmation)
-gastly-cli transactions delete <id>
-gastly-cli transactions delete <id> --yes
+eskala-cash transactions delete <id>
+eskala-cash transactions delete <id> --yes
 ```
 
 ### Categories
 
 ```bash
-gastly-cli categories list
-gastly-cli categories list --type expense
-gastly-cli categories list --json
+eskala-cash categories list
+eskala-cash categories list --type expense
+eskala-cash categories list --json
 ```
 
 ### Accounts
 
 ```bash
-gastly-cli accounts list
-gastly-cli accounts list --json
+eskala-cash accounts list
+eskala-cash accounts list --json
 ```
 
 ### Balance
@@ -100,8 +100,8 @@ gastly-cli accounts list --json
 Account balances grouped by currency (PEN/USD):
 
 ```bash
-gastly-cli balance
-gastly-cli balance --json
+eskala-cash balance
+eskala-cash balance --json
 ```
 
 ### Budget
@@ -109,9 +109,9 @@ gastly-cli balance --json
 Budget vs actual spending for the month:
 
 ```bash
-gastly-cli budget
-gastly-cli budget --month 2026-09
-gastly-cli budget --json
+eskala-cash budget
+eskala-cash budget --month 2026-09
+eskala-cash budget --json
 ```
 
 ### Debts
@@ -119,8 +119,8 @@ gastly-cli budget --json
 All debts in one view — loans, installments, custody, and recurring payments:
 
 ```bash
-gastly-cli debts
-gastly-cli debts --json
+eskala-cash debts
+eskala-cash debts --json
 ```
 
 Output includes:
@@ -136,8 +136,8 @@ Output includes:
 All commands support `--json` for machine-readable output. Use with `jq` or pipe to AI agents:
 
 ```bash
-gastly-cli debts --json | jq '.loansBorrowed'
-gastly-cli transactions list --json | jq '.[] | select(.type == "expense")'
+eskala-cash debts --json | jq '.loansBorrowed'
+eskala-cash transactions list --json | jq '.[] | select(.type == "expense")'
 ```
 
 ## Currency
@@ -152,19 +152,19 @@ Quick examples:
 
 ```bash
 # Record an expense
-gastly-cli transactions new --type expense --amount 100 -d "Groceries" --json
+eskala-cash transactions new --type expense --amount 100 -d "Groceries" --json
 
 # Check debts
-gastly-cli debts --json
+eskala-cash debts --json
 
 # Monthly summary
-gastly-cli transactions list --month 2026-09 --json
+eskala-cash transactions list --month 2026-09 --json
 ```
 
 ## Tests
 
 ```bash
-pnpm --filter @codigoconelmer/gastly-cli test
+pnpm --filter @eskaladev/cash test
 ```
 
 Unit tests validate flag parsing, config/session parsing, and formatting. They do not call the live backend.

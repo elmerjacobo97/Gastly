@@ -1,20 +1,37 @@
-import { chmod, mkdir, readFile, writeFile } from "node:fs/promises"
+import { access, chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { join } from "node:path"
-import type { GastlyConfig } from "./types.js"
+import type { CashConfig } from "./types.js"
 
-const GASTLY_DIR = join(homedir(), ".gastly")
-const CONFIG_PATH = join(GASTLY_DIR, "config.json")
+const CONFIG_DIR = join(homedir(), ".eskala-cash")
+/** Directory used while the CLI was published as gastly-cli. */
+const LEGACY_CONFIG_DIR = join(homedir(), ".gastly")
+const CONFIG_PATH = join(CONFIG_DIR, "config.json")
 
-export function getGastlyDir(): string {
-  return GASTLY_DIR
+export function getConfigDir(): string {
+  return CONFIG_DIR
+}
+
+/** Moves the old settings once, so existing users stay signed in. */
+export async function migrateLegacyConfig(
+  legacyDir = LEGACY_CONFIG_DIR,
+  configDir = CONFIG_DIR,
+): Promise<boolean> {
+  const exists = (path: string) =>
+    access(path).then(
+      () => true,
+      () => false,
+    )
+  if ((await exists(configDir)) || !(await exists(legacyDir))) return false
+  await rename(legacyDir, configDir)
+  return true
 }
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0
 }
 
-export function parseConfig(value: unknown): GastlyConfig {
+export function parseConfig(value: unknown): CashConfig {
   if (typeof value !== "object" || value === null) {
     throw new Error("Invalid config: expected an object.")
   }
@@ -25,7 +42,7 @@ export function parseConfig(value: unknown): GastlyConfig {
   if (!isNonEmptyString(url) || !isNonEmptyString(publishableKey)) {
     throw new Error(
       "Invalid config: url and publishableKey are required. " +
-        "Run: gastly-cli init --from-env <path/to/.env.local>",
+        "Run: eskala-cash init --from-env <path/to/.env.local>",
     )
   }
 
@@ -35,12 +52,12 @@ export function parseConfig(value: unknown): GastlyConfig {
   }
 }
 
-export async function ensureGastlyDir(): Promise<string> {
-  await mkdir(GASTLY_DIR, { recursive: true, mode: 0o700 })
-  return GASTLY_DIR
+export async function ensureConfigDir(): Promise<string> {
+  await mkdir(CONFIG_DIR, { recursive: true, mode: 0o700 })
+  return CONFIG_DIR
 }
 
-export async function readConfig(): Promise<GastlyConfig | null> {
+export async function readConfig(): Promise<CashConfig | null> {
   try {
     const raw = await readFile(CONFIG_PATH, "utf8")
     return parseConfig(JSON.parse(raw) as unknown)
@@ -57,9 +74,9 @@ export async function readConfig(): Promise<GastlyConfig | null> {
   }
 }
 
-export async function writeConfig(config: GastlyConfig): Promise<string> {
+export async function writeConfig(config: CashConfig): Promise<string> {
   const parsed = parseConfig(config)
-  await ensureGastlyDir()
+  await ensureConfigDir()
   await writeFile(CONFIG_PATH, `${JSON.stringify(parsed, null, 2)}\n`, {
     encoding: "utf8",
     mode: 0o600,

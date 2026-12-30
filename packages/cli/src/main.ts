@@ -1,3 +1,4 @@
+import { migrateLegacyConfig } from "./config.js"
 import { runInit } from "./commands/init.js"
 import { runLogin } from "./commands/login.js"
 import { runLogout } from "./commands/logout.js"
@@ -10,10 +11,10 @@ import { runDebts } from "./commands/debts.js"
 import { getCliVersion } from "./version.js"
 import { writeError } from "./format.js"
 
-const HELP = `gastly-cli — Gastly Personal Finance CLI
+const HELP = `eskala-cash — Eskala Cash Personal Finance CLI
 
 Usage:
-  gastly-cli <command> [options]
+  eskala-cash <command> [options]
 
 Commands:
   init          Configure Supabase connection (url + publishable key)
@@ -32,11 +33,11 @@ Options:
   --json           Output as JSON (most commands)
 
 Examples:
-  gastly-cli init --from-env .env.local
-  gastly-cli login --email user@example.com --password secret
-  gastly-cli transactions new --type expense --amount 100 -d "Groceries"
-  gastly-cli transactions list --month 2026-09
-  gastly-cli debts --json
+  eskala-cash init --from-env .env.local
+  eskala-cash login --email user@example.com --password secret
+  eskala-cash transactions new --type expense --amount 100 -d "Groceries"
+  eskala-cash transactions list --month 2026-09
+  eskala-cash debts --json
 `
 
 async function main(argv: string[]): Promise<void> {
@@ -56,6 +57,7 @@ async function main(argv: string[]): Promise<void> {
   const [command, ...rest] = args
 
   try {
+    await migrateLegacyConfig()
     switch (command) {
       case "init":
         await runInit(rest)

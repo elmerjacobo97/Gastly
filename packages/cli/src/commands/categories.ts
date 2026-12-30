@@ -4,7 +4,7 @@ import { writeJson, writeLine } from "../format.js"
 import type { CategoryRecord, CategoryType } from "../types.js"
 
 const CATEGORIES_HELP = `Usage:
-  gastly-cli categories list [--type <expense|income>] [--json]
+  eskala-cash categories list [--type <expense|income>] [--json]
 
 Options:
   --type <expense|income>   Filter by type

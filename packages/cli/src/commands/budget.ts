@@ -7,7 +7,7 @@ const PAGE_SIZE = 1000
 
 export async function runBudget(args: string[]): Promise<void> {
   if (hasFlag(args, "--help") || hasFlag(args, "-h")) {
-    process.stdout.write(`Usage:\n  gastly-cli budget [--month YYYY-MM] [--json]\n\nShow standing budget limits vs actual spending for the month.\n`)
+    process.stdout.write(`Usage:\n  eskala-cash budget [--month YYYY-MM] [--json]\n\nShow standing budget limits vs actual spending for the month.\n`)
     return
   }
 

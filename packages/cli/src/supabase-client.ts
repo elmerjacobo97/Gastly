@@ -2,7 +2,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { readConfig } from "./config.js"
 import { readSession, writeSession } from "./session.js"
-import type { GastlyConfig, GastlySession } from "./types.js"
+import type { CashConfig, CashSession } from "./types.js"
 
 function asRecord(value: unknown, context: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null) {
@@ -27,7 +27,7 @@ function parseAuthSession(
   value: unknown,
   context: string,
   fallbackRefreshToken?: string,
-): GastlySession {
+): CashSession {
   const record = asRecord(value, context)
 
   // Supabase JS v2: tokens live in data.session
@@ -53,24 +53,24 @@ function parseAuthSession(
   }
 }
 
-export async function requireConfig(): Promise<GastlyConfig> {
+export async function requireConfig(): Promise<CashConfig> {
   const config = await readConfig()
   if (!config) {
     throw new Error(
-      "No config found. Run: gastly-cli init --from-env <path/to/.env.local>",
+      "No config found. Run: eskala-cash init --from-env <path/to/.env.local>",
     )
   }
   return config
 }
 
-async function requireSession(): Promise<GastlySession> {
+async function requireSession(): Promise<CashSession> {
   const session = await readSession()
-  if (!session) throw new Error("Not logged in. Run: gastly-cli login")
+  if (!session) throw new Error("Not logged in. Run: eskala-cash login")
   return session
 }
 
 function createClient(
-  config: GastlyConfig,
+  config: CashConfig,
   accessToken?: string,
 ): SupabaseClient {
   return createSupabaseClient(config.url, config.publishableKey, {
@@ -81,8 +81,8 @@ function createClient(
 }
 
 export async function createAuthedClient(): Promise<{
-  config: GastlyConfig
-  session: GastlySession
+  config: CashConfig
+  session: CashSession
   supabase: SupabaseClient
 }> {
   const config = await requireConfig()
@@ -107,10 +107,10 @@ export async function createAuthedClient(): Promise<{
 }
 
 export async function createEmailPasswordSession(params: {
-  config: GastlyConfig
+  config: CashConfig
   email: string
   password: string
-}): Promise<GastlySession> {
+}): Promise<CashSession> {
   const client = createClient(params.config)
   const { data, error } = await client.auth.signInWithPassword({
     email: params.email,

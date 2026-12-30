@@ -1,5 +1,5 @@
 {
-  "name": "gastly",
+  "name": "eskala-cash",
   "version": "3.1.1",
   "private": true,
   "packageManager": "pnpm@11.21.0",
@@ -14,7 +14,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm format:check && turbo run lint typecheck build && pnpm test && pnpm edge:check",
-    "publish:cli": "turbo run build --filter=@codigoconelmer/gastly-cli && pnpm --filter @codigoconelmer/gastly-cli publish"
+    "publish:cli": "turbo run build --filter=@eskaladev/cash && pnpm --filter @eskaladev/cash publish"
   },
   "devDependencies": {
     "prettier": "^3.9.6",

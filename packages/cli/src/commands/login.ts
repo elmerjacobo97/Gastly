@@ -4,7 +4,7 @@ import { writeSession } from "../session.js"
 import { writeLine } from "../format.js"
 
 const LOGIN_HELP = `Usage:
-  gastly-cli login [--email <email>] [--password <password>]
+  eskala-cash login [--email <email>] [--password <password>]
 
 Options:
   --email <email>         Account email

@@ -5,7 +5,7 @@ import { writeConfig } from "../config.js"
 import { writeLine } from "../format.js"
 
 const INIT_HELP = `Usage:
-  gastly-cli init [--from-env <path>] [--url <url> --key <key>]
+  eskala-cash init [--from-env <path>] [--url <url> --key <key>]
 
 Options:
   --from-env <path>   Read NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY from a .env file
@@ -45,8 +45,8 @@ export async function runInit(args: string[]): Promise<void> {
     process.stderr.write(
       "Supabase URL and publishable key are required.\n\n" +
         "Provide via:\n" +
-        "  gastly-cli init --from-env .env.local\n" +
-        "  gastly-cli init --url <url> --key <key>\n",
+        "  eskala-cash init --from-env .env.local\n" +
+        "  eskala-cash init --url <url> --key <key>\n",
     )
     process.exitCode = 1
     return

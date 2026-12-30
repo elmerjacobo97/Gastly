@@ -18,7 +18,7 @@ type DebtsOutput = {
 
 export async function runDebts(args: string[]): Promise<void> {
   if (hasFlag(args, "--help") || hasFlag(args, "-h")) {
-    process.stdout.write(`Usage:\n  gastly-cli debts [--json]\n\nShow all debts: loans, installments, custody holdings, and recurring payments for the current month.\n`)
+    process.stdout.write(`Usage:\n  eskala-cash debts [--json]\n\nShow all debts: loans, installments, custody holdings, and recurring payments for the current month.\n`)
     return
   }
 

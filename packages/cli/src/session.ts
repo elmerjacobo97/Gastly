@@ -1,15 +1,15 @@
 import { chmod, readFile, unlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { ensureGastlyDir, getGastlyDir } from "./config.js"
-import type { GastlySession } from "./types.js"
+import { ensureConfigDir, getConfigDir } from "./config.js"
+import type { CashSession } from "./types.js"
 
-const SESSION_PATH = join(getGastlyDir(), "session.json")
+const SESSION_PATH = join(getConfigDir(), "session.json")
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0
 }
 
-export function parseSession(value: unknown): GastlySession {
+export function parseSession(value: unknown): CashSession {
   if (typeof value !== "object" || value === null) {
     throw new Error("Invalid session: expected an object.")
   }
@@ -35,7 +35,7 @@ export function parseSession(value: unknown): GastlySession {
   }
 }
 
-export async function readSession(): Promise<GastlySession | null> {
+export async function readSession(): Promise<CashSession | null> {
   try {
     const raw = await readFile(SESSION_PATH, "utf8")
     return parseSession(JSON.parse(raw) as unknown)
@@ -52,9 +52,9 @@ export async function readSession(): Promise<GastlySession | null> {
   }
 }
 
-export async function writeSession(session: GastlySession): Promise<string> {
+export async function writeSession(session: CashSession): Promise<string> {
   const parsed = parseSession(session)
-  await ensureGastlyDir()
+  await ensureConfigDir()
   await writeFile(SESSION_PATH, `${JSON.stringify(parsed, null, 2)}\n`, {
     encoding: "utf8",
     mode: 0o600,

@@ -41,7 +41,7 @@ function joinField(
 }
 
 const TRANSACTIONS_HELP = `Usage:
-  gastly-cli transactions <subcommand> [options]
+  eskala-cash transactions <subcommand> [options]
 
 Subcommands:
   new       Create a transaction (expense, income, or refund)
@@ -55,7 +55,7 @@ Common options:
 `
 
 const NEW_HELP = `Usage:
-  gastly-cli transactions new --type <expense|income|refund> --amount <N> -d <description> [options]
+  eskala-cash transactions new --type <expense|income|refund> --amount <N> -d <description> [options]
 
 Required:
   --type <expense|income|refund>  Transaction type
@@ -72,7 +72,7 @@ Optional:
 `
 
 const UPDATE_HELP = `Usage:
-  gastly-cli transactions update <id> [options]
+  eskala-cash transactions update <id> [options]
 
 Options:
   --type <expense|income|refund>  New type
@@ -87,7 +87,7 @@ Options:
 `
 
 const DELETE_HELP = `Usage:
-  gastly-cli transactions delete <id> [--yes]
+  eskala-cash transactions delete <id> [--yes]
 
 Options:
   --yes     Skip confirmation prompt
@@ -137,7 +137,7 @@ async function resolveCategoryId(
   if (!data || data.length === 0) {
     throw new Error(
       `Category "${categoryName}" not found. Available categories:\n` +
-        "Run: gastly-cli categories list",
+        "Run: eskala-cash categories list",
     )
   }
 
@@ -355,7 +355,7 @@ async function runSearch(args: string[]): Promise<void> {
   const json = hasFlag(args, "--json")
   const query = args.find((a) => !a.startsWith("--"))
   if (!query) {
-    writeError("Provide a search term: gastly-cli transactions search <text>")
+    writeError("Provide a search term: eskala-cash transactions search <text>")
     process.exitCode = 1
     return
   }
@@ -415,7 +415,7 @@ async function runUpdate(args: string[]): Promise<void> {
   const json = hasFlag(args, "--json")
   const id = args.find((a) => !a.startsWith("--"))
   if (!id) {
-    writeError("Transaction ID required: gastly-cli transactions update <id>")
+    writeError("Transaction ID required: eskala-cash transactions update <id>")
     process.exitCode = 1
     return
   }
@@ -515,7 +515,7 @@ async function runDelete(args: string[]): Promise<void> {
   const yes = hasFlag(args, "--yes")
   const id = args.find((a) => !a.startsWith("--"))
   if (!id) {
-    writeError("Transaction ID required: gastly-cli transactions delete <id>")
+    writeError("Transaction ID required: eskala-cash transactions delete <id>")
     process.exitCode = 1
     return
   }

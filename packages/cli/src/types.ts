@@ -1,9 +1,9 @@
-export type GastlyConfig = {
+export type CashConfig = {
   url: string
   publishableKey: string
 }
 
-export type GastlySession = {
+export type CashSession = {
   userId: string
   accessToken: string
   refreshToken: string
