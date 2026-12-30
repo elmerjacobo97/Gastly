@@ -77,7 +77,7 @@ These are deliberate decisions, not hidden debt. Match them; do not "fix" them w
 
 ## Supabase
 
-- Supabase project: `gastly` (`yadpullgqqehyusoonxs`) in `sa-east-1`; chosen because the user is in Peru.
+- Supabase project: `Eskala Cash` (`yadpullgqqehyusoonxs`) in `sa-east-1`; chosen because the user is in Peru.
 - Local env uses `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `apps/web/.env.local` (template in `apps/web/.env.example`); keep real values out of git because `.env*` is ignored.
 - Supabase SSR clients live in `apps/web/lib/supabase/*` (`server.ts`, `proxy.ts`, `admin.ts`, `env.ts`); auth session refresh is wired through Next 16 `apps/web/proxy.ts`.
 - Migrations and edge functions live in the root `supabase/` directory, shared by local and production.
