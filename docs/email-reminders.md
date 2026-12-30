@@ -64,7 +64,7 @@ La migración original habilita `pg_cron`/`pg_net`; la migración `secure_remind
 ### 4. Deploy de la Edge Function
 
 ```bash
-supabase functions deploy send-reminders --no-verify-jwt
+supabase functions deploy send-reminders --no-verify-jwt --import-map supabase/functions/deno.json
 ```
 
 > **`--no-verify-jwt` sigue siendo necesario** porque invoca `pg_cron`, no un usuario con JWT de Supabase. El handler valida `x-reminders-secret`; requests no autenticados reciben 401.
@@ -74,7 +74,7 @@ supabase functions deploy send-reminders --no-verify-jwt
 ## Re-deploy (cuando se modifica la función o el template del email)
 
 ```bash
-supabase functions deploy send-reminders --no-verify-jwt
+supabase functions deploy send-reminders --no-verify-jwt --import-map supabase/functions/deno.json
 ```
 
 El job de pg_cron no cambia — solo se re-deploya la función.

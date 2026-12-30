@@ -57,7 +57,7 @@ Esto crea las tablas `telegram_connections` y `telegram_link_tokens` con RLS act
 ### 4. Deploy de la Edge Function
 
 ```bash
-supabase functions deploy telegram-bot --no-verify-jwt
+supabase functions deploy telegram-bot --no-verify-jwt --import-map supabase/functions/deno.json
 ```
 
 > **`--no-verify-jwt` sigue siendo necesario** porque Telegram no envía un JWT de Supabase. La función valida en su lugar el header secreto propio de Telegram; sin el secret, falla cerrada y no procesa updates.
@@ -92,7 +92,7 @@ curl "https://api.telegram.org/bot<TOKEN>/getWebhookInfo"
 Solo se necesita volver a hacer deploy. El webhook no cambia de URL.
 
 ```bash
-supabase functions deploy telegram-bot --no-verify-jwt
+supabase functions deploy telegram-bot --no-verify-jwt --import-map supabase/functions/deno.json
 ```
 
 ---

@@ -31,7 +31,7 @@ Desde la raíz del repositorio y en este orden:
 4. Publica las funciones. `send-test-push` valida la sesión en su propio código:
 
    ```bash
-   supabase functions deploy send-reminders send-test-push --no-verify-jwt
+   supabase functions deploy send-reminders send-test-push --no-verify-jwt --import-map supabase/functions/deno.json
    ```
 
 5. En Vercel agrega `NEXT_PUBLIC_VAPID_PUBLIC_KEY` con la clave **pública** y vuelve a desplegar. Sin ella, la tarjeta no aparece.
