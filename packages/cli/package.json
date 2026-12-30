@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "eskala-cash": "./bin/eskala-cash.js"
+    "eskala-cash": "bin/eskala-cash.js"
   },
   "files": [
     "bin",
