@@ -8,7 +8,7 @@ import {
   type PushMessage,
 } from "./push-message.ts";
 
-const APP_URL = Deno.env.get("APP_URL") ?? "https://gastly.elmerjacobo.dev";
+const APP_URL = Deno.env.get("APP_URL") ?? "https://cash.eskala.dev";
 const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY");
 const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY");
 const TIME_TO_LIVE_SECONDS = 24 * 60 * 60;

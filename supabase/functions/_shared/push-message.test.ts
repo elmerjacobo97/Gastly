@@ -27,13 +27,12 @@ Deno.test("payload is declarative and opens an absolute url", () => {
   const payload = JSON.parse(
     buildPushPayload(
       { title: "T", body: "B", path: "/recurring-payments", tag: "x" },
-      "https://gastly.example",
+      "https://cash.example",
     ),
   );
   if (
     payload.web_push !== 8030 ||
-    payload.notification.navigate !==
-      "https://gastly.example/recurring-payments"
+    payload.notification.navigate !== "https://cash.example/recurring-payments"
   ) {
     throw new Error("Unexpected push payload");
   }

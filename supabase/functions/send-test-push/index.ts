@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
 
   try {
     const sent = await sendPushToUser(supabase, user.id, {
-      title: "Gastly",
+      title: "Eskala Cash",
       body: "Las notificaciones funcionan en este dispositivo.",
       path: "/",
       tag: "test",

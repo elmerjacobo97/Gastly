@@ -7,20 +7,21 @@ import {
 import type { DuePayment } from "./types.ts";
 
 // ponytail: base URL from secret; falls back to prod. Set APP_URL per environment.
-const APP_URL = (
-  Deno.env.get("APP_URL") ?? "https://gastly.elmerjacobo.dev"
-).replace(/\/$/, "");
+const APP_URL = (Deno.env.get("APP_URL") ?? "https://cash.eskala.dev").replace(
+  /\/$/,
+  "",
+);
 const RECURRING_PAYMENTS_URL = `${APP_URL}/recurring-payments`;
 // Light theme tokens from apps/web/app/globals.css (email clients ignore CSS variables).
 const EMAIL_COLORS = {
-  background: "#f3f0e8",
+  background: "#f3f6f5",
   card: "#ffffff",
-  foreground: "#0a0a09",
-  mutedForeground: "#57554e",
-  border: "#d5d1c5",
-  primary: "#0a0a09",
-  primaryForeground: "#f3f0e8",
-  destructive: "#ff4a1c",
+  foreground: "#131918",
+  mutedForeground: "#56625e",
+  border: "#d5ddda",
+  primary: "#131918",
+  primaryForeground: "#f3f6f5",
+  destructive: "#b3301f",
 } as const;
 
 type EmailRow = { description: string; detail: string; amount: string };
@@ -41,17 +42,15 @@ type EmailLayout = {
 const EMAIL_DARK_STYLES = `
   :root { color-scheme: light dark; supported-color-schemes: light dark; }
   @media (prefers-color-scheme: dark) {
-    .bg-page { background-color: #0a0a09 !important; }
-    .bg-card { background-color: #141413 !important; border-color: #282825 !important; }
-    .text-fg { color: #f3f0e8 !important; }
-    .text-muted { color: #8c897f !important; }
-    .line { border-color: #282825 !important; }
-    .cta-primary { background-color: #e8dcc0 !important; }
-    .cta-primary a { color: #0a0a09 !important; }
-    .cta-danger { background-color: #ff4a1c !important; }
-    .cta-danger a { color: #f3f0e8 !important; }
-    .logo { background-color: #e8dcc0 !important; }
-    .logo span { color: #0a0a09 !important; }
+    .bg-page { background-color: #101312 !important; }
+    .bg-card { background-color: #171b1a !important; border-color: #2a3130 !important; }
+    .text-fg { color: #ebf0ee !important; }
+    .text-muted { color: #9aa6a2 !important; }
+    .line { border-color: #2a3130 !important; }
+    .cta-primary { background-color: #3dbfa8 !important; }
+    .cta-primary a { color: #06140f !important; }
+    .cta-danger { background-color: #f07b6e !important; }
+    .cta-danger a { color: #06140f !important; }
   }`;
 
 function renderRow({ description, detail, amount }: EmailRow) {
@@ -85,10 +84,10 @@ function renderEmail(layout: EmailLayout) {
             <td style="padding-bottom:20px;">
               <table border="0" cellpadding="0" cellspacing="0" role="presentation">
                 <tr>
-                  <td class="logo" width="32" height="32" align="center" valign="middle" bgcolor="${EMAIL_COLORS.primary}" style="width:32px;height:32px;border-radius:6px;background-color:${EMAIL_COLORS.primary};">
-                    <span style="font-size:16px;font-weight:700;line-height:32px;color:${EMAIL_COLORS.primaryForeground};">G</span>
+                  <td width="32" height="32" valign="middle" style="width:32px;height:32px;">
+                    <img src="${APP_URL}/icon-192.png" width="32" height="32" alt="" style="display:block;border:0;border-radius:7px;" />
                   </td>
-                  <td class="text-fg" style="padding-left:10px;font-size:18px;font-weight:700;color:${EMAIL_COLORS.foreground};">Gastly</td>
+                  <td class="text-fg" style="padding-left:10px;font-size:18px;font-weight:700;color:${EMAIL_COLORS.foreground};">Eskala Cash</td>
                 </tr>
               </table>
             </td>
@@ -115,7 +114,7 @@ function renderEmail(layout: EmailLayout) {
             </td>
           </tr>
           <tr>
-            <td class="text-muted" align="center" style="padding-top:24px;font-size:12px;color:${EMAIL_COLORS.mutedForeground};">Gastly · Finanzas personales</td>
+            <td class="text-muted" align="center" style="padding-top:24px;font-size:12px;color:${EMAIL_COLORS.mutedForeground};">Eskala Cash · Finanzas personales</td>
           </tr>
         </table>
       </td>

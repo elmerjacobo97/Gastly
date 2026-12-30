@@ -17,7 +17,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
 const REMINDERS_WEBHOOK_SECRET = Deno.env.get("REMINDERS_WEBHOOK_SECRET");
-const FROM_EMAIL = "Gastly <noreply@elmerjacobo.dev>";
+const FROM_EMAIL = "Eskala Cash <noreply@eskala.dev>";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 

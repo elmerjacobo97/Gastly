@@ -135,7 +135,7 @@ async function getEventBudgetProgressLine(
   return `Evento: ${escapeHtml(event.name)} (${formatCurrency(spent, event.currency)} / ${formatCurrency(event.budget_amount, event.currency)} · ${pct}%)`;
 }
 
-// /start <token> — link Telegram account to Gastly account
+// /start <token> — link Telegram account to Eskala Cash account
 async function handleStart(
   chatId: number,
   telegramUserId: number,
@@ -146,7 +146,7 @@ async function handleStart(
   if (!token) {
     await sendMessage(
       chatId,
-      "Para vincular tu cuenta, genera un código en <b>Gastly → Configuración → Telegram</b> y envíalo aquí con /start <código>",
+      "Para vincular tu cuenta, genera un código en <b>Eskala Cash → Configuración → Telegram</b> y envíalo aquí con /start <código>",
     );
     return;
   }
@@ -160,7 +160,7 @@ async function handleStart(
   if (!linkToken) {
     await sendMessage(
       chatId,
-      "❌ Código inválido. Genera uno nuevo en Gastly → Configuración → Telegram.",
+      "❌ Código inválido. Genera uno nuevo en Eskala Cash → Configuración → Telegram.",
     );
     return;
   }
@@ -265,7 +265,7 @@ async function handleGaste(chatId: number, userId: string, args: string) {
     : "";
   const reply = categoryName
     ? `✅ Gasto registrado\n<b>${formatCurrency(amount)}</b> — ${escapeHtml(description)}\nCategoría: ${escapeHtml(categoryName)}${eventLine}`
-    : `✅ Gasto registrado\n<b>${formatCurrency(amount)}</b> — ${escapeHtml(description)}\n<i>Sin categoría — asígnala en Gastly</i>${eventLine}`;
+    : `✅ Gasto registrado\n<b>${formatCurrency(amount)}</b> — ${escapeHtml(description)}\n<i>Sin categoría — asígnala en Eskala Cash</i>${eventLine}`;
 
   await sendMessage(chatId, reply);
 }
@@ -381,7 +381,7 @@ async function handleReembolso(chatId: number, userId: string, args: string) {
     : "";
   const reply = categoryName
     ? `✅ Reembolso registrado\n<b>${formatCurrency(amount)}</b> — ${escapeHtml(description)}\nCategoría: ${escapeHtml(categoryName)}${eventLine}`
-    : `✅ Reembolso registrado\n<b>${formatCurrency(amount)}</b> — ${escapeHtml(description)}\n<i>Sin categoría — asígnala en Gastly</i>${eventLine}`;
+    : `✅ Reembolso registrado\n<b>${formatCurrency(amount)}</b> — ${escapeHtml(description)}\n<i>Sin categoría — asígnala en Eskala Cash</i>${eventLine}`;
 
   await sendMessage(chatId, reply);
 }
@@ -419,7 +419,7 @@ async function handleEvento(chatId: number, userId: string, args: string) {
     const listText =
       activeEvents.length > 0
         ? `\n\n<b>Eventos disponibles:</b>\n${activeEvents.map((e) => `• ${escapeHtml(e.name)}`).join("\n")}\n\nUsa:\n/evento &lt;nombre&gt; — activar\n/evento resumen — ver gasto\n/evento off — desactivar`
-        : "\n\nCrea un evento en <b>Gastly → Eventos</b> para empezar a agrupar movimientos.";
+        : "\n\nCrea un evento en <b>Eskala Cash → Eventos</b> para empezar a agrupar movimientos.";
     await sendMessage(chatId, `${statusLine}${listText}`);
     return;
   }
@@ -926,7 +926,7 @@ Deno.serve(async (req) => {
     if (!userId) {
       await sendMessage(
         chatId,
-        "❌ Cuenta no vinculada. Ve a <b>Gastly → Configuración → Telegram</b> y genera un código de vinculación.",
+        "❌ Cuenta no vinculada. Ve a <b>Eskala Cash → Configuración → Telegram</b> y genera un código de vinculación.",
       );
       return new Response("OK");
     }
