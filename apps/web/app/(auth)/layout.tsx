@@ -24,7 +24,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
           </div>
         </header>
         {children}
-        <EskalaSignature showAuthor />
+        <EskalaSignature />
       </div>
     </main>
   );

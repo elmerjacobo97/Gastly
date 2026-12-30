@@ -163,11 +163,9 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter>
-        <div className="flex items-center justify-between gap-2 px-1 pb-1">
+        <div className="flex items-center justify-between gap-2 px-1 pb-1 group-data-[collapsible=icon]:hidden">
           <EskalaSignature />
-          <p className="text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
-            v{version}
-          </p>
+          <p className="text-xs text-muted-foreground">v{version}</p>
         </div>
       </SidebarFooter>
 
