@@ -182,8 +182,8 @@ Edges are subtly cut: the radius token is 0.25rem, so `rounded-lg` (4px) is the 
 
 ### Eskala Signature
 
-- `components/eskala-signature.tsx`: the Eskala logo, where the three steps are the E and the top one is ochre (`#f4b740`). It loads the brand files in `public/brand/` (one per theme), never redrawn in code, at whole multiples of 82×19. The collapsed sidebar shows only the symbol. It is the same in every Eskala product, and the only ochre in the app.
-- It appears twice: under the login card with "por Elmer Jacobo", and in the sidebar footer.
+- `components/eskala-signature.tsx`: the plain text "Producido por Eskala", with a link on the name. It never uses the Eskala logo or its ochre: inside a product, the only logo is the product's own.
+- It appears twice: under the login card and in the sidebar footer. The collapsed sidebar hides it.
 
 ### Budget Bar
 
