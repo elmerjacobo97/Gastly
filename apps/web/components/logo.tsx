@@ -1,25 +1,30 @@
-import { BrandMark } from "@/components/brand-mark";
+import Image from "next/image";
+
 import { SITE_NAME } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 type LogoProps = {
   className?: string;
-  markClassName?: string;
-  showText?: boolean;
 };
 
-export function Logo({ className, markClassName, showText = true }: LogoProps) {
+/** One file per theme, at native size: other sizes blur the pixels. */
+export function Logo({ className }: LogoProps) {
   return (
-    <div className={cn("flex items-center gap-3", className)}>
-      <BrandMark className={markClassName} />
-      {showText && (
-        <div className="flex flex-col leading-none">
-          <span className="font-heading text-lg">{SITE_NAME}</span>
-          <span className="mt-0.5 text-xs text-muted-foreground">
-            Finanzas personales
-          </span>
-        </div>
-      )}
-    </div>
+    <span className={cn("block shrink-0", className)}>
+      <Image
+        src="/brand/eskala-cash-logo-dark.svg"
+        alt={SITE_NAME}
+        width={178}
+        height={28}
+        className="hidden max-w-none dark:block"
+      />
+      <Image
+        src="/brand/eskala-cash-logo-light.svg"
+        alt={SITE_NAME}
+        width={186}
+        height={28}
+        className="block max-w-none dark:hidden"
+      />
+    </span>
   );
 }

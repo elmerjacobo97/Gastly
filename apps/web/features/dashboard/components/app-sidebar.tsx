@@ -19,6 +19,7 @@ import { usePathname } from "next/navigation";
 
 import { BrandMark } from "@/components/brand-mark";
 import { EskalaSignature } from "@/components/eskala-signature";
+import { Logo } from "@/components/logo";
 import {
   Sidebar,
   SidebarContent,
@@ -120,16 +121,19 @@ export function AppSidebar() {
             <SidebarMenuButton
               size="lg"
               tooltip={SITE_NAME}
-              render={<Link href="/" onClick={() => setOpenMobile(false)} />}
+              className="hover:bg-transparent active:bg-transparent"
+              render={
+                <Link
+                  href="/"
+                  aria-label={SITE_NAME}
+                  onClick={() => setOpenMobile(false)}
+                />
+              }
             >
-              <div className="grid size-8 shrink-0 place-items-center">
-                <BrandMark className="size-6" />
-              </div>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-heading">{SITE_NAME}</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  Finanzas personales
-                </span>
+              <Logo className="group-data-[collapsible=icon]:hidden" />
+              <div className="hidden size-8 shrink-0 place-items-center group-data-[collapsible=icon]:grid">
+                {/* The menu button forces 16px on every icon inside it. */}
+                <BrandMark className="size-[22px]!" />
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
