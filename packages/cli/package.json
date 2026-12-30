@@ -1,6 +1,6 @@
 {
   "name": "@eskaladev/cash",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "CLI for Eskala Cash personal finance tracker — manage transactions, debts, and budgets from the terminal.",
   "license": "MIT",
   "type": "module",

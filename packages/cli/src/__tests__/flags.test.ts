@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest"
-import { getFlagValue, hasFlag, todayString } from "../flags.js"
+import {
+  getFlagValue,
+  getPositionalArg,
+  hasFlag,
+  isValidIsoDate,
+  todayString,
+} from "../flags.js"
 
 describe("getFlagValue", () => {
   it("returns the value after a flag", () => {
@@ -33,5 +39,23 @@ describe("todayString", () => {
   it("returns YYYY-MM-DD format", () => {
     const result = todayString()
     expect(result).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+})
+
+describe("getPositionalArg", () => {
+  it("finds positional arg even after value flags", () => {
+    expect(getPositionalArg(["--amount", "50", "tx-123", "--json"])).toBe(
+      "tx-123",
+    )
+    expect(getPositionalArg(["tx-123", "--yes", "--json"])).toBe("tx-123")
+  })
+})
+
+describe("isValidIsoDate", () => {
+  it("accepts real future dates and rejects invalid calendar dates", () => {
+    expect(isValidIsoDate("2027-12-29")).toBe(true)
+    expect(isValidIsoDate("2028-02-29")).toBe(true)
+    expect(isValidIsoDate("2027-02-29")).toBe(false)
+    expect(isValidIsoDate("2027-13-01")).toBe(false)
   })
 })

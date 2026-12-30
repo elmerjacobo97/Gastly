@@ -9,9 +9,14 @@ export type CashSession = {
   refreshToken: string
 }
 
+export type CurrencyCode = "PEN" | "USD" | "MXN"
 export type CategoryType = "expense" | "income"
 export type TransactionType = "expense" | "income" | "refund"
 export type EventStatus = "active" | "archived"
+export type RecurringFrequency = "monthly" | "custom_months" | "yearly"
+export type RecurringPaymentKind = "fixed" | "variable"
+export type WishlistPriority = "low" | "medium" | "high"
+export type WishlistStatus = "pending" | "purchased"
 
 export type TransactionRecord = {
   id: string
@@ -67,6 +72,7 @@ export type CategoryRecord = {
   type: CategoryType
   color: string
   icon: string
+  description?: string | null
 }
 
 export type LoanSummary = {
@@ -106,11 +112,32 @@ export type RecurringPaymentRecord = {
   id: string
   description: string
   amount: number
-  frequency: string
+  currency: string
+  frequency: RecurringFrequency
+  intervalMonths: number
+  paymentKind: RecurringPaymentKind
   nextDueOn: string
+  billingDay: number
   isActive: boolean
   type: CategoryType
+  categoryId: string | null
+  categoryName: string | null
+  notes: string | null
+  paidOn: string | null
   paidAmount: number | null
+  paidCurrency: string | null
+}
+
+export type RecurringPaymentHistoryEntry = {
+  id: string
+  occurredOn: string
+  amount: number
+  currency: string
+  notes: string | null
+}
+
+export type RecurringPaymentDetailRecord = RecurringPaymentRecord & {
+  history: RecurringPaymentHistoryEntry[]
 }
 
 export type BudgetRecord = {
@@ -120,4 +147,85 @@ export type BudgetRecord = {
   currency: string
   spent: number
   month: string
+}
+
+export type MonthlyBudgetTotalRecord = {
+  id: string
+  currency: string
+  amount: number
+  spent: number
+  month: string
+}
+
+export type ReportMonthlyPoint = {
+  month: string
+  income: number
+  expenses: number
+  balance: number
+  recurring: number
+  variable: number
+}
+
+export type ReportCategoryPoint = {
+  categoryName: string
+  amount: number
+  count: number
+  share: number
+}
+
+export type ReportTopExpense = {
+  id: string
+  description: string
+  amount: number
+  occurredOn: string
+  categoryName: string | null
+}
+
+export type ReportCurrencySummary = {
+  currency: string
+  income: number
+  grossExpenses: number
+  refunds: number
+  netExpenses: number
+  balance: number
+  savingsRate: number
+  recurringExpenses: number
+  variableExpenses: number
+  transactionCount: number
+  monthly: ReportMonthlyPoint[]
+  categories: ReportCategoryPoint[]
+  topExpenses: ReportTopExpense[]
+}
+
+export type ReportSummaryRecord = {
+  from: string
+  to: string
+  label: string
+  breakdownType: CategoryType
+  currencies: ReportCurrencySummary[]
+}
+
+export type SavingsGoalRecord = {
+  id: string
+  name: string
+  targetAmount: number
+  currentAmount: number
+  remainingAmount: number
+  progress: number
+  targetDate: string | null
+  color: string
+  notes: string | null
+  createdAt: string
+}
+
+export type WishlistItemRecord = {
+  id: string
+  name: string
+  estimatedPrice: number
+  currency: string
+  priority: WishlistPriority
+  status: WishlistStatus
+  url: string | null
+  notes: string | null
+  createdAt: string
 }

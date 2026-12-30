@@ -15,6 +15,7 @@ vi.mock("../format.js", () => ({
   formatPercent: (value: number) => `${value}%`,
   writeJson: writeJsonMock,
   writeLine: writeLineMock,
+  writeError: vi.fn(),
 }))
 
 import { runBudget } from "../commands/budget.js"
@@ -24,16 +25,20 @@ function queryBuilder(data: unknown) {
   const chain = () => builder
   Object.assign(builder, {
     select: vi.fn(chain),
+    upsert: vi.fn(chain),
+    delete: vi.fn(chain),
     eq: vi.fn(chain),
     in: vi.fn(chain),
     gte: vi.fn(chain),
     lte: vi.fn(chain),
     order: vi.fn(chain),
     range: vi.fn(chain),
+    single: vi.fn(chain),
+    maybeSingle: vi.fn(chain),
     then: (resolve: (value: unknown) => unknown, reject: (error: unknown) => unknown) =>
       Promise.resolve({ data, error: null }).then(resolve, reject),
   })
-  return builder
+  return builder as Record<string, ReturnType<typeof vi.fn>>
 }
 
 beforeEach(() => {
@@ -89,5 +94,47 @@ describe("runBudget", () => {
         month: "2026-10",
       },
     ])
+  })
+
+  it("sets a category budget limit via budget set", async () => {
+    const categories = queryBuilder([{ id: "food", name: "Comida" }])
+    const budgets = queryBuilder({ id: "b-1", amount: 800, currency: "PEN" })
+    createAuthedClientMock.mockResolvedValue({
+      supabase: {
+        from: vi.fn((table: string) =>
+          table === "categories" ? categories : budgets,
+        ),
+      },
+      session: { userId: "user-1" },
+    })
+
+    await runBudget([
+      "set",
+      "--category",
+      "Comida",
+      "--amount",
+      "800",
+      "--currency",
+      "PEN",
+      "--json",
+    ])
+
+    expect(budgets.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        user_id: "user-1",
+        category_id: "food",
+        amount: 800,
+        currency: "PEN",
+      }),
+      { onConflict: "user_id,category_id,currency" },
+    )
+    expect(writeJsonMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "b-1",
+        categoryName: "Comida",
+        amount: 800,
+        currency: "PEN",
+      }),
+    )
   })
 })

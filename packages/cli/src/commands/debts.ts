@@ -1,10 +1,12 @@
 import { createAuthedClient } from "../supabase-client.js"
-import { hasFlag } from "../flags.js"
+import { hasFlag, joinField } from "../flags.js"
 import { formatCurrency, writeJson, writeLine } from "../format.js"
 import type {
   LoanSummary,
   InstallmentPurchaseRecord,
   CustodyOrderRecord,
+  RecurringFrequency,
+  RecurringPaymentKind,
   RecurringPaymentRecord,
 } from "../types.js"
 
@@ -186,7 +188,9 @@ export async function runDebts(args: string[]): Promise<void> {
 
   const { data: recurringRows, error: recurringError } = await supabase
     .from("recurring_expenses")
-    .select("id, amount, description, frequency, next_due_on, is_active, type")
+    .select(
+      "id, amount, currency, description, frequency, interval_months, payment_kind, next_due_on, billing_day, is_active, type, category_id, notes, categories(name)",
+    )
     .eq("is_active", true)
     .eq("type", "expense")
     .order("next_due_on", { ascending: true })
@@ -194,34 +198,53 @@ export async function runDebts(args: string[]): Promise<void> {
   if (recurringError) throw new Error(recurringError.message)
 
   const recurringIds = (recurringRows ?? []).map((r) => r.id)
-  const paidByRecurring = new Map<string, number>()
+  const paidByRecurring = new Map<
+    string,
+    { amount: number; occurredOn: string; currency: string }
+  >()
 
   if (recurringIds.length > 0) {
     const { data: recurringTxs } = await supabase
       .from("transactions")
-      .select("recurring_expense_id, amount")
+      .select("recurring_expense_id, amount, occurred_on, currency")
       .in("recurring_expense_id", recurringIds)
       .gte("occurred_on", monthStart)
       .lte("occurred_on", monthEnd)
 
     for (const tx of recurringTxs ?? []) {
       if (tx.recurring_expense_id) {
-        const current = paidByRecurring.get(tx.recurring_expense_id) ?? 0
-        paidByRecurring.set(tx.recurring_expense_id, current + Number(tx.amount))
+        const current = paidByRecurring.get(tx.recurring_expense_id)
+        paidByRecurring.set(tx.recurring_expense_id, {
+          amount: (current?.amount ?? 0) + Number(tx.amount),
+          occurredOn: tx.occurred_on,
+          currency: tx.currency,
+        })
       }
     }
   }
 
-  const recurring: RecurringPaymentRecord[] = (recurringRows ?? []).map((row) => ({
-    id: row.id,
-    description: row.description,
-    amount: Number(row.amount),
-    frequency: row.frequency,
-    nextDueOn: row.next_due_on,
-    isActive: row.is_active,
-    type: row.type as "expense" | "income",
-    paidAmount: paidByRecurring.get(row.id) ?? null,
-  }))
+  const recurring: RecurringPaymentRecord[] = (recurringRows ?? []).map((row) => {
+    const paid = paidByRecurring.get(row.id)
+    return {
+      id: row.id,
+      description: row.description,
+      amount: Number(row.amount),
+      currency: row.currency ?? "PEN",
+      frequency: row.frequency as RecurringFrequency,
+      intervalMonths: row.interval_months ?? 1,
+      paymentKind: (row.payment_kind ?? "fixed") as RecurringPaymentKind,
+      nextDueOn: row.next_due_on,
+      billingDay: row.billing_day ?? 1,
+      isActive: row.is_active,
+      type: row.type as "expense" | "income",
+      categoryId: row.category_id ?? null,
+      categoryName: joinField(row.categories, "name"),
+      notes: row.notes ?? null,
+      paidOn: paid?.occurredOn ?? null,
+      paidAmount: paid?.amount ?? null,
+      paidCurrency: paid?.currency ?? null,
+    }
+  })
 
   const output: DebtsOutput = {
     loansBorrowed,
@@ -300,9 +323,12 @@ export async function runDebts(args: string[]): Promise<void> {
       writeLine("  No active recurring expenses.")
     } else {
       for (const rec of recurring) {
-        const paid = rec.paidAmount != null ? ` (paid: ${formatCurrency(rec.paidAmount)})` : ""
+        const paid =
+          rec.paidAmount != null
+            ? ` (paid: ${formatCurrency(rec.paidAmount, rec.paidCurrency ?? rec.currency)})`
+            : ""
         writeLine(
-          `  ${rec.description.padEnd(25)} ${formatCurrency(rec.amount).padStart(12)}${paid}`,
+          `  ${rec.description.padEnd(25)} ${formatCurrency(rec.amount, rec.currency).padStart(12)}${paid}`,
         )
       }
     }

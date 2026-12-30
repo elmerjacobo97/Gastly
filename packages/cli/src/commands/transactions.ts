@@ -1,23 +1,32 @@
 import { createAuthedClient } from "../supabase-client.js"
 import { resolveEventId } from "./events.js"
 import {
+  DEFAULT_CURRENCY,
+  UUID_REGEX,
   getFlagValue,
+  getPositionalArg,
   hasFlag,
-  todayString,
+  isCurrency,
+  isValidIsoDate,
+  joinField,
+  normalizeText,
   promptConfirm,
+  todayString,
 } from "../flags.js"
 import {
   formatCurrency,
   formatDate,
+  writeError,
   writeJson,
   writeLine,
-  writeError,
 } from "../format.js"
-import type { CategoryType, TransactionRecord, TransactionType } from "../types.js"
+import type {
+  CategoryType,
+  TransactionRecord,
+  TransactionType,
+} from "../types.js"
 
 const TRANSACTION_TYPES = ["expense", "income", "refund"] as const
-const TRANSACTION_CURRENCIES = ["PEN", "USD", "MXN"] as const
-const DEFAULT_CURRENCY = "PEN"
 
 function isTransactionType(value: string): value is TransactionType {
   return (TRANSACTION_TYPES as readonly string[]).includes(value)
@@ -27,25 +36,13 @@ function categoryTypeForTransaction(type: TransactionType): CategoryType {
   return type === "income" ? "income" : "expense"
 }
 
-function isTransactionCurrency(value: string): boolean {
-  return (TRANSACTION_CURRENCIES as readonly string[]).includes(value)
-}
-
-function joinField(
-  join: unknown,
-  field: string,
-): string | null {
-  if (!join) return null
-  if (Array.isArray(join)) return (join[0] as Record<string, unknown>)?.[field] as string ?? null
-  return (join as Record<string, unknown>)[field] as string ?? null
-}
-
 const TRANSACTIONS_HELP = `Usage:
   eskala-cash transactions <subcommand> [options]
 
 Subcommands:
   new       Create a transaction (expense, income, or refund)
   list      List recent transactions
+  show      Show full details of a transaction
   search    Search transactions by description
   update    Update an existing transaction
   delete    Delete a transaction
@@ -69,6 +66,21 @@ Optional:
   --date <YYYY-MM-DD>       Occurred on (defaults to today)
   --notes <text>            Additional notes
   --json                    Output created transaction as JSON
+`
+
+const LIST_HELP = `Usage:
+  eskala-cash transactions list [options]
+
+Options:
+  --type <expense|income|refund>  Filter by type
+  --month <YYYY-MM>         Filter by month
+  --from <YYYY-MM-DD>       Filter start date (inclusive)
+  --to <YYYY-MM-DD>         Filter end date (inclusive)
+  --category <name>         Filter by category name
+  --currency <PEN|USD|MXN>  Filter by currency
+  --event <name-or-id>      Filter by event
+  --limit <N>               Max rows (defaults to 50, max 500)
+  --json                    Output as JSON
 `
 
 const UPDATE_HELP = `Usage:
@@ -105,6 +117,9 @@ export async function runTransactions(args: string[]): Promise<void> {
     case "list":
       await runList(rest)
       return
+    case "show":
+      await runShow(rest)
+      return
     case "search":
       await runSearch(rest)
       return
@@ -124,34 +139,72 @@ async function resolveCategoryId(
   supabase: Awaited<ReturnType<typeof createAuthedClient>>["supabase"],
   userId: string,
   categoryName: string,
-  _type: TransactionType,
+  type?: TransactionType,
 ): Promise<string> {
   const { data, error } = await supabase
     .from("categories")
-    .select("id, name")
+    .select("id, name, type")
     .eq("user_id", userId)
     .ilike("name", categoryName)
 
   if (error) throw new Error(error.message)
 
-  if (!data || data.length === 0) {
+  const rows = (data ?? []) as { id: string; name: string; type?: string }[]
+  if (rows.length === 0) {
     throw new Error(
       `Category "${categoryName}" not found. Available categories:\n` +
         "Run: eskala-cash categories list",
     )
   }
 
-  const exact = data.find(
-    (c) => c.name.toLowerCase() === categoryName.toLowerCase(),
+  const expectedType = type ? categoryTypeForTransaction(type) : undefined
+  const typedMatches =
+    expectedType !== undefined
+      ? rows.filter((c) => !c.type || c.type === expectedType)
+      : rows
+  const pool = typedMatches.length > 0 ? typedMatches : rows
+
+  const exact = pool.find(
+    (c) => normalizeText(c.name) === normalizeText(categoryName),
   )
   if (exact) return exact.id
 
-  if (data.length === 1) return data[0].id
+  if (pool.length === 1) return pool[0].id
 
   throw new Error(
-    `Ambiguous category "${categoryName}". Matches: ${data.map((c) => c.name).join(", ")}. ` +
+    `Ambiguous category "${categoryName}". Matches: ${pool.map((c) => c.name).join(", ")}. ` +
       "Use the exact name.",
   )
+}
+
+async function resolveTransactionId(
+  supabase: Awaited<ReturnType<typeof createAuthedClient>>["supabase"],
+  idOrPrefix: string,
+): Promise<string> {
+  const trimmed = idOrPrefix.trim()
+  if (UUID_REGEX.test(trimmed)) return trimmed
+
+  if (/^[0-9a-f-]{4,}$/i.test(trimmed)) {
+    const { data, error } = await supabase
+      .from("transactions")
+      .select("id, description, occurred_on")
+      .order("occurred_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(500)
+
+    if (error) throw new Error(error.message)
+    const matches = (data ?? []).filter((row) =>
+      row.id.toLowerCase().startsWith(trimmed.toLowerCase()),
+    )
+    if (matches.length === 1) return matches[0].id
+    if (matches.length > 1) {
+      throw new Error(
+        `Ambiguous transaction ID "${idOrPrefix}". Matches: ${matches.map((m) => `${m.id.slice(0, 8)} (${m.description})`).join(", ")}. Provide a longer ID.`,
+      )
+    }
+  }
+
+  return trimmed
 }
 
 async function runNew(args: string[]): Promise<void> {
@@ -163,7 +216,8 @@ async function runNew(args: string[]): Promise<void> {
   const json = hasFlag(args, "--json")
   const type = getFlagValue(args, "--type")
   const amountStr = getFlagValue(args, "--amount")
-  const description = getFlagValue(args, "-d") ?? getFlagValue(args, "--description")
+  const description =
+    getFlagValue(args, "-d") ?? getFlagValue(args, "--description")
   const categoryName = getFlagValue(args, "--category")
   const eventQuery = getFlagValue(args, "--event")
   const currency = getFlagValue(args, "--currency") ?? DEFAULT_CURRENCY
@@ -191,8 +245,13 @@ async function runNew(args: string[]): Promise<void> {
     process.exitCode = 1
     return
   }
-  if (!isTransactionCurrency(currency)) {
+  if (!isCurrency(currency)) {
     writeError("--currency must be PEN, USD, or MXN")
+    process.exitCode = 1
+    return
+  }
+  if (!isValidIsoDate(date)) {
+    writeError("--date must be a valid YYYY-MM-DD date")
     process.exitCode = 1
     return
   }
@@ -201,7 +260,12 @@ async function runNew(args: string[]): Promise<void> {
 
   let categoryId: string | null = null
   if (categoryName) {
-    categoryId = await resolveCategoryId(supabase, session.userId, categoryName, type)
+    categoryId = await resolveCategoryId(
+      supabase,
+      session.userId,
+      categoryName,
+      type,
+    )
   } else {
     const { data: defaultCat } = await supabase
       .from("categories")
@@ -238,7 +302,9 @@ async function runNew(args: string[]): Promise<void> {
       notes: notes || null,
       payment_method: "cash",
     })
-    .select("id, type, amount, currency, description, occurred_on, notes, categories(name), events(id, name)")
+    .select(
+      "id, type, amount, currency, description, occurred_on, notes, categories(name), events(id, name)",
+    )
     .single()
 
   if (error) throw new Error(error.message)
@@ -273,19 +339,63 @@ async function runNew(args: string[]): Promise<void> {
 }
 
 async function runList(args: string[]): Promise<void> {
+  if (hasFlag(args, "--help") || hasFlag(args, "-h")) {
+    process.stdout.write(`${LIST_HELP}\n`)
+    return
+  }
+
   const json = hasFlag(args, "--json")
-  const type = getFlagValue(args, "--type") as TransactionType | undefined
+  const type = getFlagValue(args, "--type")
   const month = getFlagValue(args, "--month")
+  const from = getFlagValue(args, "--from")
+  const to = getFlagValue(args, "--to")
+  const categoryName = getFlagValue(args, "--category")
+  const currency = getFlagValue(args, "--currency")
   const eventQuery = getFlagValue(args, "--event")
   const limitStr = getFlagValue(args, "--limit")
   const limit = limitStr ? Math.min(Number(limitStr), 500) : 50
+
+  if (type && !isTransactionType(type)) {
+    writeError("--type must be 'expense', 'income', or 'refund'")
+    process.exitCode = 1
+    return
+  }
+  if (currency && !isCurrency(currency)) {
+    writeError("--currency must be PEN, USD, or MXN")
+    process.exitCode = 1
+    return
+  }
+  if (from && !isValidIsoDate(from)) {
+    writeError("--from must be a valid YYYY-MM-DD date")
+    process.exitCode = 1
+    return
+  }
+  if (to && !isValidIsoDate(to)) {
+    writeError("--to must be a valid YYYY-MM-DD date")
+    process.exitCode = 1
+    return
+  }
 
   const { supabase, session } = await createAuthedClient()
 
   let eventIdFilter: string | null = null
   if (eventQuery) {
-    const resolvedEvent = await resolveEventId(supabase, session.userId, eventQuery)
+    const resolvedEvent = await resolveEventId(
+      supabase,
+      session.userId,
+      eventQuery,
+    )
     eventIdFilter = resolvedEvent.id
+  }
+
+  let categoryIdFilter: string | null = null
+  if (categoryName) {
+    categoryIdFilter = await resolveCategoryId(
+      supabase,
+      session.userId,
+      categoryName,
+      type as TransactionType | undefined,
+    )
   }
 
   let query = supabase
@@ -298,6 +408,8 @@ async function runList(args: string[]): Promise<void> {
     .limit(limit)
 
   if (type) query = query.eq("type", type)
+  if (currency) query = query.eq("currency", currency)
+  if (categoryIdFilter) query = query.eq("category_id", categoryIdFilter)
   if (eventIdFilter) query = query.eq("event_id", eventIdFilter)
 
   if (month) {
@@ -310,6 +422,9 @@ async function runList(args: string[]): Promise<void> {
       const end = `${year}-${String(mo).padStart(2, "0")}-${lastDay}`
       query = query.gte("occurred_on", start).lte("occurred_on", end)
     }
+  } else {
+    if (from) query = query.gte("occurred_on", from)
+    if (to) query = query.lte("occurred_on", to)
   }
 
   const { data, error } = await query
@@ -351,9 +466,65 @@ async function runList(args: string[]): Promise<void> {
   }
 }
 
+async function runShow(args: string[]): Promise<void> {
+  const json = hasFlag(args, "--json")
+  const idArg = getPositionalArg(args)
+  if (!idArg) {
+    writeError("Transaction ID required: eskala-cash transactions show <id>")
+    process.exitCode = 1
+    return
+  }
+
+  const { supabase } = await createAuthedClient()
+  const id = await resolveTransactionId(supabase, idArg)
+
+  const { data, error } = await supabase
+    .from("transactions")
+    .select(
+      "id, type, amount, currency, description, occurred_on, notes, payment_method, categories(name, type), events(id, name), created_at",
+    )
+    .eq("id", id)
+    .single()
+
+  if (error || !data) {
+    writeError(`Transaction ${idArg} not found.`)
+    process.exitCode = 1
+    return
+  }
+
+  const record: TransactionRecord = {
+    id: data.id,
+    type: data.type as TransactionType,
+    amount: Number(data.amount),
+    currency: data.currency,
+    description: data.description,
+    occurredOn: data.occurred_on,
+    notes: data.notes,
+    categoryName: joinField(data.categories, "name"),
+    categoryType: joinField(data.categories, "type") as CategoryType | null,
+    eventId: joinField(data.events, "id"),
+    eventName: joinField(data.events, "name"),
+    paymentMethod: data.payment_method ?? "cash",
+    createdAt: data.created_at,
+  }
+
+  if (json) {
+    writeJson(record)
+    return
+  }
+
+  const sign = record.type === "expense" ? "-" : "+"
+  writeLine(`${record.description} (${record.type}) — ${record.id}`)
+  writeLine(`  Amount: ${sign}${formatCurrency(record.amount, record.currency)}`)
+  writeLine(`  Date:   ${formatDate(record.occurredOn)}`)
+  if (record.categoryName) writeLine(`  Category: ${record.categoryName}`)
+  if (record.eventName) writeLine(`  Event:    ${record.eventName}`)
+  if (record.notes) writeLine(`  Notes:    ${record.notes}`)
+}
+
 async function runSearch(args: string[]): Promise<void> {
   const json = hasFlag(args, "--json")
-  const query = args.find((a) => !a.startsWith("--"))
+  const query = getPositionalArg(args)
   if (!query) {
     writeError("Provide a search term: eskala-cash transactions search <text>")
     process.exitCode = 1
@@ -363,7 +534,9 @@ async function runSearch(args: string[]): Promise<void> {
   const { supabase } = await createAuthedClient()
   const { data, error } = await supabase
     .from("transactions")
-    .select("id, type, amount, currency, description, occurred_on, notes, categories(name, type), events(id, name)")
+    .select(
+      "id, type, amount, currency, description, occurred_on, notes, categories(name, type), events(id, name)",
+    )
     .ilike("description", `%${query}%`)
     .order("occurred_on", { ascending: false })
     .limit(50)
@@ -413,23 +586,26 @@ async function runUpdate(args: string[]): Promise<void> {
   }
 
   const json = hasFlag(args, "--json")
-  const id = args.find((a) => !a.startsWith("--"))
-  if (!id) {
+  const idArg = getPositionalArg(args)
+  if (!idArg) {
     writeError("Transaction ID required: eskala-cash transactions update <id>")
     process.exitCode = 1
     return
   }
 
   const { supabase, session } = await createAuthedClient()
+  const id = await resolveTransactionId(supabase, idArg)
 
   const { data: existing, error: fetchError } = await supabase
     .from("transactions")
-    .select("id, type, amount, currency, description, occurred_on, notes, category_id, event_id")
+    .select(
+      "id, type, amount, currency, description, occurred_on, notes, category_id, event_id",
+    )
     .eq("id", id)
     .single()
 
   if (fetchError || !existing) {
-    writeError(`Transaction ${id} not found.`)
+    writeError(`Transaction ${idArg} not found.`)
     process.exitCode = 1
     return
   }
@@ -444,8 +620,12 @@ async function runUpdate(args: string[]): Promise<void> {
     rawType !== undefined ? rawType : (existing.type as TransactionType)
   const amountStr = getFlagValue(args, "--amount")
   const amount = amountStr ? Number(amountStr) : Number(existing.amount)
-  const currency = getFlagValue(args, "--currency") ?? existing.currency ?? DEFAULT_CURRENCY
-  const description = getFlagValue(args, "-d") ?? getFlagValue(args, "--description") ?? existing.description
+  const currency =
+    getFlagValue(args, "--currency") ?? existing.currency ?? DEFAULT_CURRENCY
+  const description =
+    getFlagValue(args, "-d") ??
+    getFlagValue(args, "--description") ??
+    existing.description
   const date = getFlagValue(args, "--date") ?? existing.occurred_on
   const notes = getFlagValue(args, "--notes") ?? existing.notes
   const categoryName = getFlagValue(args, "--category")
@@ -456,15 +636,25 @@ async function runUpdate(args: string[]): Promise<void> {
     process.exitCode = 1
     return
   }
-  if (!isTransactionCurrency(currency)) {
+  if (!isCurrency(currency)) {
     writeError("--currency must be PEN, USD, or MXN")
+    process.exitCode = 1
+    return
+  }
+  if (!isValidIsoDate(date)) {
+    writeError("--date must be a valid YYYY-MM-DD date")
     process.exitCode = 1
     return
   }
 
   let categoryId = existing.category_id
   if (categoryName) {
-    categoryId = await resolveCategoryId(supabase, session.userId, categoryName, type)
+    categoryId = await resolveCategoryId(
+      supabase,
+      session.userId,
+      categoryName,
+      type,
+    )
   }
 
   let eventId: string | null = existing.event_id ?? null
@@ -512,13 +702,16 @@ async function runDelete(args: string[]): Promise<void> {
   }
 
   const json = hasFlag(args, "--json")
-  const yes = hasFlag(args, "--yes")
-  const id = args.find((a) => !a.startsWith("--"))
-  if (!id) {
+  const yes = hasFlag(args, "--yes") || hasFlag(args, "-y")
+  const idArg = getPositionalArg(args)
+  if (!idArg) {
     writeError("Transaction ID required: eskala-cash transactions delete <id>")
     process.exitCode = 1
     return
   }
+
+  const { supabase } = await createAuthedClient()
+  const id = await resolveTransactionId(supabase, idArg)
 
   if (!yes) {
     const confirmed = await promptConfirm(`Delete transaction ${id}?`)
@@ -528,7 +721,6 @@ async function runDelete(args: string[]): Promise<void> {
     }
   }
 
-  const { supabase } = await createAuthedClient()
   const { error } = await supabase.from("transactions").delete().eq("id", id)
   if (error) throw new Error(error.message)
 

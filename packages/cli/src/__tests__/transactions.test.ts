@@ -26,6 +26,7 @@ type QueryBuilder = {
   insert: ReturnType<typeof vi.fn>
   eq: ReturnType<typeof vi.fn>
   ilike: ReturnType<typeof vi.fn>
+  order: ReturnType<typeof vi.fn>
   limit: ReturnType<typeof vi.fn>
   single: ReturnType<typeof vi.fn>
   then: (
@@ -41,6 +42,7 @@ function queryBuilder(result: SupabaseResult): QueryBuilder {
   builder.insert = vi.fn(chain)
   builder.eq = vi.fn(chain)
   builder.ilike = vi.fn(chain)
+  builder.order = vi.fn(chain)
   builder.limit = vi.fn(chain)
   builder.single = vi.fn(chain)
   builder.then = (onFulfilled, onRejected) =>
@@ -149,6 +151,49 @@ describe("transactions currency", () => {
     )
     expect(writeJsonMock).toHaveBeenCalledWith(
       expect.objectContaining({ type: "refund", amount: 10 }),
+    )
+  })
+
+  it("shows a transaction resolved from a short ID prefix", async () => {
+    const fullId = "a1b2c3d4-1111-4222-8333-444444444444"
+    const lookup = queryBuilder({
+      data: [{ id: fullId, description: "Café", occurred_on: "2026-12-30" }],
+      error: null,
+    })
+    const detail = queryBuilder({
+      data: {
+        id: fullId,
+        type: "expense",
+        amount: 14,
+        currency: "PEN",
+        description: "Café",
+        occurred_on: "2026-12-30",
+        notes: "Mañana",
+        payment_method: "cash",
+        categories: { name: "Comida", type: "expense" },
+        events: null,
+        created_at: "2026-12-30T08:00:00Z",
+      },
+      error: null,
+    })
+    let call = 0
+    createAuthedClientMock.mockResolvedValue({
+      supabase: {
+        from: vi.fn(() => (++call === 1 ? lookup : detail)),
+      },
+      session: { userId: "user-1" },
+    })
+
+    await runTransactions(["show", "a1b2c3d4", "--json"])
+
+    expect(detail.eq).toHaveBeenCalledWith("id", fullId)
+    expect(writeJsonMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: fullId,
+        description: "Café",
+        amount: 14,
+        categoryName: "Comida",
+      }),
     )
   })
 })
