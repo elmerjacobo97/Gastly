@@ -1,3 +1,8 @@
+---
+name: eskala-cash
+description: Use when managing personal finances in Eskala Cash via the eskala-cash CLI (@eskaladev/cash): record, search, edit, or delete transactions (expenses, income, refunds), manage recurring payments and income (create, edit, pay, pause, resume, delete, including future years), view multi-currency financial reports, manage events (trips, projects), categories, budgets (category and global monthly limits), debts, savings goals, and wishlist items (gastos, ingresos, reembolsos, pagos recurrentes, reportes financieros, eventos, categorías, presupuestos, deudas, metas de ahorro, lista de deseos).
+---
+
 # eskala-cash
 
 CLI for Eskala Cash personal finance tracker. Manage transactions, recurring payments, reports, events, categories, budgets, debts, savings goals, and wishlist items from the terminal. Designed for use by AI agents.
