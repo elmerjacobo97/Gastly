@@ -18,8 +18,8 @@ El Bot API de Telegram es completamente gratuito. El bot vive como webhook en un
 
 - BotFather → crear bot y obtener token
 - Supabase Edge Function como webhook receptor
-- Tabla `telegram_connections` para vincular `telegram_user_id` con `user_id` de Gastly
-- Flujo de vinculación: usuario genera token en Gastly → lo envía al bot con `/start <token>`
+- Tabla `telegram_connections` para vincular `telegram_user_id` con `user_id` de Eskala Cash
+- Flujo de vinculación: usuario genera token en Eskala Cash → lo envía al bot con `/start <token>`
 
 ---
 
@@ -83,7 +83,7 @@ Muchos bancos peruanos (BCP, Interbank, BBVA, Scotiabank) permiten descargar mov
 **Casos de uso:**
 
 - Subir CSV del banco → preview de transacciones → confirmar importación
-- Mapear columnas del CSV a campos de Gastly
+- Mapear columnas del CSV a campos de Eskala Cash
 - Detectar duplicados por fecha + monto
 
 ---

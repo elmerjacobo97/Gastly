@@ -1,6 +1,6 @@
 # Telegram Bot
 
-Gastly tiene un bot de Telegram (`@gastly_finance_bot`) que permite registrar gastos e ingresos y consultar el saldo disponible sin abrir la app.
+Eskala Cash tiene un bot de Telegram (`@gastly_finance_bot`) que permite registrar gastos e ingresos y consultar el saldo disponible sin abrir la app.
 
 ## Arquitectura
 
@@ -101,7 +101,7 @@ supabase functions deploy telegram-bot --no-verify-jwt
 
 ### `telegram_connections`
 
-Vincula un usuario de Gastly con su cuenta de Telegram.
+Vincula un usuario de Eskala Cash con su cuenta de Telegram.
 
 | Columna             | Tipo        | Descripción                         |
 | ------------------- | ----------- | ----------------------------------- |
@@ -184,4 +184,4 @@ Errores comunes:
 | `401 Unauthorized`               | Secret del webhook ausente o Telegram no se re-registró con `secret_token` | Alinear secrets y ejecutar `setWebhook` nuevamente |
 | Bot no responde                  | Webhook no registrado o URL incorrecta                                     | Verificar con `getWebhookInfo`                     |
 | `/saldo` no muestra plan mensual | No hay plan mensual creado para el mes                                     | Crear plan en la app web                           |
-| Token inválido en `/start`       | Token generado en localhost, no en producción                              | Generar token en `gastly.elmerjacobo.dev`          |
+| Token inválido en `/start`       | Token generado en localhost, no en producción                              | Generar token en `cash.eskala.dev`                 |

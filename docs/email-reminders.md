@@ -1,6 +1,6 @@
 # Recordatorios por email
 
-Gastly envía automáticamente un email de recordatorio 3 días antes de que venza un pago recurrente.
+Eskala Cash envía automáticamente un email de recordatorio 3 días antes de que venza un pago recurrente.
 
 ## Arquitectura
 
@@ -115,13 +115,13 @@ send-payment-reminders   | 0 13 * * * | select net.http_post(...)
 
 ## Variables de entorno
 
-| Variable                    | Dónde se configura     | Descripción                                                                              |
-| --------------------------- | ---------------------- | ---------------------------------------------------------------------------------------- |
-| `RESEND_API_KEY`            | `supabase secrets set` | API key de Resend                                                                        |
-| `APP_URL`                   | `supabase secrets set` | Base de los CTA del email (ej. `https://gastly.elmerjacobo.dev`). Opcional, default prod |
-| `REMINDERS_WEBHOOK_SECRET`  | `supabase secrets set` | Secret validado por el handler y también almacenado en Vault para `pg_cron`              |
-| `SUPABASE_URL`              | Automático             | URL del proyecto                                                                         |
-| `SUPABASE_SERVICE_ROLE_KEY` | Automático             | Permite usar `auth.admin`                                                                |
+| Variable                    | Dónde se configura     | Descripción                                                                       |
+| --------------------------- | ---------------------- | --------------------------------------------------------------------------------- |
+| `RESEND_API_KEY`            | `supabase secrets set` | API key de Resend                                                                 |
+| `APP_URL`                   | `supabase secrets set` | Base de los CTA del email (ej. `https://cash.eskala.dev`). Opcional, default prod |
+| `REMINDERS_WEBHOOK_SECRET`  | `supabase secrets set` | Secret validado por el handler y también almacenado en Vault para `pg_cron`       |
+| `SUPABASE_URL`              | Automático             | URL del proyecto                                                                  |
+| `SUPABASE_SERVICE_ROLE_KEY` | Automático             | Permite usar `auth.admin`                                                         |
 
 ---
 
@@ -153,9 +153,9 @@ supabase functions logs send-reminders --tail
 
 Errores comunes:
 
-| Error              | Causa                                      | Solución                                            |
-| ------------------ | ------------------------------------------ | --------------------------------------------------- |
-| `sent: 0` siempre  | No hay pagos con `next_due_on = hoy + 3`   | Verificar fechas en la app                          |
-| `Resend error 401` | `RESEND_API_KEY` no configurado o inválido | `supabase secrets set RESEND_API_KEY=...`           |
-| `Resend error 403` | Dominio no verificado en Resend            | Verificar `elmerjacobo.dev` en resend.com → Domains |
-| Job no corre       | `pg_cron` o `pg_net` no instalados         | Correr `supabase db push` con la migración          |
+| Error              | Causa                                      | Solución                                       |
+| ------------------ | ------------------------------------------ | ---------------------------------------------- |
+| `sent: 0` siempre  | No hay pagos con `next_due_on = hoy + 3`   | Verificar fechas en la app                     |
+| `Resend error 401` | `RESEND_API_KEY` no configurado o inválido | `supabase secrets set RESEND_API_KEY=...`      |
+| `Resend error 403` | Dominio no verificado en Resend            | Verificar `eskala.dev` en resend.com → Domains |
+| Job no corre       | `pg_cron` o `pg_net` no instalados         | Correr `supabase db push` con la migración     |

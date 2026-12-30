@@ -13,8 +13,8 @@
   - `pnpm format` / `pnpm format:check` — Prettier over the repo; `.prettierignore` excludes `packages/cli`, `apps/web/components/ui`, and generated dirs.
   - `pnpm check` — format check, Turbo lint/typecheck/build, all Vitest + Deno tests, and Edge Function type-check.
   - `pnpm --filter web run doctor` — React Doctor (`npx react-doctor@latest`). Run it after changing React/Next code in `apps/web`; keep the score at 100 and fix new warnings instead of ignoring them. Use `run doctor`: bare `pnpm doctor` is pnpm's built-in command.
-- `pnpm publish:cli` — builds and publishes `@codigoconelmer/gastly-cli` from the repo root.
-- Target one package with `pnpm --filter web <script>` or `pnpm --filter @codigoconelmer/gastly-cli <script>`.
+- `pnpm publish:cli` — builds and publishes `@eskaladev/cash` from the repo root.
+- Target one package with `pnpm --filter web <script>` or `pnpm --filter @eskaladev/cash <script>`.
 - Turbo caches `build`, `lint`, `typecheck`, and `test`; `dev` is persistent and uncached.
 - Never claim tests passed without running them.
 
@@ -27,7 +27,7 @@
 
 - pnpm workspace + Turborepo monorepo. `pnpm-workspace.yaml` globs `apps/*` and `packages/*`; `turbo.json` defines the task graph.
 - `apps/web/` — the Next.js 16 App Router app. Paths in the App Shape, UI, Tooling, and Supabase sections below are relative to this directory unless stated otherwise.
-- `packages/cli/` — `@codigoconelmer/gastly-cli`: TypeScript compiled with `tsc` to `dist/`, tests with Vitest, published from the repo root with `pnpm publish:cli`.
+- `packages/cli/` — `@eskaladev/cash`: TypeScript compiled with `tsc` to `dist/`, tests with Vitest, published from the repo root with `pnpm publish:cli`.
 - `supabase/` — shared backend infrastructure: `migrations/`, `functions/` (`send-reminders`, `send-test-push`, `telegram-bot`), `config.toml`.
 - `docs/` — supporting docs (email, Telegram, reminders).
 - `graphify-out/` — generated knowledge graph; query it before broad code exploration.
@@ -89,9 +89,9 @@ These are deliberate decisions, not hidden debt. Match them; do not "fix" them w
 - Apply production migrations from the repo root with `supabase db push` (link first with `supabase link --project-ref yadpullgqqehyusoonxs` if needed).
 - Production env vars are the same two `NEXT_PUBLIC_*` Supabase values.
 
-## gastly-cli
+## eskala-cash
 
-- CLI lives in `packages/cli/` as a workspace package, published independently as `@codigoconelmer/gastly-cli`.
-- Build: `pnpm --filter @codigoconelmer/gastly-cli build` (tsc → `dist/`). Test: `pnpm --filter @codigoconelmer/gastly-cli test` (vitest). Publish: `pnpm publish:cli` from the repo root.
-- Agent docs: `packages/cli/SKILL.md`. Copy to `~/.claude/skills/gastly-cli/SKILL.md` for global discovery.
-- Quick reference: `gastly-cli transactions new --type expense --amount 100 -d "desc" --json`, `gastly-cli debts --json`.
+- CLI lives in `packages/cli/` as a workspace package, published independently as `@eskaladev/cash`.
+- Build: `pnpm --filter @eskaladev/cash build` (tsc → `dist/`). Test: `pnpm --filter @eskaladev/cash test` (vitest). Publish: `pnpm publish:cli` from the repo root.
+- Agent docs: `packages/cli/SKILL.md`. Copy to `~/.claude/skills/eskala-cash/SKILL.md` for global discovery.
+- Quick reference: `eskala-cash transactions new --type expense --amount 100 -d "desc" --json`, `eskala-cash debts --json`.

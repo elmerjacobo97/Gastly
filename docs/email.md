@@ -18,21 +18,21 @@ Supabase free tier permite solo **2 emails/hora** con su SMTP por defecto. Resen
 ### Cuenta y dominio
 
 1. Crear cuenta en [resend.com](https://resend.com)
-2. Agregar y verificar el dominio (`elmerjacobo.dev`) en Resend → Domains
+2. Agregar y verificar el dominio (`eskala.dev`) en Resend → Domains
 3. Crear API key en Resend → API Keys (guardar, solo se muestra una vez)
 
 ### Configurar SMTP en Supabase
 
 Supabase dashboard → **Authentication → Settings → SMTP Settings**:
 
-| Campo        | Valor                                                                    |
-| ------------ | ------------------------------------------------------------------------ |
-| Host         | `smtp.resend.com`                                                        |
-| Port         | `465`                                                                    |
-| Username     | `resend`                                                                 |
-| Password     | `<API key de Resend>`                                                    |
-| Sender email | `noreply@elmerjacobo.dev` (o cualquier dirección del dominio verificado) |
-| Sender name  | `Gastly`                                                                 |
+| Campo        | Valor                                                               |
+| ------------ | ------------------------------------------------------------------- |
+| Host         | `smtp.resend.com`                                                   |
+| Port         | `465`                                                               |
+| Username     | `resend`                                                            |
+| Password     | `<API key de Resend>`                                               |
+| Sender email | `noreply@eskala.dev` (o cualquier dirección del dominio verificado) |
+| Sender name  | `Eskala Cash`                                                       |
 
 Activar el toggle **"Enable Custom SMTP"** y guardar.
 
@@ -40,8 +40,8 @@ Activar el toggle **"Enable Custom SMTP"** y guardar.
 
 Supabase dashboard → **Authentication → URL Configuration**:
 
-- Site URL: `https://gastly.elmerjacobo.dev`
-- Redirect URLs: `https://gastly.elmerjacobo.dev/**`
+- Site URL: `https://cash.eskala.dev`
+- Redirect URLs: `https://cash.eskala.dev/**`
 
 El `/**` cubre todos los paths incluyendo `/auth/confirm?next=/reset-password`.
 
@@ -76,12 +76,12 @@ Supabase dashboard → **Authentication → Email Templates**
 
 ### Confirm sign up
 
-- Subject: `Confirma tu correo en Gastly`
+- Subject: `Confirma tu correo en Eskala Cash`
 - Variable principal: `{{ .ConfirmationURL }}`
 
 ### Reset password
 
-- Subject: `Restablece tu contraseña en Gastly`
+- Subject: `Restablece tu contraseña en Eskala Cash`
 - Variable principal: `{{ .ConfirmationURL }}`
 
 Ambos templates usan la misma estructura HTML (XHTML Transitional, tablas `role="presentation"`, botón bulletproof con `background-color` en `<td>` no en `<a>` — Gmail strips `background-color` de `<a>`).

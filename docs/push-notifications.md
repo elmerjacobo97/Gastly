@@ -1,6 +1,6 @@
 # Notificaciones push (PWA)
 
-Gastly se instala desde Safari (**Compartir → Agregar a inicio**) y recibe avisos a las 8am:
+Eskala Cash se instala desde Safari (**Compartir → Agregar a inicio**) y recibe avisos a las 8am:
 
 - **Pagos recurrentes y cuotas:** 3 días antes, el mismo día y un día después si siguen pendientes.
 - **Préstamos:** el día de la devolución esperada, con el saldo neto por persona y moneda. Los que no tienen fecha no avisan.

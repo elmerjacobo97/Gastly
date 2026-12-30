@@ -1,4 +1,4 @@
-# Gastly
+# Eskala Cash
 
 Personal finance tracker — income, expenses, budgets, installments, loans, and recurring payments. Built as a pnpm + Turborepo monorepo with a Next.js 16 web app and a published CLI.
 
@@ -6,7 +6,7 @@ Personal finance tracker — income, expenses, budgets, installments, loans, and
 
 ```
 apps/web/       Next.js 16 App Router app (features, components, Supabase clients)
-packages/cli/   @codigoconelmer/gastly-cli
+packages/cli/   @eskaladev/cash
 supabase/       Migrations and edge functions (shared infrastructure)
 docs/           Supporting documentation
 ```
@@ -21,7 +21,7 @@ Agent conventions live in [AGENTS.md](AGENTS.md). It is the source of truth for 
 - **Data layer:** Server Components + Server Actions (server-first)
 - **Validation:** Zod
 - **UI:** shadcn/ui + Tailwind v4
-- **CLI:** `@codigoconelmer/gastly-cli` (`packages/cli`)
+- **CLI:** `@eskaladev/cash` (`packages/cli`)
 - **Deploy:** Vercel
 
 ## Local Development
@@ -72,24 +72,24 @@ Email confirmations are captured by Mailpit at [http://127.0.0.1:54324](http://1
 
 ## Commands
 
-| Command                             | Description                                    |
-| ----------------------------------- | ---------------------------------------------- |
-| `pnpm dev`                          | Next dev server for `apps/web`                 |
-| `pnpm build`                        | Build all packages (Next + CLI `dist/`)        |
-| `pnpm lint`                         | ESLint across packages                         |
-| `pnpm typecheck`                    | `tsc --noEmit` in `apps/web`                   |
-| `pnpm test`                         | Vitest for `apps/web` and `packages/cli`       |
-| `pnpm format` / `pnpm format:check` | Prettier write / check                         |
-| `pnpm check`                        | Prettier + lint + typecheck + test + build     |
-| `pnpm publish:cli`                  | Build and publish `@codigoconelmer/gastly-cli` |
+| Command                             | Description                                |
+| ----------------------------------- | ------------------------------------------ |
+| `pnpm dev`                          | Next dev server for `apps/web`             |
+| `pnpm build`                        | Build all packages (Next + CLI `dist/`)    |
+| `pnpm lint`                         | ESLint across packages                     |
+| `pnpm typecheck`                    | `tsc --noEmit` in `apps/web`               |
+| `pnpm test`                         | Vitest for `apps/web` and `packages/cli`   |
+| `pnpm format` / `pnpm format:check` | Prettier write / check                     |
+| `pnpm check`                        | Prettier + lint + typecheck + test + build |
+| `pnpm publish:cli`                  | Build and publish `@eskaladev/cash`        |
 
-Scope a command to one package with `pnpm --filter web <script>` or `pnpm --filter @codigoconelmer/gastly-cli <script>`.
+Scope a command to one package with `pnpm --filter web <script>` or `pnpm --filter @eskaladev/cash <script>`.
 
 ## CLI
 
 ```bash
-npm install -g @codigoconelmer/gastly-cli
-gastly-cli --help
+npm install -g @eskaladev/cash
+eskala-cash --help
 ```
 
 Usage reference: [packages/cli/README.md](packages/cli/README.md). Agent patterns: [packages/cli/SKILL.md](packages/cli/SKILL.md). Publish a new version from the repo root with `pnpm publish:cli`.
@@ -140,5 +140,5 @@ supabase db push
 
 Set Site URL and redirect URL in Supabase dashboard → Authentication:
 
-- Site URL: `https://gastly.elmerjacobo.dev`
-- Redirect URL: `https://gastly.elmerjacobo.dev/**`
+- Site URL: `https://cash.eskala.dev`
+- Redirect URL: `https://cash.eskala.dev/**`
