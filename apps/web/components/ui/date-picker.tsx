@@ -20,6 +20,8 @@ type DatePickerProps = {
   placeholder?: string
   id?: string
   className?: string
+  startMonth?: Date
+  endMonth?: Date
   "aria-invalid"?: boolean
 }
 
@@ -29,10 +31,18 @@ export function DatePicker({
   placeholder = "Seleccionar fecha",
   id,
   className,
+  startMonth,
+  endMonth,
   "aria-invalid": ariaInvalid,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false)
   const selected = value ? parseISO(value) : undefined
+  const currentYear = new Date().getFullYear()
+  const selectedYear = selected?.getFullYear() ?? currentYear
+  const resolvedStartMonth =
+    startMonth ?? new Date(Math.min(currentYear - 10, selectedYear - 5), 0)
+  const resolvedEndMonth =
+    endMonth ?? new Date(Math.max(currentYear + 10, selectedYear + 5), 11)
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -49,6 +59,8 @@ export function DatePicker({
           mode="single"
           selected={selected}
           defaultMonth={selected}
+          startMonth={resolvedStartMonth}
+          endMonth={resolvedEndMonth}
           onSelect={(day) => {
             if (day) {
               const y = day.getFullYear()
