@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function SettingsLoading() {
   return (
     <main className="flex flex-1 flex-col">
-      <div className="sticky top-14 z-10 border-b bg-background/95 backdrop-blur-sm">
+      <div className="border-b bg-background">
         <div className="px-4 pt-5 md:px-6">
           <Skeleton className="h-8 w-40" />
           <Skeleton className="mt-1 h-4 w-64 max-w-full" />

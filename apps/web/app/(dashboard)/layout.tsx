@@ -37,14 +37,16 @@ export default async function DashboardLayout({
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset className="min-w-0">
-        <PageHeader
-          breadcrumb={breadcrumb}
-          userEmail={user.email}
-          userName={userName}
-          signOutAction={signOut}
-        />
-        {budgetAlert && <GlobalBudgetAlert alert={budgetAlert} />}
-        {children}
+        <div className="sticky top-0 z-30 shrink-0">
+          <PageHeader
+            breadcrumb={breadcrumb}
+            userEmail={user.email}
+            userName={userName}
+            signOutAction={signOut}
+          />
+          {budgetAlert && <GlobalBudgetAlert alert={budgetAlert} />}
+        </div>
+        <div className="isolate flex min-w-0 flex-1 flex-col">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );

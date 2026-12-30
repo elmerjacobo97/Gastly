@@ -18,7 +18,7 @@ export function GlobalBudgetAlert({ alert }: GlobalBudgetAlertProps) {
     <Alert
       variant={isOverBudget ? "destructive" : "warning"}
       className={cn(
-        "sticky top-14 z-10 rounded-none border-x-0 border-t-0",
+        "rounded-none border-x-0 border-t-0",
         isOverBudget
           ? "bg-red-50 dark:bg-red-950"
           : "bg-amber-50 dark:bg-amber-950",

@@ -56,7 +56,7 @@ export function SettingsPanel({
 
   return (
     <main className="flex flex-1 flex-col">
-      <div className="sticky top-14 z-10 border-b bg-background/95 backdrop-blur-sm">
+      <div className="border-b bg-background">
         <div className="px-4 pt-5 md:px-6">
           <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
             Configuración

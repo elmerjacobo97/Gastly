@@ -117,7 +117,7 @@ function EventBreakdownCard({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="rounded-md border [&>[data-slot=table-container]]:max-h-72 [&>[data-slot=table-container]]:overflow-y-auto">
+        <div className="isolate rounded-md border [&>[data-slot=table-container]]:max-h-72 [&>[data-slot=table-container]]:overflow-y-auto">
           <Table>
             <TableHeader className="sticky top-0 z-10 bg-card">
               <TableRow>
