@@ -93,5 +93,5 @@ These are deliberate decisions, not hidden debt. Match them; do not "fix" them w
 
 - CLI lives in `packages/cli/` as a workspace package, published independently as `@eskaladev/cash`.
 - Build: `pnpm --filter @eskaladev/cash build` (tsc → `dist/`). Test: `pnpm --filter @eskaladev/cash test` (vitest). Publish: `pnpm publish:cli` from the repo root.
-- Agent docs: `packages/cli/SKILL.md`. Copy to `~/.claude/skills/eskala-cash/SKILL.md` for global discovery.
+- Agent skills live under `skills/cash/cash-*/SKILL.md` (`cash-transactions`, `cash-recurring`, `cash-reports`, `cash-events`, `cash-budgets`, `cash-debts`, `cash-savings`, `cash-wishlist`). Copy each to `~/.agents/skills/<name>/SKILL.md` (with symlink from `~/.claude/skills/<name>`) for global discovery.
 - Quick reference: `eskala-cash transactions new --type expense --amount 100 -d "desc" --json`, `eskala-cash debts --json`.
