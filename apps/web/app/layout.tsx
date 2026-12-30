@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { GeistMono } from "geist/font/mono";
 import { GeistPixelSquare } from "geist/font/pixel/square";
-import { GeistSans } from "geist/font/sans";
 import { Providers } from "@/app/providers";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
@@ -39,7 +37,7 @@ export default function RootLayout({
   return (
     <html
       lang="es-PE"
-      className={`${GeistSans.variable} ${GeistMono.variable} ${GeistPixelSquare.variable} h-full antialiased`}
+      className={`${GeistPixelSquare.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
