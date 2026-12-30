@@ -2,7 +2,6 @@
 
 import { SignedCurrencyTotals } from "@/components/signed-currency-totals";
 import { SummaryMetricCards } from "@/components/summary-metric-cards";
-import { formatCurrencyTotals } from "@/lib/currency-totals";
 import { type CurrencyTotals } from "@/lib/format";
 
 type MovementsSummaryCardsProps = {
@@ -33,12 +32,12 @@ export function MovementsSummaryCards({
       cards={[
         {
           title: "Ingresos",
-          value: formatCurrencyTotals(income),
+          value: <SignedCurrencyTotals totals={income} />,
           description: `${incomeCount} ${incomeCount === 1 ? "registro" : "registros"}`,
         },
         {
           title: "Gastos",
-          value: formatCurrencyTotals(expense),
+          value: <SignedCurrencyTotals totals={expense} />,
           description: expenseDescription,
         },
         {

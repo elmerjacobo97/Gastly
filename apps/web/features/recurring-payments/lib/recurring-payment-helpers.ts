@@ -51,7 +51,7 @@ export function getPaymentBadge(payment: RecurringPayment, monthKey: string) {
     return {
       label: payment.type === "income" ? "Cobrado" : "Pagado",
       variant: "secondary" as const,
-      className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+      className: "bg-positive/10 text-positive",
     };
   }
   if (!isRelevantForMonth(payment, monthKey)) {

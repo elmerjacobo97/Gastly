@@ -270,12 +270,10 @@ export function ReportsPanel({ transactions }: ReportsPanelProps) {
 
   return (
     <main className="flex flex-1 flex-col gap-6 p-4 md:p-6 print:p-0">
-      <section className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm">
+      <section className="flex flex-col gap-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-              Reportes
-            </h1>
+            <h1 className="text-3xl">Reportes</h1>
             <p className="mt-1 text-sm capitalize text-muted-foreground">
               {periodLabel}
             </p>
@@ -338,7 +336,7 @@ export function ReportsPanel({ transactions }: ReportsPanelProps) {
         title="Exportar reporte"
         description={`Se descargará un archivo CSV con ${all.length} transacción${all.length !== 1 ? "es" : ""} de todas las monedas del ${fromDate} al ${toDate} (${periodLabel}).`}
         onConfirm={() =>
-          exportToCSV(all, `gastly-reporte-${fromDate}-${toDate}.csv`)
+          exportToCSV(all, `eskala-cash-reporte-${fromDate}-${toDate}.csv`)
         }
       />
     </main>

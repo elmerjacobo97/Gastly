@@ -134,7 +134,7 @@ export function InstallmentPurchasesTable({
                   return (
                     <TableRow
                       key={purchase.id}
-                      className={isCompleted ? "opacity-60" : undefined}
+                      className={isCompleted ? "opacity-85" : undefined}
                     >
                       <TableCell>
                         <Link

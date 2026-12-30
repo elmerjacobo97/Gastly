@@ -66,7 +66,7 @@ export const CATEGORY_COLOR_OPTIONS = [
 ] as const;
 
 const colorMap: Record<string, string> = {
-  // Warm editorial palette aligned with Gastly's paper / obsidian theme
+  // Warm editorial palette aligned with the Eskala Cash theme
   terracotta: "#c85232",
   sienna: "#935737",
   ochre: "#b87a24",

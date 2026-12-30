@@ -20,8 +20,6 @@ export default function Error({
 
   return (
     <main className="relative flex min-h-svh overflow-hidden bg-background px-6 py-8">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,hsl(var(--primary)/0.18),transparent_34%),radial-gradient(circle_at_82%_72%,hsl(var(--primary)/0.12),transparent_30%)]" />
-
       <section className="relative mx-auto flex w-full max-w-lg flex-col items-center justify-center gap-8 text-center">
         <Logo />
 

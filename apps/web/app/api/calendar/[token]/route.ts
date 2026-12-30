@@ -46,12 +46,12 @@ export async function GET(
   const lines: string[] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Gastly//Finanzas Personales//ES",
+    "PRODID:-//Eskala Cash//Finanzas Personales//ES",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    "X-WR-CALNAME:Gastly",
+    "X-WR-CALNAME:Eskala Cash",
     "X-WR-TIMEZONE:America/Lima",
-    "X-WR-CALDESC:Pagos recurrentes\\, cuotas y metas de Gastly",
+    "X-WR-CALDESC:Pagos recurrentes\\, cuotas y metas de Eskala Cash",
   ];
 
   // Recurring expenses (active only)
@@ -74,6 +74,7 @@ export async function GET(
   for (const expense of recurringExpenses ?? []) {
     lines.push(
       "BEGIN:VEVENT",
+      // UIDs keep the old "gastly" prefix: changing them would duplicate saved events.
       `UID:gastly-recurring-${expense.id}@gastly`,
       `DTSTAMP:${dtstamp}`,
       `DTSTART;VALUE=DATE:${icsDate(expense.next_due_on)}`,
@@ -81,7 +82,7 @@ export async function GET(
         `SUMMARY:${escapeIcsText(expense.description)} - ${formatCurrency(expense.amount, expense.currency)}`,
       ),
       "DESCRIPTION:Pago recurrente",
-      ...valarm("-P2D", "Pago recurrente próximo en Gastly"),
+      ...valarm("-P2D", "Pago recurrente próximo en Eskala Cash"),
       "END:VEVENT",
     );
   }
@@ -138,7 +139,7 @@ export async function GET(
           `SUMMARY:${escapeIcsText(purchase.description)} - Cuota ${payment.payment_number}/${purchase.total_installments} - ${formatCurrency(payment.amount)}`,
         ),
         "DESCRIPTION:Cuota pendiente",
-        ...valarm("-P1D", "Cuota pendiente en Gastly"),
+        ...valarm("-P1D", "Cuota pendiente en Eskala Cash"),
         "END:VEVENT",
       );
     }
@@ -179,7 +180,7 @@ export async function GET(
   return new NextResponse(lines.join("\r\n") + "\r\n", {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="gastly.ics"',
+      "Content-Disposition": 'attachment; filename="eskala-cash.ics"',
       "Cache-Control": "no-cache, no-store",
     },
   });

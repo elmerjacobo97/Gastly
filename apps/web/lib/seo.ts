@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 
-export const SITE_URL = "https://gastly.elmerjacobo.dev";
-export const SITE_NAME = "Gastly";
-const SITE_TITLE = "Gastly | Finanzas personales sin friccion";
+export const SITE_URL = "https://cash.eskala.dev";
+export const ESKALA_URL = "https://eskala.dev";
+export const SITE_NAME = "Eskala Cash";
+const SITE_TITLE = "Eskala Cash | Finanzas personales sin fricción";
 export const SITE_DESCRIPTION =
   "Organiza ingresos, gastos, presupuestos, cuotas y metas de ahorro desde un panel privado hecho para tus finanzas personales.";
 
@@ -10,7 +11,7 @@ const DEFAULT_OG_IMAGE = {
   url: "/opengraph-image",
   width: 1200,
   height: 630,
-  alt: "Gastly, panel privado para organizar finanzas personales",
+  alt: "Eskala Cash, panel privado para organizar finanzas personales",
 };
 
 export const sharedMetadata: Metadata = {
@@ -27,14 +28,14 @@ export const sharedMetadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   keywords: [
-    "Gastly",
+    "Eskala Cash",
     "finanzas personales",
     "control de gastos",
     "presupuesto personal",
     "metas de ahorro",
     "gastos recurrentes",
   ],
-  authors: [{ name: "Elmer Jacobo", url: "https://elmerjacobo.dev" }],
+  authors: [{ name: "Elmer Jacobo", url: ESKALA_URL }],
   creator: "Elmer Jacobo",
   publisher: "Elmer Jacobo",
   category: "finance",

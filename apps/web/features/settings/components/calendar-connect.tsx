@@ -35,14 +35,14 @@ export function CalendarConnect({ url }: CalendarConnectProps) {
           Se configura una sola vez · se actualiza automáticamente
         </Badge>
         <p className="text-sm text-muted-foreground">
-          Suscribes tu app de calendario a Gastly una vez. Cada vez que tu
+          Suscribes tu app de calendario a Eskala Cash una vez. Cada vez que tu
           calendario se sincroniza (cada pocas horas), verá tus datos más
           recientes. No tienes que hacer nada cada mes.
         </p>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        <p className="text-sm font-medium text-muted-foreground">
           Aparecerá en tu calendario
         </p>
         <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -74,7 +74,7 @@ export function CalendarConnect({ url }: CalendarConnectProps) {
           />
           <Button variant="outline" size="icon" onClick={copy} disabled={!url}>
             {copied ? (
-              <CheckIcon className="size-4 text-emerald-500" />
+              <CheckIcon className="size-4 text-positive" />
             ) : (
               <CopyIcon className="size-4" />
             )}
@@ -91,7 +91,7 @@ export function CalendarConnect({ url }: CalendarConnectProps) {
       <Separator />
 
       <div className="flex flex-col gap-3">
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        <p className="text-sm font-medium text-muted-foreground">
           Instrucciones por plataforma
         </p>
         <div className="grid gap-3 sm:grid-cols-2">

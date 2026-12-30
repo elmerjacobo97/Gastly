@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function DashboardLoading() {
   return (
     <main className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-      <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 shadow-sm">
+      <section className="flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
           <Skeleton className="h-6 w-28" />
           <Skeleton className="h-8 w-48" />

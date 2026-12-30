@@ -155,9 +155,7 @@ export function CustodyOrderMovementsCard({
                       </TableCell>
                       <TableCell
                         className={`text-right font-medium tabular-nums ${
-                          isDeposit
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-destructive"
+                          isDeposit ? "text-positive" : "text-foreground"
                         }`}
                       >
                         {isDeposit ? "+" : "-"}

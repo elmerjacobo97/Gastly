@@ -6,9 +6,9 @@ export function budgetTone({ isOverBudget, isNearLimit }: BudgetState) {
   }
   if (isNearLimit) {
     return {
-      fill: "bg-amber-500",
-      text: "text-amber-600 dark:text-amber-400",
+      fill: "bg-amber-600 dark:bg-amber-500",
+      text: "text-amber-700 dark:text-amber-400",
     };
   }
-  return { fill: "bg-primary", text: "text-foreground" };
+  return { fill: "bg-foreground", text: "text-foreground" };
 }

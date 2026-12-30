@@ -73,7 +73,7 @@ export function InstallmentMonthPaymentsCard({
           <PayInstallmentsDialog pending={pendingThisMonth} month={month} />
         )}
         {pendingThisMonth.length === 0 && (
-          <div className="flex items-center gap-1.5 text-sm text-emerald-600 dark:text-emerald-400">
+          <div className="flex items-center gap-1.5 text-sm text-positive">
             <CheckCircle2Icon className="size-4" />
             Todo pagado
           </div>

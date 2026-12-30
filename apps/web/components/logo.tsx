@@ -1,35 +1,20 @@
+import { BrandMark } from "@/components/brand-mark";
+import { SITE_NAME } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 type LogoProps = {
   className?: string;
   markClassName?: string;
-  markTextClassName?: string;
   showText?: boolean;
 };
 
-export function Logo({
-  className,
-  markClassName,
-  markTextClassName,
-  showText = true,
-}: LogoProps) {
+export function Logo({ className, markClassName, showText = true }: LogoProps) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <div
-        className={cn(
-          "grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground",
-          markClassName,
-        )}
-      >
-        <span
-          className={cn("text-lg font-bold leading-none", markTextClassName)}
-        >
-          G
-        </span>
-      </div>
+      <BrandMark className={markClassName} />
       {showText && (
         <div className="flex flex-col leading-none">
-          <span className="text-lg font-semibold tracking-tight">Gastly</span>
+          <span className="font-heading text-lg">{SITE_NAME}</span>
           <span className="mt-0.5 text-xs text-muted-foreground">
             Finanzas personales
           </span>

@@ -11,9 +11,9 @@ export function ProgressCell({ percent, color, children }: ProgressCellProps) {
 
   return (
     <div className="flex min-w-32 flex-col gap-1">
-      <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+      <div className="stepped-track h-1.5 w-full bg-muted">
         <div
-          className="h-full rounded-full bg-foreground/70"
+          className="h-full bg-foreground"
           style={{ width: `${width}%`, backgroundColor: color }}
         />
       </div>

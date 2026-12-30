@@ -57,7 +57,7 @@ export function RecurringPaymentAlerts({
         </Alert>
       )}
       {soonPayments.length > 0 && (
-        <Alert variant="warning">
+        <Alert variant="warning" className="text-amber-700 dark:text-amber-400">
           <AlertTriangleIcon />
           <AlertTitle>
             {soonPayments.length === 1

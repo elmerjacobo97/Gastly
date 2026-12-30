@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { CategoryIconBadge } from "@/components/category-icon-badge";
 import { MonthlyIncomeExpenseChart } from "@/components/monthly-income-expense-chart";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,60 +22,50 @@ import {
   formatCurrency,
   type CurrencyCode,
 } from "@/lib/format";
-import { useRecharts } from "@/lib/use-recharts";
 
 type DashboardChartsProps = {
   monthlyData?: MonthlyTotal[];
   categoryData?: CategoryTotal[];
 };
 
-function CategoryPieChart({
+function CategoryRanking({
   data,
   currency,
 }: {
   data: CategoryTotal[];
   currency: CurrencyCode;
 }) {
-  const recharts = useRecharts();
-
-  if (!recharts) return <Skeleton className="h-40 w-full rounded-lg" />;
-
-  const { Pie, PieChart, ResponsiveContainer, Tooltip } = recharts;
+  const largestValue = Math.max(...data.map((category) => category.value));
 
   return (
-    <div className="h-40 w-full min-w-0">
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie
-            data={data}
-            dataKey="value"
-            nameKey="name"
-            cx="50%"
-            cy="50%"
-            innerRadius={45}
-            outerRadius={75}
-            paddingAngle={3}
+    <ul className="flex flex-col gap-4">
+      {data.map((category) => (
+        <li
+          key={`${category.currency}:${category.name}`}
+          className="flex items-center gap-3"
+        >
+          <CategoryIconBadge
+            icon={category.icon}
+            color={category.categoryColor}
+            className="size-8 shrink-0 rounded-md"
           />
-          <Tooltip
-            formatter={(
-              value: unknown,
-              _name: unknown,
-              props: { payload?: { name?: string } },
-            ) => [
-              formatCurrency(Number(value), currency),
-              props.payload?.name ?? "",
-            ]}
-            contentStyle={{
-              background: "var(--popover)",
-              border: "1px solid var(--border)",
-              borderRadius: "var(--radius-md)",
-              color: "var(--popover-foreground)",
-              fontSize: 13,
-            }}
-          />
-        </PieChart>
-      </ResponsiveContainer>
-    </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <span className="truncate">{category.name}</span>
+              <span className="font-medium tabular-nums">
+                {formatCurrency(category.value, currency)}
+              </span>
+            </div>
+            <div aria-hidden="true" className="stepped-track h-1.5 bg-muted">
+              <div
+                className="h-full bg-(--chart-2)"
+                style={{ width: `${(category.value / largestValue) * 100}%` }}
+              />
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -140,33 +131,10 @@ export function DashboardChartsView({
           </CardHeader>
           <CardContent>
             {filteredCategoryData && filteredCategoryData.length > 0 ? (
-              <div className="flex flex-col gap-4">
-                <CategoryPieChart
-                  data={filteredCategoryData}
-                  currency={currency}
-                />
-                <div className="flex flex-col gap-2">
-                  {filteredCategoryData.map((cat) => (
-                    <div
-                      key={`${cat.currency}:${cat.name}`}
-                      className="flex items-center justify-between text-xs"
-                    >
-                      <div className="flex items-center gap-2">
-                        <div
-                          className="size-2.5 shrink-0 rounded-sm"
-                          style={{ background: cat.fill }}
-                        />
-                        <span className="text-muted-foreground">
-                          {cat.name}
-                        </span>
-                      </div>
-                      <span className="font-medium tabular-nums">
-                        {formatCurrency(cat.value, currency)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <CategoryRanking
+                data={filteredCategoryData}
+                currency={currency}
+              />
             ) : (
               <div className="flex h-52 items-center justify-center text-sm text-muted-foreground">
                 Sin gastos este mes

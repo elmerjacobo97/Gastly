@@ -1,7 +1,6 @@
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 
-import { Badge } from "@/components/ui/badge";
 import { DashboardCharts } from "@/features/transactions/components/dashboard-charts";
 import { DashboardSummaryCards } from "@/features/transactions/components/dashboard-summary-cards";
 import { UpcomingPaymentsCard } from "@/features/transactions/components/upcoming-payments-card";
@@ -99,16 +98,11 @@ export function TransactionsPanel({
 
   return (
     <main className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-      <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 shadow-sm md:flex-row md:items-center md:justify-between">
+      <section className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-col gap-1.5">
-          <Badge className="w-fit capitalize" variant="outline">
-            {monthLabel}
-          </Badge>
-          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-            Hola, {displayName}
-          </h1>
+          <h1 className="text-3xl first-letter:uppercase">{monthLabel}</h1>
           <p className="text-sm text-muted-foreground">
-            Resumen de tus finanzas de este mes.
+            Tus finanzas de este mes, {displayName}
           </p>
         </div>
       </section>

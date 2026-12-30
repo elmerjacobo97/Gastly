@@ -1,7 +1,8 @@
 "use client";
 
+import { SignedCurrencyTotals } from "@/components/signed-currency-totals";
 import { SummaryMetricCards } from "@/components/summary-metric-cards";
-import { formatCurrencyTotals, sumByCurrency } from "@/lib/currency-totals";
+import { sumByCurrency } from "@/lib/currency-totals";
 import { isRelevantForMonth } from "@/features/recurring-payments/lib/recurring-payment-helpers";
 import { type RecurringPayment } from "@/lib/recurring-payment-types";
 
@@ -39,7 +40,7 @@ export function RecurringPaymentSummaryCards({
       cards={[
         {
           title: "Programado este mes",
-          value: formatCurrencyTotals(committed),
+          value: <SignedCurrencyTotals totals={committed} />,
           description:
             activeExpensePayments.length === 0
               ? "Sin pagos programados"
@@ -47,12 +48,12 @@ export function RecurringPaymentSummaryCards({
         },
         {
           title: "Pagado este mes",
-          value: formatCurrencyTotals(paid),
+          value: <SignedCurrencyTotals totals={paid} />,
           description: "Pagos recurrentes registrados",
         },
         {
           title: "Falta pagar este mes",
-          value: formatCurrencyTotals(pending),
+          value: <SignedCurrencyTotals totals={pending} />,
           description:
             activeExpensePayments.length === 0
               ? "Sin pagos programados"

@@ -4,7 +4,6 @@ import { format, startOfMonth, subMonths } from "date-fns";
 import { es } from "date-fns/locale";
 
 import { createClient } from "@/lib/supabase/server";
-import { CHART_COLORS } from "@/lib/chart-utils";
 import { CURRENCY_CODES, type CurrencyCode } from "@/lib/format";
 
 const PAGE_SIZE = 1000;
@@ -39,8 +38,6 @@ export type CategoryTotal = {
   name: string;
   currency: CurrencyCode;
   value: number;
-  color: string;
-  fill: string;
   icon: string;
   categoryColor: string;
 };
@@ -107,7 +104,9 @@ export async function getMonthlyTotals(months = 6): Promise<MonthlyTotal[]> {
   return Array.from(totals.values()).map((entry) => ({
     ...entry,
     expenses: Math.max(0, entry.expenses),
-    month: format(new Date(`${entry.monthDate}-01`), "MMM", { locale: es }),
+    month: format(new Date(`${entry.monthDate}-01T12:00:00`), "MMM", {
+      locale: es,
+    }),
   }));
 }
 
@@ -174,12 +173,10 @@ export async function getCategoryTotals(
       .filter((entry) => entry.currency === currency && entry.value > 0)
       .sort((a, b) => b.value - a.value)
       .slice(0, 5)
-      .map(({ name, value, color, icon }, i) => ({
+      .map(({ name, value, color, icon }) => ({
         name,
         currency,
         value,
-        color: CHART_COLORS[i % CHART_COLORS.length],
-        fill: CHART_COLORS[i % CHART_COLORS.length],
         icon,
         categoryColor: color,
       })),

@@ -32,10 +32,7 @@ export function BudgetBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={totalPercentage}
-      className={cn(
-        "relative w-full overflow-hidden rounded-full bg-muted",
-        className,
-      )}
+      className={cn("stepped-track relative w-full bg-muted", className)}
     >
       <div
         className={cn("absolute inset-y-0 left-0 opacity-35", fill)}
@@ -73,7 +70,7 @@ export function BudgetLegend({
       )}
     >
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden className={cn("size-2 rounded-full", fill)} />
+        <span aria-hidden className={cn("size-2", fill)} />
         <strong className="font-semibold text-foreground tabular-nums">
           {formatCurrency(spent, currency)}
         </strong>
@@ -81,10 +78,7 @@ export function BudgetLegend({
       </span>
       {committed > 0 && (
         <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className={cn("size-2 rounded-full opacity-35", fill)}
-          />
+          <span aria-hidden className={cn("size-2 opacity-35", fill)} />
           <strong className="font-semibold text-foreground tabular-nums">
             {formatCurrency(committed, currency)}
           </strong>

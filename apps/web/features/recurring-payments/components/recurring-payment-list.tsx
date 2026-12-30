@@ -146,7 +146,7 @@ export function RecurringPaymentList({
                   return (
                     <TableRow
                       key={payment.id}
-                      className={cn(!payment.isActive && "opacity-60")}
+                      className={cn(!payment.isActive && "opacity-85")}
                     >
                       <TableCell>
                         <div className="flex items-center gap-2.5">
@@ -209,7 +209,7 @@ export function RecurringPaymentList({
                       <TableCell
                         className={cn(
                           "text-right font-medium tabular-nums",
-                          isIncome && "text-emerald-600 dark:text-emerald-400",
+                          isIncome && "text-positive",
                         )}
                       >
                         {amountLabel(payment)}

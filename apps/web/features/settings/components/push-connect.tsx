@@ -26,10 +26,10 @@ type PushConnectProps = {
 const STATUS_MESSAGES: Record<PushStatus, string> = {
   loading: "Revisando este dispositivo…",
   "needs-install":
-    "En iPhone, abre Gastly en Safari, toca Compartir → Agregar a inicio y ábrela desde su ícono. Luego vuelve aquí para activarlas.",
+    "En iPhone, abre Eskala Cash en Safari, toca Compartir → Agregar a inicio y ábrela desde su ícono. Luego vuelve aquí para activarlas.",
   unsupported: "Este navegador no permite recibir notificaciones.",
   blocked:
-    "Bloqueaste las notificaciones. Actívalas para Gastly en los ajustes de tu dispositivo.",
+    "Bloqueaste las notificaciones. Actívalas para Eskala Cash en los ajustes de tu dispositivo.",
   off: "Las notificaciones están desactivadas en este dispositivo.",
   on: "Las notificaciones están activas en este dispositivo.",
 };

@@ -69,7 +69,7 @@ export function MovementsPanel({
   const csvMonthLabel = format(month, "MMMM yyyy", { locale: es });
   const csvFrom = format(startOfMonth(month), "d 'de' MMMM", { locale: es });
   const csvTo = format(endOfMonth(month), "d 'de' MMMM yyyy", { locale: es });
-  const csvFilename = `gastly-transacciones-${format(month, "yyyy-MM")}.csv`;
+  const csvFilename = `eskala-cash-transacciones-${format(month, "yyyy-MM")}.csv`;
 
   const summary = computeSummary(rows);
   const incomeCount = rows.filter((t) => t.type === "income").length;
@@ -95,11 +95,9 @@ export function MovementsPanel({
 
   return (
     <main className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-      <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 shadow-sm md:flex-row md:items-center md:justify-between">
+      <section className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-            Transacciones
-          </h1>
+          <h1 className="text-3xl">Transacciones</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Gestiona todos tus ingresos, gastos y reembolsos en un solo lugar.
           </p>

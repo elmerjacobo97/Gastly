@@ -75,14 +75,11 @@ function BudgetMeter({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
-          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          <p className="text-sm text-muted-foreground">
             {progress.isOverBudget ? "Excedido por" : "Te quedan"}
           </p>
           <p
-            className={cn(
-              "mt-1 font-mono text-3xl font-semibold tracking-tight tabular-nums",
-              tone.text,
-            )}
+            className={cn("mt-1 font-heading text-4xl tabular-nums", tone.text)}
           >
             {formatCurrency(Math.abs(progress.remaining), currency)}
           </p>
@@ -180,10 +177,8 @@ function GlobalBudgetCard({
           />
         ) : (
           <div>
-            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Gasto registrado
-            </p>
-            <p className="mt-1 font-mono text-3xl font-semibold tracking-tight tabular-nums">
+            <p className="text-sm text-muted-foreground">Gasto registrado</p>
+            <p className="mt-1 font-heading text-4xl tabular-nums">
               {formatCurrency(spent, currency)}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -330,11 +325,9 @@ export function BudgetsPanel({ overview }: BudgetsPanelProps) {
 
   return (
     <main className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-      <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 shadow-sm md:flex-row md:items-center md:justify-between">
+      <section className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-            Presupuestos
-          </h1>
+          <h1 className="text-3xl">Presupuestos</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Límites mensuales por categoría y moneda. Sueldo queda fuera.
           </p>

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 const TONE_CLASSES: Record<DateTone, string> = {
   overdue: "text-destructive",
   soon: "text-amber-700 dark:text-amber-400",
-  done: "text-emerald-700 dark:text-emerald-400",
+  done: "text-positive",
   muted: "text-muted-foreground",
 };
 

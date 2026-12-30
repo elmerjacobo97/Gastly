@@ -14,7 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatCurrency, type CurrencyCode } from "@/lib/format";
-import { CHART_COLORS, formatCompact } from "@/lib/chart-utils";
+import { formatCompact } from "@/lib/chart-utils";
 import { useRecharts } from "@/lib/use-recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -70,6 +70,8 @@ function CategoryBreakdownCard({
   currency: CurrencyCode;
 }) {
   const label = typeFilter === "income" ? "Ingresos" : "Gastos";
+  const barColor =
+    typeFilter === "income" ? "var(--color-chart-1)" : "var(--color-chart-2)";
 
   return (
     <Card>
@@ -97,7 +99,7 @@ function CategoryBreakdownCard({
           </div>
         ) : (
           <div className="flex max-h-60 flex-col gap-3 overflow-y-auto pr-2">
-            {categories.map((category, index) => (
+            {categories.map((category) => (
               <div key={category.name} className="flex flex-col gap-1">
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-1.5">
@@ -117,12 +119,12 @@ function CategoryBreakdownCard({
                     </span>
                   </div>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div className="stepped-track h-1.5 w-full bg-muted">
                   <div
-                    className="h-full rounded-full transition-[width]"
+                    className="h-full"
                     style={{
                       width: `${(category.amount / maxCategory) * 100}%`,
-                      background: CHART_COLORS[index % CHART_COLORS.length],
+                      background: barColor,
                     }}
                   />
                 </div>
@@ -326,9 +328,9 @@ function ExpenseCompositionCard({
                   </span>
                 </div>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+              <div className="stepped-track h-2 w-full bg-muted">
                 <div
-                  className="h-full rounded-full"
+                  className="h-full"
                   style={{ width: `${percentage}%`, background: row.color }}
                 />
               </div>

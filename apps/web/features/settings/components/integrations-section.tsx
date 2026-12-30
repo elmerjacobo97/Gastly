@@ -30,7 +30,7 @@ export function IntegrationsSection({
       <div>
         <h2 className="text-base font-semibold">Integraciones</h2>
         <p className="text-sm text-muted-foreground">
-          Conecta Gastly con otras aplicaciones.
+          Conecta Eskala Cash con otras aplicaciones.
         </p>
       </div>
       <div className="flex flex-col gap-4">
@@ -38,7 +38,7 @@ export function IntegrationsSection({
           <Card>
             <CardHeader>
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
                   <BellIcon className="size-4" />
                 </div>
                 <div>
@@ -63,7 +63,7 @@ export function IntegrationsSection({
         <Card>
           <CardHeader>
             <div className="flex items-center gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-500">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
                 <SendIcon className="size-4" />
               </div>
               <div>

@@ -56,7 +56,7 @@ function matchesFilter(group: LoanPersonGroup, filter: PersonFilter) {
 }
 
 function netClass(net: number) {
-  if (net > 0) return "text-emerald-600 dark:text-emerald-400";
+  if (net > 0) return "text-positive";
   if (net < 0) return "text-destructive";
   return "text-muted-foreground";
 }
@@ -154,7 +154,7 @@ export function LoanBalancesGrid({
                   return (
                     <TableRow
                       key={group.key}
-                      className={cn(group.isSettled && "opacity-65")}
+                      className={cn(group.isSettled && "opacity-85")}
                     >
                       <TableCell>
                         <Link

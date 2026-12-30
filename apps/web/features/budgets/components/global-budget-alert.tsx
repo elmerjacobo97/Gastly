@@ -20,8 +20,8 @@ export function GlobalBudgetAlert({ alert }: GlobalBudgetAlertProps) {
       className={cn(
         "rounded-none border-x-0 border-t-0",
         isOverBudget
-          ? "bg-red-50 dark:bg-red-950"
-          : "bg-amber-50 dark:bg-amber-950",
+          ? "bg-red-50 dark:bg-card"
+          : "bg-amber-50 text-amber-700 dark:bg-card dark:text-amber-400",
       )}
     >
       <Icon />

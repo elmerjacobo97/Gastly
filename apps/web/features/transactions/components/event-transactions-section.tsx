@@ -71,7 +71,7 @@ export function EventTransactionsSection({
   }, [event, events]);
 
   const isArchived = event.status === "archived";
-  const csvFilename = `gastly-evento-${slugifyEventName(event.name)}.csv`;
+  const csvFilename = `eskala-cash-evento-${slugifyEventName(event.name)}.csv`;
 
   function handleDelete(id: string) {
     startTransition(async () => {

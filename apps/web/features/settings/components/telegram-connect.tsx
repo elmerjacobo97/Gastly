@@ -91,7 +91,7 @@ export function TelegramConnect({ connection }: TelegramConnectProps) {
         )}
         <div className="flex items-center justify-between rounded-xl border p-4">
           <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <div className="flex size-9 items-center justify-center rounded-full bg-positive/10 text-positive">
               <CheckCircle2Icon className="size-5" />
             </div>
             <div>

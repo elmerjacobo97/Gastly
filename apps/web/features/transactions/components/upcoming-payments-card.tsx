@@ -90,7 +90,7 @@ export function UpcomingPaymentsCard({ payments }: UpcomingPaymentsCardProps) {
                     variant={isOverdue ? "destructive" : "secondary"}
                     className={
                       isPaid
-                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                        ? "bg-positive/10 text-positive"
                         : isSoon
                           ? "bg-amber-500/10 text-amber-700 dark:text-amber-400"
                           : undefined

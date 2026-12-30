@@ -64,11 +64,9 @@ export function WishlistPanel({ items, categories }: WishlistPanelProps) {
 
   return (
     <main className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-      <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 shadow-sm md:flex-row md:items-center md:justify-between">
+      <section className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-            Lista de deseos
-          </h1>
+          <h1 className="text-3xl">Lista de deseos</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Guarda lo que quieres comprar a futuro y regístralo como gasto al
             comprarlo.

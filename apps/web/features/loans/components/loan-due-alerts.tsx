@@ -102,7 +102,7 @@ export function LoanDueAlerts({ loans }: LoanDueAlertsProps) {
         </Alert>
       )}
       {soon.length > 0 && (
-        <Alert variant="warning">
+        <Alert variant="warning" className="text-amber-700 dark:text-amber-400">
           <AlertTriangleIcon />
           <AlertTitle>
             {soon.length === 1

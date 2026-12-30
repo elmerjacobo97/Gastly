@@ -93,10 +93,10 @@ function TransactionAmountCell({ transaction }: { transaction: Transaction }) {
   const isIncome = transaction.type === "income";
   const isRefund = transaction.type === "refund";
   const toneClass = isIncome
-    ? "text-emerald-600 dark:text-emerald-400"
+    ? "text-positive"
     : isRefund
-      ? "text-sky-600 dark:text-sky-400"
-      : "text-destructive";
+      ? "text-sky-700 dark:text-sky-400"
+      : "text-foreground";
   const sign = isIncome || isRefund ? "+" : "-";
   return (
     <div className={`text-right font-medium tabular-nums ${toneClass}`}>

@@ -79,7 +79,7 @@ function movementBadgeClass(movement: LoanMovementRow) {
   }
   if (movement.kind === "payment") {
     return movement.direction === "lent"
-      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+      ? "bg-positive/10 text-positive"
       : "bg-rose-500/10 text-rose-700 dark:text-rose-400";
   }
   return movement.direction === "lent"
@@ -193,7 +193,7 @@ export function LoanPersonMovementsCard({
                       return (
                         <TableRow
                           key={`${movement.kind}-${movement.id}`}
-                          className={cn(!isPending && "opacity-75")}
+                          className={cn(!isPending && "opacity-85")}
                         >
                           <TableCell>
                             <DateCell value={movement.occurredOn} />
@@ -252,9 +252,7 @@ export function LoanPersonMovementsCard({
                           <TableCell
                             className={cn(
                               "text-right font-medium tabular-nums",
-                              incoming
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-destructive",
+                              incoming ? "text-positive" : "text-foreground",
                             )}
                           >
                             {incoming ? "+" : "-"}

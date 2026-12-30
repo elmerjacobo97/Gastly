@@ -85,7 +85,7 @@ export function RecurringPaymentHistoryDialog({
                         )}
                       </div>
                       <span
-                        className={`shrink-0 text-sm font-semibold tabular-nums ${payment?.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}
+                        className={`shrink-0 text-sm font-semibold tabular-nums ${payment?.type === "income" ? "text-positive" : "text-foreground"}`}
                       >
                         {payment?.type === "income" ? "+" : "-"}
                         {formatCurrency(entry.amount, entry.currency)}

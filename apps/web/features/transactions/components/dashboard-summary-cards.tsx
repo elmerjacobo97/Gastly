@@ -3,7 +3,6 @@ import {
   SummaryMetricCards,
   type SummaryMetricCard,
 } from "@/components/summary-metric-cards";
-import { formatCurrencyTotals } from "@/lib/currency-totals";
 import { type CurrencyCode, type CurrencyTotals } from "@/lib/format";
 
 type DashboardSummaryCardsProps = {
@@ -33,17 +32,17 @@ export function DashboardSummaryCards({
     },
     {
       title: "Ingresos del mes",
-      value: formatCurrencyTotals(monthlyIncome),
+      value: <SignedCurrencyTotals totals={monthlyIncome} />,
       description: `${incomeMovementCount} ${incomeMovementCount === 1 ? "movimiento registrado" : "movimientos registrados"}`,
     },
     {
       title: "Gastos del mes",
-      value: formatCurrencyTotals(monthlyExpenses),
+      value: <SignedCurrencyTotals totals={monthlyExpenses} />,
       description: `${expenseMovementCount} ${expenseMovementCount === 1 ? "movimiento registrado" : "movimientos registrados"}`,
     },
     {
       title: "Por pagar este mes",
-      value: formatCurrencyTotals(pendingTotals),
+      value: <SignedCurrencyTotals totals={pendingTotals} />,
       description:
         pendingPaymentCount === 0
           ? "Sin recurrentes ni cuotas pendientes"

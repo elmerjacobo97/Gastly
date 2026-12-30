@@ -36,14 +36,12 @@ export function DetailPageHeader({
         {backLabel}
       </Button>
 
-      <section className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm md:flex-row md:items-center md:justify-between">
+      <section className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           {leading}
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-                {title}
-              </h1>
+              <h1 className="text-3xl">{title}</h1>
               {badge}
             </div>
             {subtitle && (

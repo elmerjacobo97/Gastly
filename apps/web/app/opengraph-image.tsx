@@ -1,5 +1,14 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
 import { ImageResponse } from "next/og";
 
+import {
+  BRAND_COLORS,
+  BRAND_MARK_EDGE_PATH,
+  BRAND_MARK_FACE_PATH,
+  BRAND_MARK_VIEW_BOX,
+} from "@/lib/brand-mark";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 
 export const size = {
@@ -9,7 +18,11 @@ export const size = {
 
 export const contentType = "image/png";
 
-export default function OpenGraphImage() {
+export default async function OpenGraphImage() {
+  const geistPixel = await readFile(
+    join(process.cwd(), "assets/geist-pixel-square.ttf"),
+  );
+
   return new ImageResponse(
     <div
       style={{
@@ -18,41 +31,27 @@ export default function OpenGraphImage() {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        background: "#0a0a09",
-        color: "#f3f0e8",
+        background: BRAND_COLORS.canvas,
+        color: BRAND_COLORS.text,
         padding: "72px",
-        fontFamily: "Inter, Arial, sans-serif",
+        fontFamily: "Geist Pixel",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
-        <div
-          style={{
-            width: "72px",
-            height: "72px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: "18px",
-            background: "#e8dcc0",
-            fontSize: "40px",
-            fontWeight: 800,
-            color: "#0a0a09",
-          }}
-        >
-          G
-        </div>
+        <svg width={72} height={72} viewBox={BRAND_MARK_VIEW_BOX}>
+          <path fill={BRAND_COLORS.text} d={BRAND_MARK_FACE_PATH} />
+          <path fill={BRAND_COLORS.accent} d={BRAND_MARK_EDGE_PATH} />
+        </svg>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <span
             style={{
               fontSize: "42px",
-              fontWeight: 800,
-              letterSpacing: "-0.04em",
-              color: "#f3f0e8",
+              color: BRAND_COLORS.text,
             }}
           >
             {SITE_NAME}
           </span>
-          <span style={{ color: "#e8dcc0", fontSize: "24px" }}>
+          <span style={{ color: BRAND_COLORS.textSecondary, fontSize: "24px" }}>
             Finanzas personales
           </span>
         </div>
@@ -70,18 +69,17 @@ export default function OpenGraphImage() {
           style={{
             margin: 0,
             fontSize: "76px",
-            lineHeight: 0.95,
-            letterSpacing: "-0.05em",
-            fontWeight: 900,
-            color: "#f3f0e8",
+            lineHeight: 1.05,
+            fontWeight: 400,
+            color: BRAND_COLORS.text,
           }}
         >
-          Controla tu dinero sin perderte en hojas de calculo.
+          Controla tu dinero sin perderte en hojas de cálculo
         </h1>
         <p
           style={{
             margin: 0,
-            color: "#c8c5bc",
+            color: BRAND_COLORS.textSecondary,
             fontSize: "28px",
             lineHeight: 1.4,
           }}
@@ -90,6 +88,9 @@ export default function OpenGraphImage() {
         </p>
       </div>
     </div>,
-    size,
+    {
+      ...size,
+      fonts: [{ name: "Geist Pixel", data: geistPixel, weight: 400 }],
+    },
   );
 }

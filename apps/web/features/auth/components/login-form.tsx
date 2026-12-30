@@ -78,10 +78,7 @@ export function LoginForm({ error, next }: LoginFormProps) {
               name="email"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel
-                    className="text-xs font-semibold uppercase tracking-wider"
-                    htmlFor="login-email"
-                  >
+                  <FieldLabel htmlFor="login-email">
                     Correo electrónico
                   </FieldLabel>
                   <InputGroup>
@@ -108,12 +105,7 @@ export function LoginForm({ error, next }: LoginFormProps) {
               name="password"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel
-                    className="text-xs font-semibold uppercase tracking-wider"
-                    htmlFor="login-password"
-                  >
-                    Contraseña
-                  </FieldLabel>
+                  <FieldLabel htmlFor="login-password">Contraseña</FieldLabel>
                   <PasswordInput
                     {...field}
                     aria-invalid={fieldState.invalid}
