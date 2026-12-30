@@ -1,6 +1,6 @@
 # eskala-cash
 
-CLI for Eskala Cash personal finance tracker. Manage transactions, debts, and budgets from the terminal. Designed for use by AI agents.
+CLI for Eskala Cash personal finance tracker. Manage transactions, recurring payments, reports, events, categories, budgets, debts, savings goals, and wishlist items from the terminal. Designed for use by AI agents.
 
 ## Installation
 
@@ -26,60 +26,111 @@ Session is stored in `~/.eskala-cash/session.json` and refreshed automatically.
 
 All commands support `--json` for machine-readable output.
 
-### Record an expense
+### Transactions
 
 ```bash
+# Record an expense, income, or refund
 eskala-cash transactions new --type expense --amount 100 -d "Groceries" --json
-```
-
-Optional: `--category <name>`, `--event <name-or-id>`, `--date YYYY-MM-DD`, `--notes <text>`, `--currency PEN|USD|MXN` (defaults to PEN).
-
-### Record income
-
-```bash
 eskala-cash transactions new --type income --amount 5000 -d "Salary" --json
-```
-
-### Record a refund
-
-```bash
 eskala-cash transactions new --type refund --amount 10 -d "Split lunch" --category "Food" --json
+
+# Optional flags: --category <name>, --event <name-or-id>, --date YYYY-MM-DD, --notes <text>, --currency PEN|USD|MXN
+
+# List with filters
+eskala-cash transactions list --month 2026-12 --json
+eskala-cash transactions list --from 2026-10-01 --to 2026-12-31 --category "Food" --currency PEN --json
+eskala-cash transactions list --type expense --event "Tour Pacasmayo" --limit 20 --json
+
+# Show, search, update, delete (accepts full UUID or unique 8-char prefix)
+eskala-cash transactions show <id> --json
+eskala-cash transactions search "groceries" --json
+eskala-cash transactions update <id> --amount 150 -d "Updated description" --json
+eskala-cash transactions update <id> --currency USD --event "Tour Pacasmayo" --json
+eskala-cash transactions update <id> --event "" --json
+eskala-cash transactions delete <id> --yes --json
 ```
 
 Refunds use expense categories and reduce net spending in budgets and reports without inflating income.
 
-### List recent transactions
+### Recurring payments & income
 
 ```bash
-eskala-cash transactions list --month 2026-09 --json
-eskala-cash transactions list --type expense --limit 10 --json
-eskala-cash transactions list --event "Tour Pacasmayo" --json
+# Create monthly, yearly, or custom-interval recurring payment/income (future years supported)
+eskala-cash recurring new -d "Dominio anual" --amount 12.20 --currency USD \
+  --category "Suscripciones" --frequency yearly --next-due 2027-12-29 --json
+eskala-cash recurring new -d "Sueldo" --type income --amount 5000 \
+  --frequency monthly --next-due 2027-01-30 --json
+eskala-cash recurring new -d "Mantenimiento" --amount 200 \
+  --frequency custom_months --interval 3 --kind variable --next-due 2027-03-15 --json
+
+# List and inspect (with payment history)
+eskala-cash recurring list --json
+eskala-cash recurring list --status all --type expense --json
+eskala-cash recurring show "Dominio anual" --json
+
+# Update, pay (records transaction & advances next_due_on), pause, resume, delete
+eskala-cash recurring update "Dominio anual" --amount 14.00 --next-due 2027-12-29 --json
+eskala-cash recurring pay "Dominio anual" --amount 12.20 --date 2026-12-29 --json
+eskala-cash recurring pause "Dominio anual" --json
+eskala-cash recurring resume "Dominio anual" --next-due 2027-12-29 --json
+eskala-cash recurring delete "Dominio anual" --yes --json
 ```
 
-### Search transactions
+### Reports
 
 ```bash
-eskala-cash transactions search "groceries" --json
+# Current month report (default)
+eskala-cash reports --json
+
+# Preset periods: 1m | 3m | 6m | year | last-year
+eskala-cash reports --period 3m --json
+eskala-cash reports --period year --currency PEN --json
+
+# Specific month or custom date range
+eskala-cash reports --month 2026-12 --json
+eskala-cash reports --from 2026-01-01 --to 2026-06-30 --type income --top 10 --json
 ```
 
-### Update a transaction
+Returns per currency: `income`, `grossExpenses`, `refunds`, `netExpenses`, `balance`, `savingsRate`, `recurringExpenses`, `variableExpenses`, `monthly` trend, `categories` breakdown with percentage share, and `topExpenses`.
+
+### Events (trips, projects, large purchases)
 
 ```bash
-eskala-cash transactions update <id> --amount 150 -d "Updated description" --json
-# Change currency
-eskala-cash transactions update <id> --currency USD --json
-# Link or unlink an event
-eskala-cash transactions update <id> --event "Tour Pacasmayo" --json
-eskala-cash transactions update <id> --event "" --json
+eskala-cash events new --name "Tour Pacasmayo" --budget 300 --currency PEN --start 2027-01-10 --end 2027-01-12 --json
+eskala-cash events list --json
+eskala-cash events list --status all --json
+eskala-cash events show "Tour Pacasmayo" --json
+eskala-cash events update "Tour Pacasmayo" --budget 450 --json
+eskala-cash events archive "Tour Pacasmayo" --json
+eskala-cash events unarchive "Tour Pacasmayo" --json
+eskala-cash events delete "Tour Pacasmayo" --yes --json
 ```
 
-### Delete a transaction
+### Categories
 
 ```bash
-eskala-cash transactions delete <id> --yes --json
+eskala-cash categories list --json
+eskala-cash categories list --type expense --json
+eskala-cash categories new --name "Suscripciones" --type expense --icon repeat --color blue --json
+eskala-cash categories update "Suscripciones" -d "Apps, hosting, dominios" --json
+eskala-cash categories delete "Suscripciones" --yes --json
 ```
 
-### Check debts (how much do I owe?)
+### Budgets
+
+```bash
+# Standing category budgets vs actual spending
+eskala-cash budget --month 2026-12 --json
+eskala-cash budget set --category "Comida" --amount 800 --currency PEN --json
+eskala-cash budget delete "Comida" --currency PEN --yes --json
+
+# Global monthly budget limits
+eskala-cash budget total --month 2026-12 --json
+eskala-cash budget total set --amount 3000 --currency PEN --json
+eskala-cash budget total delete --currency PEN --yes --json
+```
+
+### Debts (how much do I owe?)
 
 ```bash
 eskala-cash debts --json
@@ -87,28 +138,27 @@ eskala-cash debts --json
 
 Returns: loans (borrowed/lent by currency), pending installments, custody holdings, and recurring payments for the current month.
 
-### Check budget
+### Savings goals
 
 ```bash
-eskala-cash budget --month 2026-09 --json
+eskala-cash savings list --json
+eskala-cash savings show "Fondo emergencia" --json
+eskala-cash savings new --name "Fondo emergencia" --target 10000 --target-date 2027-12-31 --json
+eskala-cash savings contribute "Fondo emergencia" --amount 500 --json
+eskala-cash savings update "Fondo emergencia" --target 12000 --json
+eskala-cash savings delete "Fondo emergencia" --yes --json
 ```
 
-### Manage events (trips, projects, large purchases)
+### Wishlist
 
 ```bash
-eskala-cash events new --name "Tour Pacasmayo" --budget 300 --currency PEN --json
-eskala-cash events list --json
-eskala-cash events show "Tour Pacasmayo" --json
-eskala-cash events archive "Tour Pacasmayo" --json
-eskala-cash events unarchive "Tour Pacasmayo" --json
-eskala-cash events delete "Tour Pacasmayo" --yes --json
-```
-
-### List categories
-
-```bash
-eskala-cash categories list --json
-eskala-cash categories list --type expense --json
+eskala-cash wishlist list --json
+eskala-cash wishlist list --status all --priority high --json
+eskala-cash wishlist new --name "Teclado mecánico" --price 120 --currency USD --priority medium --json
+eskala-cash wishlist update "Teclado" --price 99 --priority high --json
+eskala-cash wishlist buy "Teclado" --json
+eskala-cash wishlist reopen "Teclado" --json
+eskala-cash wishlist delete "Teclado" --yes --json
 ```
 
 ## Output Format
@@ -118,14 +168,14 @@ With `--json`: JSON array or object, suitable for programmatic consumption.
 
 ## Error Handling
 
-- Category not found → exit 1 with available alternatives
-- Transaction not found → exit 1
+- Resource not found → exit 1 with hint
+- Ambiguous name or short ID → exit 1 listing matches
 - Not logged in → exit 1 with "Run: eskala-cash login"
-- Invalid amount → exit 1
+- Invalid amount / date / currency → exit 1
 
 ## Currency
 
-Transactions default to PEN and support PEN/USD/MXN. Loans support PEN/USD/MXN.
+Supported currencies: `PEN` (default), `USD`, `MXN`.
 
 ## Auth
 
