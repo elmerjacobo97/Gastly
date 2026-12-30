@@ -34,10 +34,12 @@ export default async function DashboardLayout({
   const budgetAlert = await getGlobalBudgetAlert();
 
   return (
-    <SidebarProvider>
+    // Next renders a detail page's notFound() inside this layout, so the shell
+    // hides itself to keep the 404 full page.
+    <SidebarProvider className="group/shell has-data-not-found:**:data-[slot=sidebar]:hidden">
       <AppSidebar />
       <SidebarInset className="min-w-0">
-        <div className="sticky top-0 z-30 shrink-0">
+        <div className="sticky top-0 z-30 shrink-0 group-has-data-not-found/shell:hidden">
           <PageHeader
             breadcrumb={breadcrumb}
             userEmail={user.email}

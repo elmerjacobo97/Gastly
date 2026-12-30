@@ -1,4 +1,4 @@
-export const STATIC_ROUTE_TITLES: Record<string, string> = {
+export const STATIC_ROUTE_TITLES = {
   "/": "Resumen",
   "/transactions": "Transacciones",
   "/events": "Eventos",
@@ -11,4 +11,4 @@ export const STATIC_ROUTE_TITLES: Record<string, string> = {
   "/budgets": "Presupuestos",
   "/reports": "Reportes",
   "/settings": "Configuración",
-};
+} as const satisfies Record<string, string>;
