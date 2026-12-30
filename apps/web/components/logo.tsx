@@ -12,16 +12,16 @@ export function Logo({ className }: LogoProps) {
   return (
     <span className={cn("block shrink-0", className)}>
       <Image
-        src="/brand/eskala-cash-logo-dark.svg"
+        src="/brand/cash-logo-dark.svg"
         alt={SITE_NAME}
-        width={178}
+        width={87}
         height={28}
         className="hidden max-w-none dark:block"
       />
       <Image
-        src="/brand/eskala-cash-logo-light.svg"
+        src="/brand/cash-logo-light.svg"
         alt={SITE_NAME}
-        width={186}
+        width={95}
         height={28}
         className="block max-w-none dark:hidden"
       />

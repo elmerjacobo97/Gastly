@@ -21,7 +21,7 @@ type HeaderBreadcrumbProps = {
 
 export function HeaderBreadcrumb({ items }: HeaderBreadcrumbProps) {
   const crumbs: (BreadcrumbCrumb & { hideOnMobile?: boolean })[] = [
-    { label: "Eskala Cash", href: "/", hideOnMobile: true },
+    { label: "Cash", href: "/", hideOnMobile: true },
     ...items,
   ];
 

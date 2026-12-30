@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { AlertTriangleIcon, RefreshCwIcon } from "lucide-react";
 import Link from "next/link";
 
+import { EskalaSignature } from "@/components/eskala-signature";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 
@@ -53,6 +54,8 @@ export default function Error({
             Volver al inicio
           </Button>
         </div>
+
+        <EskalaSignature />
       </section>
     </main>
   );

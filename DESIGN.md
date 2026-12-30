@@ -178,12 +178,13 @@ Edges are subtly cut: the radius token is 0.25rem, so `rounded-lg` (4px) is the 
 ### Logo Mark
 
 - A coin with a stepped Sea edge (`components/brand-mark.tsx`). The face uses `currentColor`; the edge is always `#3dbfa8`. App icons place it on a `#101312` square.
-- `components/logo.tsx`: the full logo (mark and name in one file per theme, from `public/brand/`), always at native size and with no text under it. The mark alone is for small square spots: the collapsed sidebar and app icons.
+- `components/logo.tsx`: the in-app logo (mark plus the short name "Cash" in one file per theme, from `public/brand/`), always at native size and with no text under it. The full name "Eskala Cash" is used outside the app (page titles, metadata, Open Graph, emails, and notifications) and as the logo's accessible name. The mark alone is for small square spots: the collapsed sidebar and app icons.
+- Every screen that displays the logo also shows `EskalaSignature` (login, sidebar footer, error, and 404).
 
 ### Eskala Signature
 
 - `components/eskala-signature.tsx`: the plain text "Producido por Eskala", with a link on the name. It never uses the Eskala logo or its ochre: inside a product, the only logo is the product's own.
-- It appears twice: under the login card and in the sidebar footer. The collapsed sidebar hides it.
+- It appears on every screen that shows the logo: under the login card, in the sidebar footer, and on the error and 404 screens. The collapsed sidebar hides it.
 
 ### Budget Bar
 

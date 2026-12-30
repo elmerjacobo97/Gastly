@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LayoutDashboardIcon } from "lucide-react";
 
+import { EskalaSignature } from "@/components/eskala-signature";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 
@@ -32,9 +33,12 @@ export default function NotFound() {
         </Button>
       </div>
 
-      <p className="text-center text-sm text-muted-foreground">
-        Si llegaste desde un enlace guardado, actualízalo.
-      </p>
+      <footer className="flex flex-col items-center gap-2 text-center">
+        <p className="text-sm text-muted-foreground">
+          Si llegaste desde un enlace guardado, actualízalo.
+        </p>
+        <EskalaSignature />
+      </footer>
     </main>
   );
 }
