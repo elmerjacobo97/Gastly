@@ -178,6 +178,7 @@ Edges are subtly cut: the radius token is 0.25rem, so `rounded-lg` (4px) is the 
 ### Logo Mark
 
 - A coin with a stepped Sea edge (`components/brand-mark.tsx`). The face uses `currentColor`; the edge is always `#3dbfa8`. App icons place it on a `#101312` square.
+- `components/logo.tsx`: the full logo (mark and name in one file per theme, from `public/brand/`), always at native size and with no text under it. The mark alone is for small square spots: the collapsed sidebar and app icons.
 
 ### Eskala Signature
 
