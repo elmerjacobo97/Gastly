@@ -3,7 +3,7 @@
 import { endOfMonth, format, startOfMonth } from "date-fns";
 import { es } from "date-fns/locale";
 import { DownloadIcon } from "lucide-react";
-import { useMemo, useState, useTransition } from "react";
+import { type ReactNode, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,8 @@ type MovementsPanelProps = {
   categories: Category[];
   events: EventRef[];
   month: string;
+  /** Composed by the route: features do not import each other. */
+  paymentAlertsInbox?: ReactNode;
 };
 
 export function MovementsPanel({
@@ -47,6 +49,7 @@ export function MovementsPanel({
   categories,
   events,
   month: monthStr,
+  paymentAlertsInbox,
 }: MovementsPanelProps) {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [editTransaction, setEditTransaction] = useState<Transaction | null>(
@@ -121,6 +124,8 @@ export function MovementsPanel({
           />
         </div>
       </section>
+
+      {paymentAlertsInbox}
 
       {rows.length > 0 && (
         <MovementsSummaryCards

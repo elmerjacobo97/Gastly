@@ -34,7 +34,10 @@ function revalidateTransactions() {
   revalidatePath("/budgets");
 }
 
-export async function createTransaction(rawValues: TransactionValues) {
+/** Returns the id of the new transaction. */
+export async function createTransaction(
+  rawValues: TransactionValues,
+): Promise<string> {
   const values = parseOrThrow(transactionSchema, rawValues);
   const { supabase, userId } = await requireUser();
 
@@ -70,21 +73,26 @@ export async function createTransaction(rawValues: TransactionValues) {
 
   if (categoryError) throw new Error(categoryError.message);
 
-  const { error } = await supabase.from("transactions").insert({
-    user_id: userId,
-    category_id: category.id,
-    event_id: values.eventId || null,
-    type: values.type,
-    amount: values.amount,
-    currency: values.currency,
-    description: values.description,
-    occurred_on: values.occurredOn,
-    notes: values.notes || null,
-  });
+  const { data: transaction, error } = await supabase
+    .from("transactions")
+    .insert({
+      user_id: userId,
+      category_id: category.id,
+      event_id: values.eventId || null,
+      type: values.type,
+      amount: values.amount,
+      currency: values.currency,
+      description: values.description,
+      occurred_on: values.occurredOn,
+      notes: values.notes || null,
+    })
+    .select("id")
+    .single();
 
   if (error) throw new Error(error.message);
 
   revalidateTransactions();
+  return transaction.id;
 }
 
 export async function updateTransaction(

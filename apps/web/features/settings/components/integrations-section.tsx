@@ -1,4 +1,5 @@
 import { BellIcon, CalendarDaysIcon, SendIcon } from "lucide-react";
+import { type ReactNode } from "react";
 
 import {
   Card,
@@ -18,12 +19,14 @@ type IntegrationsSectionProps = {
   calendarUrl: string;
   telegramConnection: TelegramConnection | null;
   pushEndpoints: string[];
+  paymentAlertsCard?: ReactNode;
 };
 
 export function IntegrationsSection({
   calendarUrl,
   telegramConnection,
   pushEndpoints,
+  paymentAlertsCard,
 }: IntegrationsSectionProps) {
   return (
     <div className="flex flex-col gap-6">
@@ -59,6 +62,8 @@ export function IntegrationsSection({
             </CardContent>
           </Card>
         )}
+
+        {paymentAlertsCard}
 
         <Card>
           <CardHeader>

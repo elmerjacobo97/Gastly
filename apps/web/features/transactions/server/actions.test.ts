@@ -116,10 +116,13 @@ describe("createTransaction", () => {
       data: { id: "cat-1" },
       error: null,
     });
-    const transactions = createQueryBuilder({ error: null });
+    const transactions = createQueryBuilder({
+      data: { id: "tx-1" },
+      error: null,
+    });
     useSupabase(createSupabaseMock({ tables: { categories, transactions } }));
 
-    await createTransaction(validValues);
+    await expect(createTransaction(validValues)).resolves.toBe("tx-1");
 
     expect(categories.upsert).toHaveBeenCalledWith(
       { user_id: "user-1", name: "Comida", type: "expense" },
@@ -154,7 +157,10 @@ describe("createTransaction", () => {
       data: { id: "cat-1" },
       error: null,
     });
-    const transactions = createQueryBuilder({ error: null });
+    const transactions = createQueryBuilder({
+      data: { id: "tx-1" },
+      error: null,
+    });
     useSupabase(
       createSupabaseMock({ tables: { events, categories, transactions } }),
     );
@@ -194,7 +200,10 @@ describe("createTransaction", () => {
       data: { id: "cat-1" },
       error: null,
     });
-    const transactions = createQueryBuilder({ error: null });
+    const transactions = createQueryBuilder({
+      data: { id: "tx-1" },
+      error: null,
+    });
     useSupabase(createSupabaseMock({ tables: { categories, transactions } }));
 
     await createTransaction({

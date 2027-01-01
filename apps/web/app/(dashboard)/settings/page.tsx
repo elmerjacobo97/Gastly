@@ -7,6 +7,8 @@ import { CreateCategoryDialog } from "@/features/categories/components/create-ca
 import { SecuritySection } from "@/features/auth/components/security-section";
 import { CategoriesSection } from "@/features/settings/components/categories-section";
 import { getCategories } from "@/features/categories/server/queries";
+import { PaymentAlertsCard } from "@/features/payment-alerts/components/payment-alerts-card";
+import { getPaymentAlertConnection } from "@/features/payment-alerts/server/queries";
 import {
   getPushEndpoints,
   getTelegramConnection,
@@ -32,10 +34,16 @@ export default async function SettingsPage() {
   const calendarUrl = host
     ? `webcal://${host}/api/calendar/${calendarToken}.ics`
     : "";
-  const [categories, telegramConnection, pushEndpoints] = await Promise.all([
+  const [
+    categories,
+    telegramConnection,
+    pushEndpoints,
+    paymentAlertConnection,
+  ] = await Promise.all([
     getCategories(),
     getTelegramConnection(),
     getPushEndpoints(),
+    getPaymentAlertConnection(),
   ]);
 
   return (
@@ -46,6 +54,12 @@ export default async function SettingsPage() {
         calendarUrl={calendarUrl}
         telegramConnection={telegramConnection}
         pushEndpoints={pushEndpoints}
+        paymentAlertsCard={
+          <PaymentAlertsCard
+            connection={paymentAlertConnection}
+            endpoint={`https://${host}/api/payment-alerts`}
+          />
+        }
         securitySection={<SecuritySection />}
         categoriesSection={
           <CategoriesSection

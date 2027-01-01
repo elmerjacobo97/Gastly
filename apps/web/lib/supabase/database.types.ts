@@ -496,6 +496,89 @@ export type Database = {
         };
         Relationships: [];
       };
+      payment_alert_connections: {
+        Row: {
+          created_at: string;
+          last_synced_at: string | null;
+          token_hash: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          last_synced_at?: string | null;
+          token_hash: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          last_synced_at?: string | null;
+          token_hash?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      payment_alerts: {
+        Row: {
+          amount: number;
+          counterparty: string;
+          created_at: string;
+          currency: string;
+          direction: string;
+          id: string;
+          kind: string;
+          occurred_at: string;
+          operation_number: string | null;
+          provider: string;
+          source: string;
+          source_id: string;
+          status: string;
+          transaction_id: string | null;
+          user_id: string;
+        };
+        Insert: {
+          amount: number;
+          counterparty: string;
+          created_at?: string;
+          currency: string;
+          direction: string;
+          id?: string;
+          kind: string;
+          occurred_at: string;
+          operation_number?: string | null;
+          provider: string;
+          source: string;
+          source_id: string;
+          status?: string;
+          transaction_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          amount?: number;
+          counterparty?: string;
+          created_at?: string;
+          currency?: string;
+          direction?: string;
+          id?: string;
+          kind?: string;
+          occurred_at?: string;
+          operation_number?: string | null;
+          provider?: string;
+          source?: string;
+          source_id?: string;
+          status?: string;
+          transaction_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payment_alerts_transaction_id_fkey";
+            columns: ["transaction_id"];
+            isOneToOne: false;
+            referencedRelation: "transactions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       projects: {
         Row: {
           created_at: string;

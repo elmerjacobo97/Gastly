@@ -51,6 +51,8 @@ type LoanDialogProps = {
   defaultPersonName?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  initialValues?: Partial<LoanValues>;
+  onSuccess?: () => void;
 };
 
 export function LoanDialog({
@@ -59,6 +61,8 @@ export function LoanDialog({
   defaultPersonName = "",
   open: controlledOpen,
   onOpenChange,
+  initialValues,
+  onSuccess,
 }: LoanDialogProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -75,7 +79,11 @@ export function LoanDialog({
 
   const form = useForm<LoanValues>({
     resolver: zodResolver(loanSchema) as Resolver<LoanValues>,
-    defaultValues: { ...EMPTY_DEFAULTS, personName: defaultPersonName },
+    defaultValues: {
+      ...EMPTY_DEFAULTS,
+      personName: defaultPersonName,
+      ...initialValues,
+    },
   });
 
   function setOpen(next: boolean) {
@@ -84,6 +92,7 @@ export function LoanDialog({
         ...EMPTY_DEFAULTS,
         personName: defaultPersonName,
         loanedOn: getTodayStr(),
+        ...initialValues,
       });
     }
     if (!isControlled) setInternalOpen(next);
@@ -112,6 +121,7 @@ export function LoanDialog({
             : "Préstamo registrado",
         );
         setOpen(false);
+        onSuccess?.();
       } catch (error) {
         toast.error("No se pudo registrar el préstamo", {
           description:

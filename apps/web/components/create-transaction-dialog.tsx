@@ -60,7 +60,7 @@ type CreateTransactionDialogProps = {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   initialValues?: Partial<TransactionValues>;
-  onSuccess?: () => void;
+  onSuccess?: (transactionId: string) => void;
 };
 
 const EMPTY_EVENTS: EventRef[] = [];
@@ -132,11 +132,11 @@ export function CreateTransactionDialog({
   function onSubmit(values: TransactionValues) {
     startTransition(async () => {
       try {
-        await createTransaction(values);
+        const transactionId = await createTransaction(values);
         toast.success("Transacción registrada");
         form.reset(buildDefaultValues(defaultType, defaultEventId));
         setOpen(false);
-        onSuccess?.();
+        onSuccess?.(transactionId);
       } catch (error) {
         toast.error("No se pudo registrar la transacción", {
           description:
