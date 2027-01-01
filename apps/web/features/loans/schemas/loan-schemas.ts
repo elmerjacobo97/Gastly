@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { z } from "zod";
 
 import { LOAN_CURRENCIES } from "@/features/loans/types/loan-types";
@@ -7,6 +8,16 @@ const FIRST_INTEREST_ERROR = {
   message: "El primer interés no puede ser anterior al préstamo.",
   path: ["firstInterestOn"],
 };
+
+/** Balances only count movements up to today, so a future one would vanish. */
+function dateUntilToday(requiredMessage: string) {
+  return z
+    .string()
+    .min(1, requiredMessage)
+    .refine((value) => value <= format(new Date(), "yyyy-MM-dd"), {
+      message: "La fecha no puede ser futura.",
+    });
+}
 
 export const loanSchema = z
   .object({
@@ -27,7 +38,7 @@ export const loanSchema = z
     firstInterestOn: z.string().optional(),
     description: z.string().trim().optional(),
     expectedOn: z.string().optional(),
-    loanedOn: z.string().min(1, "Selecciona la fecha del préstamo."),
+    loanedOn: dateUntilToday("Selecciona la fecha del préstamo."),
     isSale: z.boolean().default(false),
   })
   .refine((values) => !(values.isSale && values.direction === "borrowed"), {
@@ -55,7 +66,7 @@ export const loanPaymentSchema = z.object({
       .number({ error: "Ingresa un monto válido." })
       .positive("El monto debe ser mayor a 0."),
   ),
-  occurredOn: z.string().min(1, "Selecciona la fecha del pago."),
+  occurredOn: dateUntilToday("Selecciona la fecha del pago."),
   notes: z.string().trim().optional(),
   principalOnly: z.boolean().optional(),
 });
@@ -74,7 +85,7 @@ export const loanPaymentPlanSchema = z
         .number({ error: "Ingresa un monto válido." })
         .min(0, "El monto debe ser mayor a 0."),
     ),
-    occurredOn: z.string().min(1, "Selecciona la fecha del pago."),
+    occurredOn: dateUntilToday("Selecciona la fecha del pago."),
     notes: z.string().trim().optional(),
     principalOnly: z.boolean().optional(),
   })

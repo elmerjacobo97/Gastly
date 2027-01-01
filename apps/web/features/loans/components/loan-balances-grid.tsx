@@ -44,7 +44,7 @@ const LOAN_PERSON_COLUMNS = [
   { label: "Persona", right: false },
   { label: "Balance", right: false },
   { label: "Progreso", right: false },
-  { label: "Vencimiento", right: false },
+  { label: "Fecha límite", right: false },
   { label: "Acciones", right: true },
 ] as const;
 

@@ -1,3 +1,4 @@
+import { addDays, format } from "date-fns";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -171,6 +172,42 @@ describe("loanSchema", () => {
         "Selecciona la fecha del préstamo.",
       );
     }
+  });
+});
+
+describe("movement dates", () => {
+  const today = format(new Date(), "yyyy-MM-dd");
+  const tomorrow = format(addDays(new Date(), 1), "yyyy-MM-dd");
+  const movement = { amount: 300, interestRate: 0 };
+
+  it("accepts today", () => {
+    expect(
+      loanSchema.safeParse({ ...validLoan, loanedOn: today }).success,
+    ).toBe(true);
+    expect(
+      loanDisbursementSchema.safeParse({ ...movement, occurredOn: today })
+        .success,
+    ).toBe(true);
+  });
+
+  it("rejects a future date, which the balance would ignore", () => {
+    const results = [
+      loanSchema.safeParse({ ...validLoan, loanedOn: tomorrow }),
+      loanPaymentSchema.safeParse({ ...movement, occurredOn: tomorrow }),
+      loanDisbursementSchema.safeParse({ ...movement, occurredOn: tomorrow }),
+    ];
+
+    for (const result of results) {
+      expect(result.error?.issues.map((issue) => issue.message)).toEqual([
+        "La fecha no puede ser futura.",
+      ]);
+    }
+  });
+
+  it("accepts a future expected return date", () => {
+    expect(
+      loanSchema.safeParse({ ...validLoan, expectedOn: tomorrow }).success,
+    ).toBe(true);
   });
 });
 

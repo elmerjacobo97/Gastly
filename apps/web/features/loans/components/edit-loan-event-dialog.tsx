@@ -128,7 +128,7 @@ export function EditLoanEventDialog({
           <DialogDescription>
             {isPayment
               ? "Corrige el monto, la fecha o las notas de este abono."
-              : "Corrige el monto, la fecha, el motivo o el interés de este préstamo."}
+              : "Corrige los datos de este préstamo. La fecha límite se cambia en «Editar persona»."}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -168,7 +168,9 @@ export function EditLoanEventDialog({
                 name="occurredOn"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="ee-date">Fecha</FieldLabel>
+                    <FieldLabel htmlFor="ee-date">
+                      {isPayment ? "Fecha del abono" : "Fecha del préstamo"}
+                    </FieldLabel>
                     <DatePicker
                       id="ee-date"
                       value={field.value}

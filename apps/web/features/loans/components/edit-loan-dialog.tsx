@@ -92,8 +92,8 @@ export function EditLoanDialog({
         <DialogHeader>
           <DialogTitle>Editar persona</DialogTitle>
           <DialogDescription>
-            Cambia el nombre o la fecha de devolución. Los montos se editan en
-            el historial.
+            Cambia el nombre o la fecha límite. Los montos se editan en el
+            historial.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -131,7 +131,7 @@ export function EditLoanDialog({
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="el-expected-on">
-                    Devolución esperada{" "}
+                    Fecha límite{" "}
                     <span className="font-normal text-muted-foreground">
                       (opc.)
                     </span>

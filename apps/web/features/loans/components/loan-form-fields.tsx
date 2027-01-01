@@ -240,7 +240,7 @@ export function LoanFormFields({
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor="loan-expected-on">
-                Devolución esperada{" "}
+                Fecha límite{" "}
                 <span className="font-normal text-muted-foreground">
                   (opc.)
                 </span>
