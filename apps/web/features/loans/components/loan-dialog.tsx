@@ -38,6 +38,7 @@ const EMPTY_DEFAULTS: LoanValues = {
   amount: 0,
   currency: "PEN",
   interestRate: 0,
+  firstInterestOn: "",
   description: "",
   expectedOn: "",
   loanedOn: getTodayStr(),

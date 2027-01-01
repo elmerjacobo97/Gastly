@@ -44,6 +44,7 @@ export function LoanFormFields({
 }: LoanFormFieldsProps) {
   const direction = useWatch({ control, name: "direction" });
   const isSale = useWatch({ control, name: "isSale" });
+  const interestRate = useWatch({ control, name: "interestRate" });
 
   return (
     <FieldGroup>
@@ -171,12 +172,41 @@ export function LoanFormFields({
               step="0.1"
             />
             <FieldDescription>
-              Se calcula cada mes sobre el saldo pendiente. 0 = sin interés.
+              Se suma en cada corte mensual sobre el capital pendiente. 0 = sin
+              interés.
             </FieldDescription>
             {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
           </Field>
         )}
       />
+
+      {Number(interestRate) > 0 && (
+        <Controller
+          control={control}
+          name="firstInterestOn"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="loan-first-interest">
+                Primer corte de interés{" "}
+                <span className="font-normal text-muted-foreground">
+                  (opc.)
+                </span>
+              </FieldLabel>
+              <DatePicker
+                id="loan-first-interest"
+                value={field.value ?? ""}
+                onChange={field.onChange}
+                placeholder="Un mes después del préstamo"
+                aria-invalid={fieldState.invalid}
+              />
+              <FieldDescription>
+                Se repite cada mes el mismo día.
+              </FieldDescription>
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <Controller

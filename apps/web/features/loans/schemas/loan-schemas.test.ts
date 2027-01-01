@@ -141,6 +141,15 @@ describe("loanSchema", () => {
     }
   });
 
+  it("rejects a first interest cut before the loan", () => {
+    const result = loanSchema.safeParse({
+      ...validLoan,
+      firstInterestOn: "2026-01-14",
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it("rejects an unsupported currency", () => {
     const result = loanSchema.safeParse({ ...validLoan, currency: "EUR" });
 

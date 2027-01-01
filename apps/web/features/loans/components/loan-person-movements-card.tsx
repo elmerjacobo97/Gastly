@@ -33,7 +33,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { type LoanMovementRow } from "@/features/loans/types/loan-types";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { matchesQuery } from "@/lib/search";
 import { cn } from "@/lib/utils";
 
@@ -226,8 +226,31 @@ export function LoanPersonMovementsCard({
                                 movement.interestRate > 0 && (
                                   <span className="text-xs text-muted-foreground tabular-nums">
                                     {movement.interestRate}% mensual
+                                    {movement.pendingInterest > 0 &&
+                                      ` · Interés pendiente ${formatCurrency(movement.pendingInterest, movement.currency)}`}
+                                    {movement.nextInterestOn &&
+                                      ` · Próximo corte ${formatDate(movement.nextInterestOn)}`}
                                   </span>
                                 )}
+                              {movement.principalOnly && (
+                                <span className="text-xs text-muted-foreground">
+                                  Solo capital
+                                </span>
+                              )}
+                              {movement.interestPaid > 0 && (
+                                <span className="text-xs text-muted-foreground tabular-nums">
+                                  Interés{" "}
+                                  {formatCurrency(
+                                    movement.interestPaid,
+                                    movement.currency,
+                                  )}{" "}
+                                  · Capital{" "}
+                                  {formatCurrency(
+                                    movement.amount - movement.interestPaid,
+                                    movement.currency,
+                                  )}
+                                </span>
+                              )}
                             </div>
                           </TableCell>
                           <TableCell>
@@ -274,7 +297,9 @@ export function LoanPersonMovementsCard({
                               <RowActionsMenu
                                 editLabel="Editar movimiento"
                                 onEdit={
-                                  isPending ? () => onEdit(movement) : undefined
+                                  isPending || movement.kind === "payment"
+                                    ? () => onEdit(movement)
+                                    : undefined
                                 }
                                 onDelete={() => onDelete(movement)}
                               />

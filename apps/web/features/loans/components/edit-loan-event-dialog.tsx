@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useMemo, useTransition } from "react";
 import { toast } from "sonner";
-import { type Resolver, Controller, useForm } from "react-hook-form";
+import { type Resolver, Controller, useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -29,6 +30,7 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { NumberInput } from "@/components/ui/number-input";
+import { PrincipalOnlyField } from "@/features/loans/components/principal-only-field";
 import {
   loanDisbursementSchema,
   type LoanDisbursementValues,
@@ -59,6 +61,8 @@ export function EditLoanEventDialog({
       description: entry.description ?? "",
       notes: entry.notes ?? "",
       interestRate: entry.interestRate,
+      firstInterestOn: entry.firstInterestOn ?? "",
+      principalOnly: entry.principalOnly,
       isSale: entry.isSale,
     }),
     [
@@ -67,6 +71,8 @@ export function EditLoanEventDialog({
       entry.description,
       entry.notes,
       entry.interestRate,
+      entry.firstInterestOn,
+      entry.principalOnly,
       entry.isSale,
     ],
   );
@@ -79,6 +85,10 @@ export function EditLoanEventDialog({
     values: defaults,
   });
 
+  const interestRate = useWatch({
+    control: form.control,
+    name: "interestRate",
+  });
   const [isPending, startTransition] = useTransition();
 
   function onSubmit(values: LoanDisbursementValues) {
@@ -249,6 +259,35 @@ export function EditLoanEventDialog({
                 )}
               />
             )}
+            {!isPayment && Number(interestRate) > 0 && (
+              <Controller
+                control={form.control}
+                name="firstInterestOn"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="ee-first-interest">
+                      Primer corte de interés{" "}
+                      <span className="font-normal text-muted-foreground">
+                        (opc.)
+                      </span>
+                    </FieldLabel>
+                    <DatePicker
+                      id="ee-first-interest"
+                      value={field.value ?? ""}
+                      onChange={field.onChange}
+                      placeholder="Un mes después del préstamo"
+                      aria-invalid={fieldState.invalid}
+                    />
+                    <FieldDescription>
+                      Se repite cada mes el mismo día.
+                    </FieldDescription>
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
+            )}
             {isPayment && (
               <Controller
                 control={form.control}
@@ -271,6 +310,19 @@ export function EditLoanEventDialog({
                       <FieldError errors={[fieldState.error]} />
                     )}
                   </Field>
+                )}
+              />
+            )}
+            {isPayment && entry.interestRate > 0 && (
+              <Controller
+                control={form.control}
+                name="principalOnly"
+                render={({ field }) => (
+                  <PrincipalOnlyField
+                    checked={field.value ?? false}
+                    id="ee-principal-only"
+                    onCheckedChange={field.onChange}
+                  />
                 )}
               />
             )}

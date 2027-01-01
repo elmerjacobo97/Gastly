@@ -313,6 +313,7 @@ export type Database = {
           amount: number;
           created_at: string;
           description: string | null;
+          first_interest_on: string | null;
           id: string;
           interest_rate: number;
           is_sale: boolean;
@@ -324,6 +325,7 @@ export type Database = {
           amount: number;
           created_at?: string;
           description?: string | null;
+          first_interest_on?: string | null;
           id?: string;
           interest_rate?: number;
           is_sale?: boolean;
@@ -335,6 +337,7 @@ export type Database = {
           amount?: number;
           created_at?: string;
           description?: string | null;
+          first_interest_on?: string | null;
           id?: string;
           interest_rate?: number;
           is_sale?: boolean;
@@ -361,6 +364,7 @@ export type Database = {
           loan_id: string;
           notes: string | null;
           occurred_on: string;
+          principal_only: boolean;
         };
         Insert: {
           amount: number;
@@ -370,6 +374,7 @@ export type Database = {
           loan_id: string;
           notes?: string | null;
           occurred_on: string;
+          principal_only?: boolean;
         };
         Update: {
           amount?: number;
@@ -379,6 +384,7 @@ export type Database = {
           loan_id?: string;
           notes?: string | null;
           occurred_on?: string;
+          principal_only?: boolean;
         };
         Relationships: [
           {

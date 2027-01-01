@@ -9,6 +9,7 @@ export type SettlementItem = {
   amount: number;
   description: string | null;
   isSale: boolean;
+  hasInterest: boolean;
 };
 
 export type LoanSettlement = {
@@ -42,7 +43,7 @@ export function settlementDateError(
     : null;
 }
 
-// Interest accrues daily, so the amounts depend on the payment date.
+// Interest is charged on monthly cuts, so the amounts depend on the payment date.
 export function buildSettlement(
   loan: Loan,
   occurredOn: string,
@@ -63,6 +64,7 @@ export function buildSettlement(
       amount: outstandingById.get(disbursement.id) ?? 0,
       description: disbursement.description,
       isSale: disbursement.isSale,
+      hasInterest: disbursement.interestRate > 0,
     }))
     .filter((item) => item.amount > 0);
 

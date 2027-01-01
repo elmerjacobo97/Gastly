@@ -6,8 +6,9 @@ function disbursement(
   amount: number,
   occurredOn: string,
   interestRate = 0,
+  firstInterestOn: string | null = null,
 ) {
-  return { id, amount, occurredOn, interestRate };
+  return { id, amount, occurredOn, interestRate, firstInterestOn };
 }
 
 function payment(
@@ -27,191 +28,165 @@ describe("computeLoanInterest", () => {
       totalDue: 0,
       unappliedAmount: 0,
       disbursements: [],
+      payments: [],
     });
   });
 
-  it("accrues a monthly rate over a 30 day period", () => {
-    const result = computeLoanInterest(
-      [disbursement("d1", 1000, "2026-01-01", 10)],
-      [],
-      "2026-01-31",
-    );
+  it("charges a full month on each cut and nothing in between", () => {
+    const loans = [disbursement("d1", 1000, "2026-01-15", 10)];
+    const interestOn = (asOf: string) =>
+      computeLoanInterest(loans, [], asOf).accruedInterest;
 
-    expect(result).toEqual({
+    expect(interestOn("2026-02-14")).toBe(0);
+    expect(interestOn("2026-02-15")).toBe(100);
+    expect(interestOn("2026-03-14")).toBe(100);
+    expect(interestOn("2026-03-15")).toBe(200);
+  });
+
+  it("clamps the cut to the last day of shorter months", () => {
+    const loans = [disbursement("d1", 1000, "2026-01-31", 10)];
+
+    expect(computeLoanInterest(loans, [], "2026-02-28")).toMatchObject({
       accruedInterest: 100,
-      outstandingPrincipal: 1000,
-      totalDue: 1100,
-      unappliedAmount: 0,
-      disbursements: [{ id: "d1", outstanding: 1100 }],
+      disbursements: [{ nextInterestOn: "2026-03-31" }],
     });
   });
 
-  it("uses a 30 day month regardless of calendar length", () => {
-    const result = computeLoanInterest(
-      [disbursement("d1", 1000, "2026-02-01", 10)],
-      [],
-      "2026-03-03",
-    );
+  it("starts on the first cut and keeps earlier payments as principal", () => {
+    const loans = [disbursement("d1", 2800, "2025-01-24", 1, "2026-10-20")];
+    const payments = [
+      payment("p1", "d1", 300, "2026-05-21"),
+      payment("p2", "d1", 300, "2026-07-05"),
+      payment("p3", "d1", 300, "2026-10-19"),
+    ];
 
-    expect(result.accruedInterest).toBe(100);
-    expect(result.totalDue).toBe(1100);
-  });
-
-  it("accrues nothing when the rate is zero", () => {
-    const result = computeLoanInterest(
-      [disbursement("d1", 500, "2026-01-01", 0)],
-      [],
-      "2026-06-30",
-    );
-
-    expect(result).toEqual({
-      accruedInterest: 0,
-      outstandingPrincipal: 500,
-      totalDue: 500,
+    expect(computeLoanInterest(loans, payments, "2027-01-01")).toEqual({
+      accruedInterest: 57,
+      outstandingPrincipal: 1900,
+      totalDue: 1957,
       unappliedAmount: 0,
-      disbursements: [{ id: "d1", outstanding: 500 }],
+      disbursements: [
+        {
+          id: "d1",
+          outstanding: 1957,
+          interest: 57,
+          nextInterestOn: "2027-01-20",
+        },
+      ],
+      payments: [
+        { id: "p1", interestPaid: 0 },
+        { id: "p2", interestPaid: 0 },
+        { id: "p3", interestPaid: 0 },
+      ],
     });
+    expect(
+      computeLoanInterest(loans, payments, "2027-01-20").accruedInterest,
+    ).toBe(76);
   });
 
-  it("accrues nothing on a zero amount disbursement", () => {
+  it("closes the cycle when a payment on the cut covers its interest", () => {
     const result = computeLoanInterest(
-      [disbursement("d0", 0, "2026-01-01", 10)],
-      [],
-      "2026-01-31",
-    );
-
-    expect(result).toEqual({
-      accruedInterest: 0,
-      outstandingPrincipal: 0,
-      totalDue: 0,
-      unappliedAmount: 0,
-      disbursements: [{ id: "d0", outstanding: 0 }],
-    });
-  });
-
-  it("accrues nothing when asOf equals the disbursement date", () => {
-    const result = computeLoanInterest(
-      [disbursement("d1", 1000, "2026-01-15", 10)],
-      [],
-      "2026-01-15",
+      [disbursement("d1", 1900, "2026-01-20", 1)],
+      [payment("p1", "d1", 19, "2026-02-20")],
+      "2026-02-20",
     );
 
     expect(result.accruedInterest).toBe(0);
-    expect(result.totalDue).toBe(1000);
+    expect(result.outstandingPrincipal).toBe(1900);
+    expect(result.payments).toEqual([{ id: "p1", interestPaid: 19 }]);
   });
 
-  it("rounds accrued interest to two decimals", () => {
-    const result = computeLoanInterest(
-      [disbursement("d1", 100, "2026-01-01", 5)],
-      [],
-      "2026-01-02",
-    );
-
-    expect(result.accruedInterest).toBe(0.17);
-    expect(result.totalDue).toBe(100.17);
-  });
-
-  it("accrues per bucket and accumulates rounded amounts", () => {
-    const result = computeLoanInterest(
-      [
-        disbursement("a", 100, "2026-01-01", 5),
-        disbursement("b", 100, "2026-01-02", 5),
-      ],
-      [],
-      "2026-01-03",
-    );
-
-    expect(result.accruedInterest).toBe(0.51);
-    expect(result.outstandingPrincipal).toBe(200);
-  });
-
-  it("applies a payment to interest first", () => {
+  it("applies the rest of a payment to principal and lowers the next cut", () => {
     const result = computeLoanInterest(
       [disbursement("d1", 1000, "2026-01-01", 10)],
-      [payment("p1", "d1", 50, "2026-01-31")],
-      "2026-01-31",
+      [payment("p1", "d1", 600, "2026-02-01")],
+      "2026-03-01",
     );
 
-    expect(result).toEqual({
-      accruedInterest: 50,
-      outstandingPrincipal: 1000,
-      totalDue: 1050,
-      unappliedAmount: 0,
-      disbursements: [{ id: "d1", outstanding: 1050 }],
+    expect(result.outstandingPrincipal).toBe(500);
+    expect(result.accruedInterest).toBe(50);
+    expect(result.payments).toEqual([{ id: "p1", interestPaid: 100 }]);
+  });
+
+  it("keeps the interest pending after a principal only payment", () => {
+    const result = computeLoanInterest(
+      [disbursement("d1", 2200, "2025-01-24", 1, "2026-10-20")],
+      [{ ...payment("p1", "d1", 300, "2026-10-22"), principalOnly: true }],
+      "2027-01-01",
+    );
+
+    expect(result).toMatchObject({
+      outstandingPrincipal: 1900,
+      accruedInterest: 60,
+      totalDue: 1960,
+      payments: [{ id: "p1", interestPaid: 0 }],
     });
   });
 
-  it("applies the remainder of a payment to principal", () => {
-    const result = computeLoanInterest(
-      [disbursement("d1", 1000, "2026-01-01", 10)],
-      [payment("p1", "d1", 150, "2026-01-31")],
-      "2026-01-31",
-    );
-
-    expect(result).toEqual({
+  it("charges nothing when the rate is zero or the loan is paid", () => {
+    expect(
+      computeLoanInterest(
+        [disbursement("d1", 500, "2026-01-01")],
+        [],
+        "2026-06-30",
+      ),
+    ).toMatchObject({
       accruedInterest: 0,
-      outstandingPrincipal: 950,
-      totalDue: 950,
-      unappliedAmount: 0,
-      disbursements: [{ id: "d1", outstanding: 950 }],
+      disbursements: [{ nextInterestOn: null }],
     });
+    expect(
+      computeLoanInterest(
+        [disbursement("d1", 500, "2026-01-01", 10)],
+        [payment("p1", "d1", 500, "2026-01-20")],
+        "2026-06-30",
+      ).totalDue,
+    ).toBe(0);
+  });
+
+  it("rounds each cut to two decimals", () => {
+    const result = computeLoanInterest(
+      [disbursement("d1", 33.33, "2026-01-01", 5)],
+      [],
+      "2026-03-01",
+    );
+
+    expect(result.accruedInterest).toBe(3.34);
   });
 
   it("tracks payments beyond the debt as unapplied", () => {
     const result = computeLoanInterest(
-      [disbursement("d1", 1000, "2026-01-01", 0)],
+      [disbursement("d1", 1000, "2026-01-01")],
       [payment("p1", "d1", 1200, "2026-01-31")],
       "2026-01-31",
     );
 
-    expect(result).toEqual({
-      accruedInterest: 0,
-      outstandingPrincipal: 0,
-      totalDue: 0,
-      unappliedAmount: 200,
-      disbursements: [{ id: "d1", outstanding: 0 }],
-    });
+    expect(result.totalDue).toBe(0);
+    expect(result.unappliedAmount).toBe(200);
   });
 
-  it("tracks payments to unknown disbursements as unapplied", () => {
+  it("tracks payments to unknown or later disbursements as unapplied", () => {
     const result = computeLoanInterest(
-      [disbursement("d1", 1000, "2026-01-01", 0)],
-      [payment("p1", "ghost", 300, "2026-01-10")],
+      [disbursement("d1", 1000, "2026-01-10")],
+      [
+        payment("p1", "ghost", 300, "2026-01-10"),
+        payment("p2", "d1", 100, "2026-01-05"),
+      ],
       "2026-01-31",
     );
 
     expect(result.outstandingPrincipal).toBe(1000);
-    expect(result.unappliedAmount).toBe(300);
-    expect(result.totalDue).toBe(1000);
+    expect(result.unappliedAmount).toBe(400);
   });
 
   it("processes same day disbursement before payment", () => {
     const result = computeLoanInterest(
       [disbursement("d1", 1000, "2026-01-01", 10)],
       [payment("p1", "d1", 100, "2026-01-01")],
-      "2026-01-31",
+      "2026-02-01",
     );
 
-    expect(result).toEqual({
-      accruedInterest: 90,
-      outstandingPrincipal: 900,
-      totalDue: 990,
-      unappliedAmount: 0,
-      disbursements: [{ id: "d1", outstanding: 990 }],
-    });
-  });
-
-  it("tracks a payment dated before its disbursement as unapplied", () => {
-    const result = computeLoanInterest(
-      [disbursement("d1", 1000, "2026-01-10", 10)],
-      [payment("p1", "d1", 100, "2026-01-05")],
-      "2026-01-31",
-    );
-
-    expect(result.accruedInterest).toBe(70);
-    expect(result.outstandingPrincipal).toBe(1000);
-    expect(result.unappliedAmount).toBe(100);
-    expect(result.totalDue).toBe(1070);
+    expect(result.outstandingPrincipal).toBe(900);
+    expect(result.accruedInterest).toBe(90);
   });
 
   it("ignores movements after asOf", () => {
@@ -221,34 +196,22 @@ describe("computeLoanInterest", () => {
       "2026-01-15",
     );
 
-    expect(result).toEqual({
-      accruedInterest: 0,
-      outstandingPrincipal: 0,
-      totalDue: 0,
-      unappliedAmount: 0,
-      disbursements: [],
-    });
+    expect(result.totalDue).toBe(0);
+    expect(result.disbursements).toEqual([]);
   });
 
-  it("accrues each bucket independently when paying only one", () => {
+  it("charges each disbursement independently when paying only one", () => {
     const result = computeLoanInterest(
       [
         disbursement("a", 1000, "2026-01-01", 10),
         disbursement("b", 1000, "2026-01-01", 10),
       ],
-      [payment("p1", "b", 50, "2026-01-31")],
-      "2026-01-31",
+      [payment("p1", "b", 50, "2026-02-01")],
+      "2026-02-01",
     );
 
-    expect(result).toEqual({
-      accruedInterest: 150,
-      outstandingPrincipal: 2000,
-      totalDue: 2150,
-      unappliedAmount: 0,
-      disbursements: [
-        { id: "a", outstanding: 1100 },
-        { id: "b", outstanding: 1050 },
-      ],
-    });
+    expect(result.disbursements.map((item) => item.outstanding)).toEqual([
+      1100, 1050,
+    ]);
   });
 });

@@ -45,7 +45,9 @@ export function paidPercent(group: LoanPersonGroup, currency: LoanCurrency) {
   );
   if (lentTotal <= 0) return 0;
   const paidTotal = sum(
-    balances.flatMap((loan) => loan.payments.map((item) => item.amount)),
+    balances.flatMap((loan) =>
+      loan.payments.map((item) => item.amount - item.interestAmount),
+    ),
   );
   return Math.min(100, Math.round((paidTotal / lentTotal) * 100));
 }
@@ -113,6 +115,11 @@ export function flattenLoanMovements(loans: Loan[]): LoanMovementRow[] {
         notes: disbursement.notes,
         isSettled: disbursement.outstandingAmount <= 0,
         pendingAmount: disbursement.outstandingAmount,
+        pendingInterest: disbursement.pendingInterest,
+        interestPaid: 0,
+        principalOnly: false,
+        firstInterestOn: disbursement.firstInterestOn,
+        nextInterestOn: disbursement.nextInterestOn,
         interestRate: disbursement.interestRate,
         isSale: disbursement.isSale,
       })),
@@ -134,7 +141,12 @@ export function flattenLoanMovements(loans: Loan[]): LoanMovementRow[] {
           notes: payment.notes,
           isSettled: loan.isSettled,
           pendingAmount: 0,
-          interestRate: 0,
+          pendingInterest: 0,
+          interestPaid: payment.interestAmount,
+          principalOnly: payment.principalOnly,
+          firstInterestOn: null,
+          nextInterestOn: null,
+          interestRate: disbursement?.interestRate ?? 0,
           isSale: disbursement?.isSale ?? false,
         };
       }),

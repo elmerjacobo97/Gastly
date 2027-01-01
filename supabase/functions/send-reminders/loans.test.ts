@@ -28,6 +28,7 @@ const disbursement = (
   amount,
   occurred_on: "2026-11-23",
   interest_rate: interestRate,
+  first_interest_on: null,
 });
 
 const payment = (loanId: string, amount: number): LoanPaymentRow => ({
@@ -36,6 +37,7 @@ const payment = (loanId: string, amount: number): LoanPaymentRow => ({
   disbursement_id: `d-${loanId}`,
   amount,
   occurred_on: "2026-12-01",
+  principal_only: false,
 });
 
 function assertNets(actual: { net: number }[], expected: number[]) {

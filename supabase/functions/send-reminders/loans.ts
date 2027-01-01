@@ -22,6 +22,7 @@ export type DisbursementRow = {
   amount: number;
   occurred_on: string;
   interest_rate: number;
+  first_interest_on: string | null;
 };
 
 export type LoanPaymentRow = {
@@ -30,6 +31,7 @@ export type LoanPaymentRow = {
   disbursement_id: string;
   amount: number;
   occurred_on: string;
+  principal_only: boolean;
 };
 
 /** `net` is positive when the person owes the user. */
@@ -59,6 +61,7 @@ function pendingAmount(
         amount: Number(row.amount),
         occurredOn: row.occurred_on,
         interestRate: Number(row.interest_rate ?? 0),
+        firstInterestOn: row.first_interest_on,
       })),
     payments
       .filter((row) => row.loan_id === loan.id)
@@ -67,6 +70,7 @@ function pendingAmount(
         disbursementId: row.disbursement_id,
         amount: Number(row.amount),
         occurredOn: row.occurred_on,
+        principalOnly: row.principal_only,
       })),
     today,
   ).totalDue;
@@ -165,12 +169,16 @@ async function loadLoanReminders(
   const [disbursementsResult, paymentsResult] = await Promise.all([
     supabase
       .from("loan_disbursements")
-      .select("id, loan_id, amount, occurred_on, interest_rate")
+      .select(
+        "id, loan_id, amount, occurred_on, interest_rate, first_interest_on",
+      )
       .in("loan_id", loanIds)
       .overrideTypes<DisbursementRow[], { merge: false }>(),
     supabase
       .from("loan_payments")
-      .select("id, loan_id, disbursement_id, amount, occurred_on")
+      .select(
+        "id, loan_id, disbursement_id, amount, occurred_on, principal_only",
+      )
       .in("loan_id", loanIds)
       .overrideTypes<LoanPaymentRow[], { merge: false }>(),
   ]);

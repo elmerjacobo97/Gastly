@@ -32,6 +32,8 @@ import {
 } from "@/features/loans/lib/loan-settlement";
 import { getLoans } from "@/features/loans/server/queries";
 
+const OFFSET_NOTE = "Compensación";
+
 async function requireUser() {
   const supabase = await createClient();
   const {
@@ -65,7 +67,9 @@ async function validateLoanPayment(
 ) {
   const { data: disbursement, error: disbursementError } = await supabase
     .from("loan_disbursements")
-    .select("id, amount, occurred_on, interest_rate, description, is_sale")
+    .select(
+      "id, amount, occurred_on, interest_rate, first_interest_on, description, is_sale",
+    )
     .eq("id", disbursementId)
     .single();
 
@@ -78,7 +82,7 @@ async function validateLoanPayment(
 
   let paymentsQuery = supabase
     .from("loan_payments")
-    .select("id, disbursement_id, amount, occurred_on")
+    .select("id, disbursement_id, amount, occurred_on, principal_only")
     .eq("disbursement_id", disbursementId);
   if (excludedPaymentId) {
     paymentsQuery = paymentsQuery.neq("id", excludedPaymentId);
@@ -92,12 +96,14 @@ async function validateLoanPayment(
     disbursementId: payment.disbursement_id,
     amount: Number(payment.amount),
     occurredOn: payment.occurred_on,
+    principalOnly: payment.principal_only,
   }));
   paymentInputs.push({
     id: excludedPaymentId ?? "new-payment",
     disbursementId,
     amount: values.amount,
     occurredOn: values.occurredOn,
+    principalOnly: values.principalOnly ?? false,
   });
   const asOf = paymentInputs.reduce(
     (latest, payment) =>
@@ -111,6 +117,7 @@ async function validateLoanPayment(
         amount: Number(disbursement.amount),
         occurredOn: disbursement.occurred_on,
         interestRate: Number(disbursement.interest_rate ?? 0),
+        firstInterestOn: disbursement.first_interest_on,
       },
     ],
     paymentInputs,
@@ -118,7 +125,11 @@ async function validateLoanPayment(
   );
 
   if (summary.unappliedAmount > 0) {
-    throw new Error("El monto supera el saldo pendiente de este préstamo.");
+    throw new Error(
+      values.principalOnly
+        ? "El monto supera el capital pendiente de este préstamo."
+        : "El monto supera el saldo pendiente de este préstamo.",
+    );
   }
 
   return disbursement;
@@ -132,26 +143,35 @@ type SaleIncome = {
   notes?: string;
 };
 
+async function ensureIncomeCategory(
+  supabase: ServerClient,
+  userId: string,
+  name: string,
+) {
+  const { data, error } = await supabase
+    .from("categories")
+    .upsert(
+      { user_id: userId, name, type: "income" },
+      { onConflict: "user_id,type,name" },
+    )
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  return data.id;
+}
+
 async function createSaleIncomes(
   supabase: ServerClient,
   userId: string,
   loan: { personName: string; currency: string },
   sales: SaleIncome[],
 ) {
-  const { data: category, error: categoryError } = await supabase
-    .from("categories")
-    .upsert(
-      { user_id: userId, name: "Ventas", type: "income" },
-      { onConflict: "user_id,type,name" },
-    )
-    .select("id")
-    .single();
-  if (categoryError) throw new Error(categoryError.message);
+  const categoryId = await ensureIncomeCategory(supabase, userId, "Ventas");
 
   const { error } = await supabase.from("transactions").insert(
     sales.map((sale) => ({
       user_id: userId,
-      category_id: category.id,
+      category_id: categoryId,
       type: "income" as const,
       amount: sale.amount,
       currency: loan.currency,
@@ -164,6 +184,146 @@ async function createSaleIncomes(
     })),
   );
   if (error) throw new Error(error.message);
+}
+
+/**
+ * Keeps one income per payment for the interest it covered. Changing a payment
+ * or the rate can move the split of later payments, so all are recalculated.
+ */
+async function syncInterestIncomes(
+  supabase: ServerClient,
+  userId: string,
+  disbursementId: string,
+) {
+  const { data: disbursement, error: disbursementError } = await supabase
+    .from("loan_disbursements")
+    .select(
+      "id, amount, occurred_on, interest_rate, first_interest_on, description, is_sale, loans(direction, person_name, currency)",
+    )
+    .eq("id", disbursementId)
+    .single();
+  if (disbursementError) throw new Error(disbursementError.message);
+  const loan = disbursement.loans;
+  // Sales already record the full payment, interest included, as income.
+  if (!loan || loan.direction !== "lent" || disbursement.is_sale) return;
+
+  const { data: payments, error: paymentsError } = await supabase
+    .from("loan_payments")
+    .select("id, amount, occurred_on, notes, principal_only")
+    .eq("disbursement_id", disbursementId);
+  if (paymentsError) throw new Error(paymentsError.message);
+  if (payments.length === 0) return;
+
+  const { data: incomes, error: incomesError } = await supabase
+    .from("transactions")
+    .select("id, amount, occurred_on, loan_payment_id")
+    .in(
+      "loan_payment_id",
+      payments.map((payment) => payment.id),
+    );
+  if (incomesError) throw new Error(incomesError.message);
+
+  const lastPaymentOn = payments.reduce(
+    (latest, payment) =>
+      payment.occurred_on > latest ? payment.occurred_on : latest,
+    disbursement.occurred_on,
+  );
+  const summary = computeLoanInterest(
+    [
+      {
+        id: disbursement.id,
+        amount: Number(disbursement.amount),
+        occurredOn: disbursement.occurred_on,
+        interestRate: Number(disbursement.interest_rate),
+        firstInterestOn: disbursement.first_interest_on,
+      },
+    ],
+    payments.map((payment) => ({
+      id: payment.id,
+      disbursementId,
+      amount: Number(payment.amount),
+      occurredOn: payment.occurred_on,
+      principalOnly: payment.principal_only,
+    })),
+    lastPaymentOn,
+  );
+  const interestByPayment = new Map(
+    summary.payments.map((item) => [item.id, item.interestPaid]),
+  );
+  const incomeByPayment = new Map(
+    incomes.map((income) => [income.loan_payment_id, income]),
+  );
+
+  const missing: typeof payments = [];
+  const changed: { id: string; amount: number; occurredOn: string }[] = [];
+  const staleIncomeIds: string[] = [];
+  for (const payment of payments) {
+    // Offsets settle debts without cash, so they are not income.
+    const interest =
+      payment.notes === OFFSET_NOTE
+        ? 0
+        : (interestByPayment.get(payment.id) ?? 0);
+    const income = incomeByPayment.get(payment.id);
+    if (interest <= 0) {
+      if (income) staleIncomeIds.push(income.id);
+    } else if (!income) {
+      missing.push({ ...payment, amount: interest });
+    } else if (
+      Number(income.amount) !== interest ||
+      income.occurred_on !== payment.occurred_on
+    ) {
+      changed.push({
+        id: income.id,
+        amount: interest,
+        occurredOn: payment.occurred_on,
+      });
+    }
+  }
+
+  const updates = await Promise.all(
+    changed.map((income) =>
+      supabase
+        .from("transactions")
+        .update({ amount: income.amount, occurred_on: income.occurredOn })
+        .eq("id", income.id),
+    ),
+  );
+  const updateError = updates.find((result) => result.error)?.error;
+  if (updateError) throw new Error(updateError.message);
+
+  if (staleIncomeIds.length > 0) {
+    const { error } = await supabase
+      .from("transactions")
+      .delete()
+      .in("id", staleIncomeIds);
+    if (error) throw new Error(error.message);
+  }
+  if (missing.length === 0) return;
+
+  const categoryId = await ensureIncomeCategory(supabase, userId, "Intereses");
+  const { error } = await supabase.from("transactions").insert(
+    missing.map((payment) => ({
+      user_id: userId,
+      category_id: categoryId,
+      type: "income" as const,
+      amount: payment.amount,
+      currency: loan.currency,
+      description: disbursement.description
+        ? `Interés de ${loan.person_name}: ${disbursement.description}`
+        : `Interés de ${loan.person_name}`,
+      occurred_on: payment.occurred_on,
+      notes: payment.notes,
+      loan_payment_id: payment.id,
+    })),
+  );
+  if (error) throw new Error(error.message);
+}
+
+function firstInterestDate(values: {
+  interestRate: number;
+  firstInterestOn?: string;
+}) {
+  return values.interestRate > 0 ? values.firstInterestOn || null : null;
 }
 
 async function syncLoanTotals(supabase: ServerClient, loanId: string) {
@@ -213,6 +373,7 @@ export async function createLoan(rawValues: LoanValues): Promise<void> {
       occurred_on: values.loanedOn,
       description: values.description || null,
       interest_rate: values.interestRate ?? 0,
+      first_interest_on: firstInterestDate(values),
       is_sale: values.isSale,
     });
     if (error) throw new Error(error.message);
@@ -257,6 +418,7 @@ export async function createLoan(rawValues: LoanValues): Promise<void> {
       occurred_on: values.loanedOn,
       description: values.description || null,
       interest_rate: values.interestRate ?? 0,
+      first_interest_on: firstInterestDate(values),
       is_sale: values.isSale,
     });
 
@@ -325,6 +487,7 @@ export async function recordLoanPayment(
       amount: values.amount,
       occurred_on: values.occurredOn,
       notes: values.notes || null,
+      principal_only: values.principalOnly ?? false,
     })
     .select("id")
     .single();
@@ -333,7 +496,15 @@ export async function recordLoanPayment(
   }
 
   if (!disbursement.is_sale) {
-    revalidateLoans();
+    if (Number(disbursement.interest_rate) > 0) {
+      try {
+        await syncInterestIncomes(supabase, userId, disbursementId);
+      } catch (incomeError) {
+        await supabase.from("loan_payments").delete().eq("id", payment.id);
+        throw incomeError;
+      }
+    }
+    revalidateLoansAndIncome();
     return;
   }
 
@@ -415,13 +586,17 @@ export async function settleLoan(
       },
     ];
   });
-  if (sales.length === 0) {
-    revalidateLoans();
-    return;
-  }
+  const interestItems = items.filter((item) => item.hasInterest);
 
   try {
-    await createSaleIncomes(supabase, userId, loan, sales);
+    if (sales.length > 0) {
+      await createSaleIncomes(supabase, userId, loan, sales);
+    }
+    await Promise.all(
+      interestItems.map((item) =>
+        syncInterestIncomes(supabase, userId, item.disbursementId),
+      ),
+    );
   } catch (incomeError) {
     const { error: rollbackError } = await supabase
       .from("loan_payments")
@@ -475,7 +650,7 @@ export async function compensateLoans(
       disbursement_id: allocation.disbursementId,
       amount: allocation.amount,
       occurred_on: occurredOn,
-      notes: "Compensación",
+      notes: OFFSET_NOTE,
     })),
   );
 
@@ -490,7 +665,7 @@ export async function updateLoanPayment(
 ): Promise<void> {
   const id = parseOrThrow(loanPaymentIdSchema, rawId);
   const values = parseOrThrow(loanPaymentSchema, rawValues);
-  const { supabase } = await requireUser();
+  const { supabase, userId } = await requireUser();
 
   const { data: payment, error: paymentError } = await supabase
     .from("loan_payments")
@@ -501,7 +676,12 @@ export async function updateLoanPayment(
     throw new Error(paymentError?.message ?? "Devolución no encontrada.");
   }
 
-  await validateLoanPayment(supabase, payment.disbursement_id, values, id);
+  const disbursement = await validateLoanPayment(
+    supabase,
+    payment.disbursement_id,
+    values,
+    id,
+  );
 
   const { error } = await supabase
     .from("loan_payments")
@@ -509,24 +689,37 @@ export async function updateLoanPayment(
       amount: values.amount,
       occurred_on: values.occurredOn,
       notes: values.notes || null,
+      principal_only: values.principalOnly ?? false,
     })
     .eq("id", id);
   if (error) throw new Error(error.message);
 
-  const { error: incomeError } = await supabase
-    .from("transactions")
-    .update({ amount: values.amount, occurred_on: values.occurredOn })
-    .eq("loan_payment_id", id);
-  if (incomeError) throw new Error(incomeError.message);
+  if (disbursement.is_sale) {
+    const { error: incomeError } = await supabase
+      .from("transactions")
+      .update({ amount: values.amount, occurred_on: values.occurredOn })
+      .eq("loan_payment_id", id);
+    if (incomeError) throw new Error(incomeError.message);
+  } else if (Number(disbursement.interest_rate) > 0) {
+    await syncInterestIncomes(supabase, userId, payment.disbursement_id);
+  }
   revalidateLoansAndIncome();
 }
 
 export async function deleteLoanPayment(rawId: string): Promise<void> {
   const id = parseOrThrow(loanPaymentIdSchema, rawId);
-  const { supabase } = await requireUser();
+  const { supabase, userId } = await requireUser();
 
-  const { error } = await supabase.from("loan_payments").delete().eq("id", id);
+  const { data: payment, error } = await supabase
+    .from("loan_payments")
+    .delete()
+    .eq("id", id)
+    .select("disbursement_id, loan_disbursements(interest_rate)")
+    .maybeSingle();
   if (error) throw new Error(error.message);
+  if (payment && Number(payment.loan_disbursements?.interest_rate ?? 0) > 0) {
+    await syncInterestIncomes(supabase, userId, payment.disbursement_id);
+  }
   revalidateLoansAndIncome();
 }
 
@@ -536,11 +729,11 @@ export async function updateLoanDisbursement(
 ): Promise<void> {
   const id = parseOrThrow(loanDisbursementIdSchema, rawId);
   const values = parseOrThrow(loanDisbursementSchema, rawValues);
-  const { supabase } = await requireUser();
+  const { supabase, userId } = await requireUser();
 
   const { data: row, error: fetchError } = await supabase
     .from("loan_disbursements")
-    .select("loan_id, is_sale, loans(direction)")
+    .select("loan_id, is_sale, interest_rate, loans(direction)")
     .eq("id", id)
     .single();
   if (fetchError || !row)
@@ -548,7 +741,7 @@ export async function updateLoanDisbursement(
 
   const { data: payments, error: paymentsError } = await supabase
     .from("loan_payments")
-    .select("id, disbursement_id, amount, occurred_on")
+    .select("id, disbursement_id, amount, occurred_on, principal_only")
     .eq("disbursement_id", id);
   if (paymentsError) throw new Error(paymentsError.message);
 
@@ -557,6 +750,7 @@ export async function updateLoanDisbursement(
     disbursementId: payment.disbursement_id,
     amount: Number(payment.amount),
     occurredOn: payment.occurred_on,
+    principalOnly: payment.principal_only,
   }));
   if (values.isSale !== row.is_sale) {
     if (paymentInputs.length > 0) {
@@ -581,6 +775,7 @@ export async function updateLoanDisbursement(
         amount: values.amount,
         occurredOn: values.occurredOn,
         interestRate: values.interestRate,
+        firstInterestOn: firstInterestDate(values),
       },
     ],
     paymentInputs,
@@ -597,13 +792,17 @@ export async function updateLoanDisbursement(
       occurred_on: values.occurredOn,
       description: values.description || null,
       interest_rate: values.interestRate ?? 0,
+      first_interest_on: firstInterestDate(values),
       is_sale: values.isSale,
     })
     .eq("id", id);
   if (error) throw new Error(error.message);
 
   await syncLoanTotals(supabase, row.loan_id);
-  revalidateLoans();
+  if (values.interestRate > 0 || Number(row.interest_rate ?? 0) > 0) {
+    await syncInterestIncomes(supabase, userId, id);
+  }
+  revalidateLoansAndIncome();
 }
 
 export async function deleteLoanDisbursement(rawId: string): Promise<void> {

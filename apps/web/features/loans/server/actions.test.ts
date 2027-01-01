@@ -211,6 +211,7 @@ describe("createLoan", () => {
       occurred_on: "2026-01-10",
       description: "Préstamo",
       interest_rate: 0,
+      first_interest_on: null,
       is_sale: false,
     });
     expect(revalidatePathMock).toHaveBeenCalledWith("/loans", "layout");
@@ -243,6 +244,7 @@ describe("createLoan", () => {
       occurred_on: "2026-01-10",
       description: "Préstamo",
       interest_rate: 0,
+      first_interest_on: null,
       is_sale: false,
     });
     expect(supabase.callsOn("loans", "update")[0]?.args[0]).toEqual({
@@ -403,6 +405,7 @@ describe("recordLoanPayment", () => {
       amount: 40,
       occurred_on: "2026-01-20",
       notes: null,
+      principal_only: false,
     });
     expect(revalidatePathMock).toHaveBeenCalledWith("/loans", "layout");
     expect(supabase.callsOn("transactions", "insert")).toHaveLength(0);
@@ -563,6 +566,7 @@ describe("updateLoanPayment", () => {
         amount: 100,
         occurred_on: "2026-01-10",
         interest_rate: 0,
+        is_sale: true,
       },
       error: null,
     });
@@ -587,6 +591,7 @@ describe("updateLoanPayment", () => {
       amount: 60,
       occurred_on: "2026-02-01",
       notes: null,
+      principal_only: false,
     });
     expect(supabase.callsOn("transactions", "update")[0]?.args[0]).toEqual({
       amount: 60,
@@ -710,6 +715,10 @@ describe("updateLoanDisbursement", () => {
       error: null,
     });
     supabase.queue("loans", { error: null });
+    supabase.queue("loan_disbursements", {
+      data: { loans: { direction: "lent" }, is_sale: false },
+    });
+    supabase.queue("loan_payments", { data: [] });
 
     await expect(
       updateLoanDisbursement(DISBURSEMENT_ID, validDisbursement),
@@ -721,6 +730,7 @@ describe("updateLoanDisbursement", () => {
       occurred_on: "2026-01-05",
       description: null,
       interest_rate: 2,
+      first_interest_on: null,
       is_sale: false,
     });
     expect(supabase.callsOn("loans", "update")[0]?.args[0]).toEqual({
@@ -903,6 +913,9 @@ function disbursement(id: string, loanId: string, outstanding: number) {
     interestRate: 0,
     isSale: false,
     outstandingAmount: outstanding,
+    pendingInterest: 0,
+    firstInterestOn: null,
+    nextInterestOn: null,
   };
 }
 
@@ -1050,5 +1063,177 @@ describe("settleLoan", () => {
       "No hay saldo pendiente.",
     );
     expect(supabase.callsOn("loan_payments", "insert")).toHaveLength(0);
+  });
+});
+
+describe("interest income", () => {
+  const interestDisbursement = {
+    id: DISBURSEMENT_ID,
+    amount: 1900,
+    occurred_on: "2026-01-20",
+    interest_rate: 1,
+    first_interest_on: null,
+    description: null,
+    is_sale: false,
+    loans: {
+      direction: "lent",
+      person_name: "Richard",
+      currency: "USD",
+    },
+  };
+  const values = { amount: 119, occurredOn: "2026-02-20", notes: "" };
+  const storedPayment = {
+    id: PAYMENT_ID,
+    amount: 119,
+    occurred_on: "2026-02-20",
+    notes: null,
+  };
+
+  function queuePayment() {
+    supabase.queue("loan_disbursements", { data: interestDisbursement });
+    supabase.queue("loan_payments", { data: [] });
+    supabase.queue("loan_payments", { data: { id: PAYMENT_ID } });
+    supabase.queue("loan_disbursements", { data: interestDisbursement });
+    supabase.queue("loan_payments", { data: [storedPayment] });
+    supabase.queue("transactions", { data: [] });
+    supabase.queue("categories", { data: { id: "cat-1" } });
+  }
+
+  it("records only the interest part of a payment", async () => {
+    queuePayment();
+    supabase.queue("transactions", { error: null });
+
+    await recordLoanPayment(LOAN_ID, DISBURSEMENT_ID, values);
+
+    expect(supabase.callsOn("categories", "upsert")[0]?.args[0]).toMatchObject({
+      name: "Intereses",
+    });
+    expect(supabase.callsOn("transactions", "insert")[0]?.args[0]).toEqual([
+      expect.objectContaining({
+        amount: 19,
+        currency: "USD",
+        type: "income",
+        description: "Interés de Richard",
+        loan_payment_id: PAYMENT_ID,
+      }),
+    ]);
+  });
+
+  it("records no income for a principal only payment", async () => {
+    supabase.queue("loan_disbursements", { data: interestDisbursement });
+    supabase.queue("loan_payments", { data: [] });
+    supabase.queue("loan_payments", { data: { id: PAYMENT_ID } });
+    supabase.queue("loan_disbursements", { data: interestDisbursement });
+    supabase.queue("loan_payments", {
+      data: [{ ...storedPayment, principal_only: true }],
+    });
+    supabase.queue("transactions", { data: [] });
+
+    await recordLoanPayment(LOAN_ID, DISBURSEMENT_ID, {
+      ...values,
+      principalOnly: true,
+    });
+
+    expect(
+      supabase.callsOn("loan_payments", "insert")[0]?.args[0],
+    ).toMatchObject({ principal_only: true });
+    expect(supabase.callsOn("transactions", "insert")).toHaveLength(0);
+  });
+
+  it("rejects a principal only payment above the principal", async () => {
+    supabase.queue("loan_disbursements", { data: interestDisbursement });
+    supabase.queue("loan_payments", { data: [] });
+
+    await expect(
+      recordLoanPayment(LOAN_ID, DISBURSEMENT_ID, {
+        ...values,
+        amount: 1910,
+        principalOnly: true,
+      }),
+    ).rejects.toThrow("El monto supera el capital pendiente");
+  });
+
+  it("removes the payment when its income fails", async () => {
+    queuePayment();
+    supabase.queue("transactions", { error: { message: "fallo" } });
+    supabase.queue("loan_payments", { error: null });
+
+    await expect(
+      recordLoanPayment(LOAN_ID, DISBURSEMENT_ID, values),
+    ).rejects.toThrow("fallo");
+
+    expect(supabase.callsOn("loan_payments", "delete")).toHaveLength(1);
+  });
+
+  it("updates the existing income when a payment changes", async () => {
+    supabase.queue("loan_payments", {
+      data: { disbursement_id: DISBURSEMENT_ID },
+    });
+    supabase.queue("loan_disbursements", { data: interestDisbursement });
+    supabase.queue("loan_payments", { data: [] });
+    supabase.queue("loan_payments", { error: null });
+    supabase.queue("loan_disbursements", { data: interestDisbursement });
+    supabase.queue("loan_payments", {
+      data: [{ ...storedPayment, amount: 10 }],
+    });
+    supabase.queue("transactions", {
+      data: [
+        {
+          id: "income-1",
+          amount: 19,
+          occurred_on: "2026-02-20",
+          loan_payment_id: PAYMENT_ID,
+        },
+      ],
+    });
+    supabase.queue("transactions", { error: null });
+
+    await updateLoanPayment(PAYMENT_ID, { ...values, amount: 10 });
+
+    expect(supabase.callsOn("transactions", "update")[0]?.args[0]).toEqual({
+      amount: 10,
+      occurred_on: "2026-02-20",
+    });
+    expect(supabase.callsOn("transactions", "insert")).toHaveLength(0);
+  });
+
+  it("removes the income when the rate is cleared", async () => {
+    supabase.queue("loan_disbursements", {
+      data: {
+        loan_id: LOAN_ID,
+        is_sale: false,
+        interest_rate: 1,
+        loans: { direction: "lent" },
+      },
+    });
+    supabase.queue("loan_payments", { data: [] });
+    supabase.queue("loan_disbursements", { error: null });
+    supabase.queue("loan_disbursements", { data: [] });
+    supabase.queue("loans", { error: null });
+    supabase.queue("loan_disbursements", {
+      data: { ...interestDisbursement, interest_rate: 0 },
+    });
+    supabase.queue("loan_payments", { data: [storedPayment] });
+    supabase.queue("transactions", {
+      data: [
+        {
+          id: "income-1",
+          amount: 19,
+          occurred_on: "2026-02-20",
+          loan_payment_id: PAYMENT_ID,
+        },
+      ],
+    });
+    supabase.queue("transactions", { error: null });
+
+    await updateLoanDisbursement(DISBURSEMENT_ID, {
+      ...validDisbursement,
+      interestRate: 0,
+    });
+
+    expect(supabase.callsOn("transactions", "in").at(-1)?.args).toEqual([
+      "id",
+      ["income-1"],
+    ]);
   });
 });

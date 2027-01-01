@@ -15,6 +15,8 @@ export type LoanPayment = {
   loanId: string;
   disbursementId: string;
   amount: number;
+  interestAmount: number;
+  principalOnly: boolean;
   occurredOn: string;
   notes: string | null;
 };
@@ -27,8 +29,11 @@ export type LoanDisbursement = {
   description: string | null;
   notes: string | null;
   interestRate: number;
+  firstInterestOn: string | null;
+  nextInterestOn: string | null;
   isSale: boolean;
   outstandingAmount: number;
+  pendingInterest: number;
 };
 
 export type Loan = {
@@ -81,4 +86,9 @@ export type LoanMovementRow = LoanHistoryEntry & {
   expectedOn: string | null;
   isSettled: boolean;
   pendingAmount: number;
+  pendingInterest: number;
+  interestPaid: number;
+  principalOnly: boolean;
+  firstInterestOn: string | null;
+  nextInterestOn: string | null;
 };

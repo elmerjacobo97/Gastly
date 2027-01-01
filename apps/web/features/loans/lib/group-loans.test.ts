@@ -116,6 +116,9 @@ describe("allocateOffset", () => {
     interestRate: 0,
     isSale: false,
     outstandingAmount,
+    pendingInterest: 0,
+    firstInterestOn: null,
+    nextInterestOn: null,
   });
 
   it("applies the amount to the oldest open disbursements first", () => {
@@ -164,6 +167,9 @@ describe("flattenLoanMovements", () => {
           interestRate: 5,
           isSale: false,
           outstandingAmount: 0,
+          pendingInterest: 0,
+          firstInterestOn: null,
+          nextInterestOn: null,
         },
         {
           id: "d-open",
@@ -175,6 +181,9 @@ describe("flattenLoanMovements", () => {
           interestRate: 8,
           isSale: false,
           outstandingAmount: 50,
+          pendingInterest: 0,
+          firstInterestOn: null,
+          nextInterestOn: null,
         },
       ],
       payments: [
@@ -183,6 +192,8 @@ describe("flattenLoanMovements", () => {
           loanId: "l1",
           disbursementId: "d-settled",
           amount: 30,
+          interestAmount: 0,
+          principalOnly: false,
           occurredOn: "2026-01-20",
           notes: null,
         },
@@ -191,6 +202,8 @@ describe("flattenLoanMovements", () => {
           loanId: "l1",
           disbursementId: "missing",
           amount: 10,
+          interestAmount: 0,
+          principalOnly: false,
           occurredOn: "2026-01-15",
           notes: null,
         },
@@ -228,7 +241,7 @@ describe("flattenLoanMovements", () => {
       description: "inicial",
       isSettled: false,
       pendingAmount: 0,
-      interestRate: 0,
+      interestRate: 5,
     });
 
     expect(rows[2]).toMatchObject({
@@ -250,6 +263,9 @@ describe("flattenLoanMovements", () => {
           interestRate: 0,
           isSale: false,
           outstandingAmount: 100,
+          pendingInterest: 0,
+          firstInterestOn: null,
+          nextInterestOn: null,
         },
       ],
       payments: [
@@ -258,6 +274,8 @@ describe("flattenLoanMovements", () => {
           loanId: "loan-1",
           disbursementId: "d1",
           amount: 10,
+          interestAmount: 0,
+          principalOnly: false,
           occurredOn: "2026-01-01",
           notes: null,
         },
@@ -285,6 +303,9 @@ describe("flattenLoanMovements", () => {
             interestRate: 0,
             isSale: false,
             outstandingAmount: 100,
+            pendingInterest: 0,
+            firstInterestOn: null,
+            nextInterestOn: null,
           },
         ],
       }),
@@ -302,6 +323,9 @@ describe("flattenLoanMovements", () => {
             interestRate: 0,
             isSale: false,
             outstandingAmount: 300,
+            pendingInterest: 0,
+            firstInterestOn: null,
+            nextInterestOn: null,
           },
         ],
       }),
@@ -313,13 +337,19 @@ describe("flattenLoanMovements", () => {
 });
 
 describe("paidPercent", () => {
-  it("returns paid share of disbursed amount for a currency", () => {
+  it("returns the principal paid share for a currency", () => {
     const [group] = groupLoansByPerson([
       makeLoan({
         disbursements: [
           { id: "d1", amount: 200 } as Loan["disbursements"][number],
         ],
-        payments: [{ id: "p1", amount: 50 } as Loan["payments"][number]],
+        payments: [
+          {
+            id: "p1",
+            amount: 60,
+            interestAmount: 10,
+          } as Loan["payments"][number],
+        ],
       }),
     ]);
 

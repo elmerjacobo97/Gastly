@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
 import { Loader2Icon } from "lucide-react";
 import { useEffect, useTransition } from "react";
-import { type Resolver, Controller, useForm } from "react-hook-form";
+import { type Resolver, Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
+import { PrincipalOnlyField } from "@/features/loans/components/principal-only-field";
 import {
   loanPaymentSchema,
   type LoanPaymentValues,
@@ -54,8 +55,21 @@ export function RecordPaymentDialog({
       amount: movement.pendingAmount,
       occurredOn: format(new Date(), "yyyy-MM-dd"),
       notes: "",
+      principalOnly: false,
     },
   });
+  const principalOnly = useWatch({
+    control: form.control,
+    name: "principalOnly",
+  });
+  const pendingPrincipal = movement.pendingAmount - movement.pendingInterest;
+
+  function handlePrincipalOnlyChange(checked: boolean) {
+    form.setValue("principalOnly", checked);
+    if (checked && Number(form.getValues("amount")) > pendingPrincipal) {
+      form.setValue("amount", pendingPrincipal, { shouldValidate: true });
+    }
+  }
 
   useEffect(() => {
     if (open) form.setValue("amount", movement.pendingAmount);
@@ -116,7 +130,11 @@ export function RecordPaymentDialog({
                       aria-invalid={fieldState.invalid}
                       id="lp-amount"
                       inputMode="decimal"
-                      max={movement.pendingAmount}
+                      max={
+                        principalOnly
+                          ? pendingPrincipal
+                          : movement.pendingAmount
+                      }
                       min="0"
                       placeholder="0.00"
                       step="0.01"
@@ -170,6 +188,46 @@ export function RecordPaymentDialog({
                 </Field>
               )}
             />
+            {movement.pendingInterest > 0 && (
+              <div className="flex items-center justify-between gap-3">
+                <FieldDescription>
+                  Interés{" "}
+                  {formatCurrency(movement.pendingInterest, movement.currency)}{" "}
+                  · Capital{" "}
+                  {formatCurrency(pendingPrincipal, movement.currency)}
+                  {!principalOnly && ". El pago cubre primero el interés."}
+                </FieldDescription>
+                <Button
+                  onClick={() => {
+                    form.setValue("principalOnly", false);
+                    form.setValue("amount", movement.pendingInterest, {
+                      shouldValidate: true,
+                    });
+                  }}
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                >
+                  Solo interés
+                </Button>
+              </div>
+            )}
+            {movement.interestRate > 0 && pendingPrincipal > 0 && (
+              <PrincipalOnlyField
+                checked={principalOnly ?? false}
+                id="lp-principal-only"
+                onCheckedChange={handlePrincipalOnlyChange}
+              />
+            )}
+            {isLent &&
+              !movement.isSale &&
+              !principalOnly &&
+              movement.pendingInterest > 0 && (
+                <FieldDescription>
+                  El interés se registrará como ingreso en Transacciones
+                  (categoría Intereses).
+                </FieldDescription>
+              )}
             {movement.isSale && (
               <FieldDescription>
                 Se registrará como ingreso en Transacciones (categoría Ventas).

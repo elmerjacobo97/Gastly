@@ -3,6 +3,11 @@ import { z } from "zod";
 import { LOAN_CURRENCIES } from "@/features/loans/types/loan-types";
 import { numberInput } from "@/lib/validation";
 
+const FIRST_INTEREST_ERROR = {
+  message: "El primer corte no puede ser anterior al préstamo.",
+  path: ["firstInterestOn"],
+};
+
 export const loanSchema = z
   .object({
     direction: z.enum(["lent", "borrowed"]),
@@ -19,6 +24,7 @@ export const loanSchema = z
         .min(0, "El interés no puede ser negativo.")
         .max(100, "El interés mensual no puede superar 100%."),
     ),
+    firstInterestOn: z.string().optional(),
     description: z.string().trim().optional(),
     expectedOn: z.string().optional(),
     loanedOn: z.string().min(1, "Selecciona la fecha del préstamo."),
@@ -27,7 +33,12 @@ export const loanSchema = z
   .refine((values) => !(values.isSale && values.direction === "borrowed"), {
     message: "Solo puedes registrar ventas que tú hiciste.",
     path: ["isSale"],
-  });
+  })
+  .refine(
+    (values) =>
+      !values.firstInterestOn || values.firstInterestOn >= values.loanedOn,
+    FIRST_INTEREST_ERROR,
+  );
 
 export type LoanValues = z.infer<typeof loanSchema>;
 
@@ -46,24 +57,35 @@ export const loanPaymentSchema = z.object({
   ),
   occurredOn: z.string().min(1, "Selecciona la fecha del pago."),
   notes: z.string().trim().optional(),
+  principalOnly: z.boolean().optional(),
 });
 
 export type LoanPaymentValues = z.infer<typeof loanPaymentSchema>;
 
-export const loanSettlementSchema = loanPaymentSchema.omit({ amount: true });
+export const loanSettlementSchema = loanPaymentSchema.omit({
+  amount: true,
+  principalOnly: true,
+});
 
 export type LoanSettlementValues = z.infer<typeof loanSettlementSchema>;
 
-export const loanDisbursementSchema = loanPaymentSchema.extend({
-  description: z.string().trim().optional(),
-  interestRate: numberInput(
-    z
-      .number({ error: "Ingresa un interés válido." })
-      .min(0, "El interés no puede ser negativo.")
-      .max(100, "El interés mensual no puede superar 100%."),
-  ),
-  isSale: z.boolean().default(false),
-});
+export const loanDisbursementSchema = loanPaymentSchema
+  .extend({
+    description: z.string().trim().optional(),
+    interestRate: numberInput(
+      z
+        .number({ error: "Ingresa un interés válido." })
+        .min(0, "El interés no puede ser negativo.")
+        .max(100, "El interés mensual no puede superar 100%."),
+    ),
+    firstInterestOn: z.string().optional(),
+    isSale: z.boolean().default(false),
+  })
+  .refine(
+    (values) =>
+      !values.firstInterestOn || values.firstInterestOn >= values.occurredOn,
+    FIRST_INTEREST_ERROR,
+  );
 
 export type LoanDisbursementValues = z.infer<typeof loanDisbursementSchema>;
 

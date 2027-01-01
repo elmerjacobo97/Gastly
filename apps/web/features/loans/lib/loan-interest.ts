@@ -3,6 +3,7 @@ type InterestDisbursementInput = {
   amount: number;
   occurredOn: string;
   interestRate: number;
+  firstInterestOn?: string | null;
 };
 
 type InterestPaymentInput = {
@@ -10,6 +11,7 @@ type InterestPaymentInput = {
   disbursementId: string;
   amount: number;
   occurredOn: string;
+  principalOnly?: boolean;
 };
 
 type LoanInterestSummary = {
@@ -17,29 +19,35 @@ type LoanInterestSummary = {
   outstandingPrincipal: number;
   totalDue: number;
   unappliedAmount: number;
-  disbursements: { id: string; outstanding: number }[];
+  disbursements: {
+    id: string;
+    outstanding: number;
+    interest: number;
+    nextInterestOn: string | null;
+  }[];
+  payments: { id: string; interestPaid: number }[];
 };
-
-const MS_PER_DAY = 86_400_000;
 
 type Bucket = {
   id: string;
   principal: number;
   interest: number;
   rate: number;
+  cutAnchor: string;
+  nextCutOffset: number;
 };
 
 type InterestEvent =
   | { kind: "disbursement"; date: string; value: InterestDisbursementInput }
   | { kind: "payment"; date: string; value: InterestPaymentInput };
 
-function toUtcDay(value: string) {
+/** Keeps the day of the month, clamped to the last day of shorter months. */
+function addMonths(value: string, months: number) {
   const [year, month, day] = value.split("-").map(Number);
-  return Date.UTC(year, month - 1, day);
-}
-
-function daysBetween(from: string, to: string) {
-  return Math.max(0, Math.round((toUtcDay(to) - toUtcDay(from)) / MS_PER_DAY));
+  const lastDay = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay)))
+    .toISOString()
+    .slice(0, 10);
 }
 
 export function round2(value: number) {
@@ -54,6 +62,25 @@ function sortEvents(events: InterestEvent[]) {
   });
 }
 
+function nextCut(bucket: Bucket) {
+  return addMonths(bucket.cutAnchor, bucket.nextCutOffset);
+}
+
+function chargeCuts(bucket: Bucket, until: string) {
+  if (bucket.rate <= 0) return;
+  while (bucket.principal > 0 && nextCut(bucket) <= until) {
+    bucket.interest = round2(
+      bucket.interest + round2(bucket.principal * (bucket.rate / 100)),
+    );
+    bucket.nextCutOffset += 1;
+  }
+}
+
+/**
+ * Charges a full month of simple interest on each monthly cut. A payment made
+ * on the cut date covers that cut; payments go to interest before principal
+ * unless they are marked as principal only.
+ */
 export function computeLoanInterest(
   disbursements: InterestDisbursementInput[],
   payments: InterestPaymentInput[],
@@ -73,28 +100,18 @@ export function computeLoanInterest(
   ]).filter((event) => event.date <= asOf);
 
   const buckets: Bucket[] = [];
+  const paymentSplits: LoanInterestSummary["payments"] = [];
   let unappliedAmount = 0;
-  let cursor = events[0]?.date ?? asOf;
-
-  function accrue(to: string) {
-    const days = daysBetween(cursor, to);
-    if (days <= 0) return;
-    for (const bucket of buckets) {
-      if (bucket.principal <= 0 || bucket.rate <= 0) continue;
-      const interest = bucket.principal * (bucket.rate / 100) * (days / 30);
-      bucket.interest = round2(bucket.interest + interest);
-    }
-    cursor = to;
-  }
 
   for (const event of events) {
-    accrue(event.date);
     if (event.kind === "disbursement") {
       buckets.push({
         id: event.value.id,
         principal: event.value.amount,
         interest: 0,
         rate: event.value.interestRate,
+        cutAnchor: event.value.firstInterestOn ?? event.value.occurredOn,
+        nextCutOffset: event.value.firstInterestOn ? 0 : 1,
       });
       continue;
     }
@@ -107,8 +124,12 @@ export function computeLoanInterest(
       continue;
     }
 
+    chargeCuts(bucket, event.date);
     let remaining = event.value.amount;
-    const interestPaid = Math.min(bucket.interest, remaining);
+    const interestPaid = event.value.principalOnly
+      ? 0
+      : Math.min(bucket.interest, remaining);
+    paymentSplits.push({ id: event.value.id, interestPaid });
     bucket.interest = round2(bucket.interest - interestPaid);
     remaining = round2(remaining - interestPaid);
     const principalPaid = Math.min(bucket.principal, remaining);
@@ -117,7 +138,7 @@ export function computeLoanInterest(
     unappliedAmount += remaining;
   }
 
-  accrue(asOf);
+  for (const bucket of buckets) chargeCuts(bucket, asOf);
 
   let accruedInterest = 0;
   let outstandingPrincipal = 0;
@@ -137,6 +158,10 @@ export function computeLoanInterest(
     disbursements: buckets.map((bucket) => ({
       id: bucket.id,
       outstanding: round2(bucket.principal + bucket.interest),
+      interest: bucket.interest,
+      nextInterestOn:
+        bucket.rate > 0 && bucket.principal > 0 ? nextCut(bucket) : null,
     })),
+    payments: paymentSplits,
   };
 }

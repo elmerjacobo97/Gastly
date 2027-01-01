@@ -27,6 +27,7 @@ type LoanPaymentRow = {
   loan_id: string;
   disbursement_id: string;
   amount: number | string;
+  principal_only: boolean;
   occurred_on: string;
   notes: string | null;
 };
@@ -39,6 +40,7 @@ type LoanDisbursementRow = {
   description: string | null;
   notes: string | null;
   interest_rate: number | string;
+  first_interest_on: string | null;
   is_sale: boolean;
 };
 
@@ -48,6 +50,8 @@ function mapPayment(row: LoanPaymentRow): LoanPayment {
     loanId: row.loan_id,
     disbursementId: row.disbursement_id,
     amount: Number(row.amount),
+    interestAmount: 0,
+    principalOnly: row.principal_only,
     occurredOn: row.occurred_on,
     notes: row.notes,
   };
@@ -62,8 +66,11 @@ function mapDisbursement(row: LoanDisbursementRow): LoanDisbursement {
     description: row.description,
     notes: row.notes,
     interestRate: Number(row.interest_rate ?? 0),
+    firstInterestOn: row.first_interest_on,
+    nextInterestOn: null,
     isSale: row.is_sale,
     outstandingAmount: 0,
+    pendingInterest: 0,
   };
 }
 
@@ -74,13 +81,24 @@ function mapLoan(
   asOf: string,
 ): Loan {
   const interest = computeLoanInterest(disbursements, payments, asOf);
-  const outstandingByDisbursement = new Map(
-    interest.disbursements.map((item) => [item.id, item.outstanding]),
+  const balanceByDisbursement = new Map(
+    interest.disbursements.map((item) => [item.id, item]),
   );
-  const mappedDisbursements = disbursements.map((disbursement) => ({
-    ...disbursement,
-    outstandingAmount:
-      outstandingByDisbursement.get(disbursement.id) ?? disbursement.amount,
+  const interestByPayment = new Map(
+    interest.payments.map((item) => [item.id, item.interestPaid]),
+  );
+  const mappedDisbursements = disbursements.map((disbursement) => {
+    const balance = balanceByDisbursement.get(disbursement.id);
+    return {
+      ...disbursement,
+      outstandingAmount: balance?.outstanding ?? disbursement.amount,
+      pendingInterest: balance?.interest ?? 0,
+      nextInterestOn: balance?.nextInterestOn ?? null,
+    };
+  });
+  const mappedPayments = payments.map((payment) => ({
+    ...payment,
+    interestAmount: interestByPayment.get(payment.id) ?? 0,
   }));
   return {
     id: row.id,
@@ -90,7 +108,7 @@ function mapLoan(
     expectedOn: row.expected_on,
     notes: row.notes,
     disbursements: mappedDisbursements,
-    payments,
+    payments: mappedPayments,
     accruedInterest: interest.accruedInterest,
     pendingAmount: interest.totalDue,
     isSettled: interest.totalDue <= 0,
@@ -115,14 +133,16 @@ export const getLoans = cache(async function getLoans(): Promise<Loan[]> {
   const [paymentsResult, disbursementsResult] = await Promise.all([
     supabase
       .from("loan_payments")
-      .select("id, loan_id, disbursement_id, amount, occurred_on, notes")
+      .select(
+        "id, loan_id, disbursement_id, amount, occurred_on, notes, principal_only",
+      )
       .in("loan_id", loanIds)
       .order("occurred_on", { ascending: false })
       .overrideTypes<LoanPaymentRow[], { merge: false }>(),
     supabase
       .from("loan_disbursements")
       .select(
-        "id, loan_id, amount, occurred_on, description, notes, interest_rate, is_sale",
+        "id, loan_id, amount, occurred_on, description, notes, interest_rate, first_interest_on, is_sale",
       )
       .in("loan_id", loanIds)
       .order("occurred_on", { ascending: false })
