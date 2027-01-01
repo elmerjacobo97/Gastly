@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getCategories } from "@/features/categories/server/queries";
 import { RecurringPaymentsPanel } from "@/features/recurring-payments/components/recurring-payments-panel";
 import {
-  getRecurringPaymentHistory,
+  getRecurringPaymentHistories,
   getRecurringPayments,
 } from "@/features/recurring-payments/server/queries";
 import { createClient } from "@/lib/supabase/server";
@@ -35,21 +35,16 @@ export default async function RecurringPaymentsPage({
 
   const { month } = await searchParams;
   const monthDate = parseMonth(month);
-  const [payments, categories] = await Promise.all([
+  const [payments, categories, historyByPaymentId] = await Promise.all([
     getRecurringPayments(monthDate),
     getCategories(),
+    getRecurringPaymentHistories(),
   ]);
-  const historyEntries = await Promise.all(
-    payments.map(
-      async (payment) =>
-        [payment.id, await getRecurringPaymentHistory(payment.id)] as const,
-    ),
-  );
 
   return (
     <RecurringPaymentsPanel
       payments={payments}
-      historyByPaymentId={Object.fromEntries(historyEntries)}
+      historyByPaymentId={historyByPaymentId}
       categories={categories}
       month={format(monthDate, "yyyy-MM")}
     />

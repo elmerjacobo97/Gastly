@@ -9,6 +9,9 @@ import {
   type RecurringPayment,
 } from "@/lib/recurring-payment-types";
 
+// Supabase returns at most this many rows per request.
+const PAGE_SIZE = 1000;
+
 type RecurringPaymentRow = {
   id: string;
   amount: number | string;
@@ -38,6 +41,7 @@ type PaidTransactionRow = {
 };
 
 type PaymentHistoryRow = {
+  recurring_expense_id: string;
   id: string;
   occurred_on: string;
   amount: number | string;
@@ -163,24 +167,34 @@ export async function getRecurringPayments(
   );
 }
 
-export async function getRecurringPaymentHistory(
-  paymentId: string,
-): Promise<PaymentHistoryEntry[]> {
+/** Payment history of every recurring payment, by its id. */
+export async function getRecurringPaymentHistories(): Promise<
+  Record<string, PaymentHistoryEntry[]>
+> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("transactions")
-    .select("id, occurred_on, amount, currency, notes")
-    .eq("recurring_expense_id", paymentId)
-    .order("occurred_on", { ascending: false })
-    .overrideTypes<PaymentHistoryRow[], { merge: false }>();
+  const histories: Record<string, PaymentHistoryEntry[]> = {};
 
-  if (error) throw new Error(error.message);
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("transactions")
+      .select("id, recurring_expense_id, occurred_on, amount, currency, notes")
+      .not("recurring_expense_id", "is", null)
+      .order("occurred_on", { ascending: false })
+      .order("id", { ascending: true })
+      .range(offset, offset + PAGE_SIZE - 1)
+      .overrideTypes<PaymentHistoryRow[], { merge: false }>();
 
-  return (data ?? []).map((row) => ({
-    id: row.id,
-    occurredOn: row.occurred_on,
-    amount: Number(row.amount),
-    currency: row.currency,
-    notes: row.notes,
-  }));
+    if (error) throw new Error(error.message);
+
+    for (const row of data) {
+      (histories[row.recurring_expense_id] ??= []).push({
+        id: row.id,
+        occurredOn: row.occurred_on,
+        amount: Number(row.amount),
+        currency: row.currency,
+        notes: row.notes,
+      });
+    }
+    if (data.length < PAGE_SIZE) return histories;
+  }
 }
