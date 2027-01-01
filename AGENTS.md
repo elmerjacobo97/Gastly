@@ -28,6 +28,7 @@
 - pnpm workspace + Turborepo monorepo. `pnpm-workspace.yaml` globs `apps/*` and `packages/*`; `turbo.json` defines the task graph.
 - `apps/web/` — the Next.js 16 App Router app. Paths in the App Shape, UI, Tooling, and Supabase sections below are relative to this directory unless stated otherwise.
 - `packages/cli/` — `@eskaladev/cash`: TypeScript compiled with `tsc` to `dist/`, tests with Vitest, published from the repo root with `pnpm publish:cli`.
+- `packages/loan-interest/` — `@eskala/loan-interest` (private): the only loan balance and monthly interest calculation. The web app imports the package, `send-reminders` imports its source by path, and the CLI build compiles it into `dist/loan-interest/` (`#loan-interest`). Keep it free of imports so it runs in Deno.
 - `supabase/` — shared backend infrastructure: `migrations/`, `functions/` (`send-reminders`, `send-test-push`, `telegram-bot`), `config.toml`.
 - `docs/` — supporting docs (email, Telegram, reminders).
 - `graphify-out/` — generated knowledge graph; query it before broad code exploration.
