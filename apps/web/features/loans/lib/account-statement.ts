@@ -1,3 +1,4 @@
+import { round2 } from "@eskala/loan-interest";
 import { format } from "date-fns";
 
 import {
@@ -19,6 +20,19 @@ type AccountStatementInput = {
   today?: Date;
 };
 
+/** Interest has its own rows, so a loan row counts only its principal. */
+function rowPendingAmount(movement: LoanMovementRow) {
+  return movement.kind === "interest"
+    ? movement.pendingAmount
+    : round2(movement.pendingAmount - movement.pendingInterest);
+}
+
+function rowConcept(movement: LoanMovementRow) {
+  if (movement.kind !== "interest") return movement.description ?? "";
+  const concept = `Interés ${movement.description}`;
+  return movement.notes ? `${concept} · ${movement.notes}` : concept;
+}
+
 function pendingTable(
   heading: string,
   movements: LoanMovementRow[],
@@ -28,9 +42,9 @@ function pendingTable(
     columns: ["Fecha", "Concepto", "Original", "Pendiente"],
     rows: movements.map((movement) => [
       formatDate(movement.occurredOn),
-      movement.description ?? "",
+      rowConcept(movement),
       formatCurrency(movement.amount, movement.currency),
-      formatCurrency(movement.pendingAmount, movement.currency),
+      formatCurrency(rowPendingAmount(movement), movement.currency),
     ]),
     amountColumns: [2, 3],
   };
@@ -46,6 +60,24 @@ function balanceLine(
   return `${debtor} debe ${formatCurrency(Math.abs(total.net), total.currency)}`;
 }
 
+/** Only for one-way debts: with a netted balance the parts would not add up. */
+function interestLines(total: LoanCurrencyTotal, pending: LoanMovementRow[]) {
+  if (total.lent > 0 && total.borrowed > 0) return [];
+  const interest = round2(
+    pending
+      .filter(
+        (movement) =>
+          movement.kind === "interest" && movement.currency === total.currency,
+      )
+      .reduce((sum, movement) => sum + movement.pendingAmount, 0),
+  );
+  if (interest <= 0) return [];
+  const principal = round2(Math.abs(total.net) - interest);
+  return [
+    `Capital ${formatCurrency(principal, total.currency)} + interés ${formatCurrency(interest, total.currency)}`,
+  ];
+}
+
 /** What is still pending between the owner and one person. */
 export function buildAccountStatement({
   group,
@@ -57,7 +89,7 @@ export function buildAccountStatement({
   const pending = movements
     .filter(
       (movement) =>
-        movement.kind === "disbursement" && movement.pendingAmount > 0,
+        movement.kind !== "payment" && rowPendingAmount(movement) > 0,
     )
     .toSorted((a, b) => a.occurredOn.localeCompare(b.occurredOn));
 
@@ -83,9 +115,10 @@ export function buildAccountStatement({
     highlights:
       tables.length === 0
         ? ["Sin saldos pendientes."]
-        : group.totals.map((total) =>
+        : group.totals.flatMap((total) => [
             balanceLine(total, ownerName, group.personName),
-          ),
+            ...interestLines(total, pending),
+          ]),
     tables,
   };
 }
