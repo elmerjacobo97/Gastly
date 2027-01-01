@@ -16,8 +16,7 @@ import {
   deleteLoanBalances,
   deleteLoanDisbursement,
   deleteLoanPayment,
-  recordLoanPayment,
-  settleLoan,
+  registerLoanPayment,
   updateLoanDisbursement,
   updateLoanPayment,
   updateLoanPerson,
@@ -349,194 +348,6 @@ describe("deleteLoanBalances", () => {
     expect(supabase.callsOn("loans", "delete")).toHaveLength(1);
     expect(supabase.callsOn("loans", "in")[0]?.args).toEqual(["id", [LOAN_ID]]);
     expect(revalidatePathMock).toHaveBeenCalledWith("/loans", "layout");
-  });
-});
-
-describe("recordLoanPayment", () => {
-  it("rechaza cuando no hay usuario autenticado", async () => {
-    supabase.setUser(null);
-
-    await expect(
-      recordLoanPayment(LOAN_ID, DISBURSEMENT_ID, validPayment),
-    ).rejects.toThrow("Debes iniciar sesión.");
-  });
-
-  it("rechaza un id de préstamo inválido con el mensaje de zod", async () => {
-    await expect(
-      recordLoanPayment("no-es-uuid", DISBURSEMENT_ID, validPayment),
-    ).rejects.toThrow("Selecciona un préstamo válido.");
-  });
-
-  it("rechaza un id de desembolso inválido con el mensaje de zod", async () => {
-    await expect(
-      recordLoanPayment(LOAN_ID, "no-es-uuid", validPayment),
-    ).rejects.toThrow("Selecciona un préstamo válido.");
-  });
-
-  it("rechaza un monto inválido con el mensaje de zod", async () => {
-    await expect(
-      recordLoanPayment(LOAN_ID, DISBURSEMENT_ID, {
-        ...validPayment,
-        amount: 0,
-      }),
-    ).rejects.toThrow("El monto debe ser mayor a 0.");
-  });
-
-  it("registra la devolución y revalida /loans", async () => {
-    supabase.queue("loan_disbursements", {
-      data: {
-        id: DISBURSEMENT_ID,
-        amount: 100,
-        occurred_on: "2026-01-10",
-        interest_rate: 0,
-      },
-      error: null,
-    });
-    supabase.queue("loan_payments", { data: [], error: null });
-    supabase.queue("loan_payments", { data: { id: PAYMENT_ID }, error: null });
-
-    await expect(
-      recordLoanPayment(LOAN_ID, DISBURSEMENT_ID, validPayment),
-    ).resolves.toBeUndefined();
-
-    expect(supabase.callsOn("loan_payments", "insert")[0]?.args[0]).toEqual({
-      loan_id: LOAN_ID,
-      disbursement_id: DISBURSEMENT_ID,
-      amount: 40,
-      occurred_on: "2026-01-20",
-      notes: null,
-      principal_only: false,
-    });
-    expect(revalidatePathMock).toHaveBeenCalledWith("/loans", "layout");
-    expect(supabase.callsOn("transactions", "insert")).toHaveLength(0);
-  });
-
-  it("registra el pago de una venta como ingreso en Ventas", async () => {
-    supabase.queue("loan_disbursements", {
-      data: {
-        id: DISBURSEMENT_ID,
-        amount: 100,
-        occurred_on: "2026-01-10",
-        interest_rate: 0,
-        description: "Repisa",
-        is_sale: true,
-      },
-      error: null,
-    });
-    supabase.queue("loan_payments", { data: [], error: null });
-    supabase.queue("loan_payments", { data: { id: PAYMENT_ID }, error: null });
-    supabase.queue("loans", {
-      data: { person_name: "María López", currency: "PEN" },
-      error: null,
-    });
-    supabase.queue("categories", { data: { id: "cat-1" }, error: null });
-    supabase.queue("transactions", { error: null });
-
-    await expect(
-      recordLoanPayment(LOAN_ID, DISBURSEMENT_ID, validPayment),
-    ).resolves.toBeUndefined();
-
-    expect(supabase.callsOn("categories", "upsert")[0]?.args[0]).toEqual({
-      user_id: USER_ID,
-      name: "Ventas",
-      type: "income",
-    });
-    expect(supabase.callsOn("transactions", "insert")[0]?.args[0]).toEqual([
-      {
-        user_id: USER_ID,
-        category_id: "cat-1",
-        type: "income",
-        amount: 40,
-        currency: "PEN",
-        description: "Venta a María López: Repisa",
-        occurred_on: "2026-01-20",
-        notes: null,
-        loan_payment_id: PAYMENT_ID,
-      },
-    ]);
-    expect(revalidatePathMock).toHaveBeenCalledWith("/transactions");
-  });
-
-  it("borra el pago si falla el ingreso de la venta", async () => {
-    supabase.queue("loan_disbursements", {
-      data: {
-        id: DISBURSEMENT_ID,
-        amount: 100,
-        occurred_on: "2026-01-10",
-        interest_rate: 0,
-        description: null,
-        is_sale: true,
-      },
-      error: null,
-    });
-    supabase.queue("loan_payments", { data: [], error: null });
-    supabase.queue("loan_payments", { data: { id: PAYMENT_ID }, error: null });
-    supabase.queue("loans", {
-      data: { person_name: "María López", currency: "PEN" },
-      error: null,
-    });
-    supabase.queue("categories", { data: { id: "cat-1" }, error: null });
-    supabase.queue("transactions", { error: { message: "fallo" } });
-    supabase.queue("loan_payments", { error: null });
-
-    await expect(
-      recordLoanPayment(LOAN_ID, DISBURSEMENT_ID, validPayment),
-    ).rejects.toThrow("fallo");
-
-    expect(supabase.callsOn("loan_payments", "delete")).toHaveLength(1);
-  });
-
-  it("rechaza una devolución anterior al préstamo", async () => {
-    supabase.queue("loan_disbursements", {
-      data: {
-        id: DISBURSEMENT_ID,
-        amount: 100,
-        occurred_on: "2026-02-01",
-        interest_rate: 0,
-      },
-      error: null,
-    });
-
-    await expect(
-      recordLoanPayment(LOAN_ID, DISBURSEMENT_ID, validPayment),
-    ).rejects.toThrow("La devolución no puede ser anterior al préstamo.");
-
-    expect(supabase.callsOn("loan_payments", "select")).toHaveLength(0);
-    expect(supabase.callsOn("loan_payments", "insert")).toHaveLength(0);
-    expect(revalidatePathMock).not.toHaveBeenCalled();
-  });
-
-  it("rechaza una devolución mayor al saldo pendiente", async () => {
-    supabase.queue("loan_disbursements", {
-      data: {
-        id: DISBURSEMENT_ID,
-        amount: 100,
-        occurred_on: "2026-01-10",
-        interest_rate: 0,
-      },
-      error: null,
-    });
-    supabase.queue("loan_payments", { data: [], error: null });
-
-    await expect(
-      recordLoanPayment(LOAN_ID, DISBURSEMENT_ID, {
-        ...validPayment,
-        amount: 150,
-      }),
-    ).rejects.toThrow("El monto supera el saldo pendiente de este préstamo.");
-
-    expect(supabase.callsOn("loan_payments", "insert")).toHaveLength(0);
-  });
-
-  it("propaga el error cuando el desembolso no existe", async () => {
-    supabase.queue("loan_disbursements", {
-      data: null,
-      error: { message: "desembolso perdido" },
-    });
-
-    await expect(
-      recordLoanPayment(LOAN_ID, DISBURSEMENT_ID, validPayment),
-    ).rejects.toThrow("desembolso perdido");
   });
 });
 
@@ -979,8 +790,13 @@ describe("compensateLoans", () => {
   });
 });
 
-describe("settleLoan", () => {
-  const values = { occurredOn: "2026-01-20", notes: "" };
+describe("registerLoanPayment", () => {
+  const values = {
+    kind: "all" as const,
+    amount: 0,
+    occurredOn: "2026-01-20",
+    notes: "",
+  };
 
   function mixedLoan() {
     return loan({
@@ -1010,7 +826,7 @@ describe("settleLoan", () => {
   it("rechaza cuando no hay usuario autenticado", async () => {
     supabase.setUser(null);
 
-    await expect(settleLoan(LOAN_ID, values)).rejects.toThrow(
+    await expect(registerLoanPayment(LOAN_ID, values)).rejects.toThrow(
       "Debes iniciar sesión.",
     );
   });
@@ -1020,7 +836,7 @@ describe("settleLoan", () => {
     queuePayments();
     supabase.queue("transactions", { error: null });
 
-    await expect(settleLoan(LOAN_ID, values)).resolves.toBeUndefined();
+    await expect(registerLoanPayment(LOAN_ID, values)).resolves.toBeUndefined();
 
     expect(supabase.callsOn("loan_payments", "insert")[0]?.args[0]).toEqual([
       expect.objectContaining({
@@ -1049,7 +865,7 @@ describe("settleLoan", () => {
     supabase.queue("transactions", { error: { message: "fallo" } });
     supabase.queue("loan_payments", { error: null });
 
-    await expect(settleLoan(LOAN_ID, values)).rejects.toThrow("fallo");
+    await expect(registerLoanPayment(LOAN_ID, values)).rejects.toThrow("fallo");
 
     expect(supabase.callsOn("loan_payments", "in")[0]?.args).toEqual([
       "id",
@@ -1057,10 +873,54 @@ describe("settleLoan", () => {
     ]);
   });
 
+  it("rechaza ids y montos inválidos con el mensaje de zod", async () => {
+    await expect(registerLoanPayment("no-es-uuid", values)).rejects.toThrow(
+      "Selecciona un préstamo válido.",
+    );
+    await expect(
+      registerLoanPayment(LOAN_ID, { ...values, kind: "custom" }),
+    ).rejects.toThrow("El monto debe ser mayor a 0.");
+  });
+
+  it("registra un abono parcial sin tocar transacciones", async () => {
+    vi.mocked(getLoans).mockResolvedValue([mixedLoan()]);
+    supabase.queue("loan_payments", {
+      data: [{ id: "payment-loan", disbursement_id: DISBURSEMENT_ID }],
+      error: null,
+    });
+
+    await registerLoanPayment(LOAN_ID, {
+      ...values,
+      kind: "custom",
+      amount: 40,
+    });
+
+    expect(supabase.callsOn("loan_payments", "insert")[0]?.args[0]).toEqual([
+      {
+        loan_id: LOAN_ID,
+        disbursement_id: DISBURSEMENT_ID,
+        amount: 40,
+        occurred_on: "2026-01-20",
+        notes: null,
+        principal_only: false,
+      },
+    ]);
+    expect(supabase.callsOn("transactions", "insert")).toHaveLength(0);
+  });
+
+  it("rechaza un monto mayor al saldo", async () => {
+    vi.mocked(getLoans).mockResolvedValue([mixedLoan()]);
+
+    await expect(
+      registerLoanPayment(LOAN_ID, { ...values, kind: "custom", amount: 151 }),
+    ).rejects.toThrow("El monto supera el saldo pendiente.");
+    expect(supabase.callsOn("loan_payments", "insert")).toHaveLength(0);
+  });
+
   it("rechaza un saldo sin pendientes", async () => {
     vi.mocked(getLoans).mockResolvedValue([loan({ isSettled: true })]);
 
-    await expect(settleLoan(LOAN_ID, values)).rejects.toThrow(
+    await expect(registerLoanPayment(LOAN_ID, values)).rejects.toThrow(
       "No hay saldo pendiente.",
     );
     expect(supabase.callsOn("loan_payments", "insert")).toHaveLength(0);
@@ -1090,10 +950,30 @@ describe("interest income", () => {
     notes: null,
   };
 
+  const planValues = { ...values, kind: "custom" as const };
+
+  function mockInterestLoan() {
+    vi.mocked(getLoans).mockResolvedValue([
+      loan({
+        currency: "USD",
+        pendingAmount: 1919,
+        disbursements: [
+          {
+            ...disbursement(DISBURSEMENT_ID, LOAN_ID, 1919),
+            amount: 1900,
+            occurredOn: "2026-01-20",
+            interestRate: 1,
+          },
+        ],
+      }),
+    ]);
+  }
+
   function queuePayment() {
-    supabase.queue("loan_disbursements", { data: interestDisbursement });
-    supabase.queue("loan_payments", { data: [] });
-    supabase.queue("loan_payments", { data: { id: PAYMENT_ID } });
+    mockInterestLoan();
+    supabase.queue("loan_payments", {
+      data: [{ id: PAYMENT_ID, disbursement_id: DISBURSEMENT_ID }],
+    });
     supabase.queue("loan_disbursements", { data: interestDisbursement });
     supabase.queue("loan_payments", { data: [storedPayment] });
     supabase.queue("transactions", { data: [] });
@@ -1104,7 +984,7 @@ describe("interest income", () => {
     queuePayment();
     supabase.queue("transactions", { error: null });
 
-    await recordLoanPayment(LOAN_ID, DISBURSEMENT_ID, values);
+    await registerLoanPayment(LOAN_ID, planValues);
 
     expect(supabase.callsOn("categories", "upsert")[0]?.args[0]).toMatchObject({
       name: "Intereses",
@@ -1121,33 +1001,33 @@ describe("interest income", () => {
   });
 
   it("records no income for a principal only payment", async () => {
-    supabase.queue("loan_disbursements", { data: interestDisbursement });
-    supabase.queue("loan_payments", { data: [] });
-    supabase.queue("loan_payments", { data: { id: PAYMENT_ID } });
+    mockInterestLoan();
+    supabase.queue("loan_payments", {
+      data: [{ id: PAYMENT_ID, disbursement_id: DISBURSEMENT_ID }],
+    });
     supabase.queue("loan_disbursements", { data: interestDisbursement });
     supabase.queue("loan_payments", {
       data: [{ ...storedPayment, principal_only: true }],
     });
     supabase.queue("transactions", { data: [] });
 
-    await recordLoanPayment(LOAN_ID, DISBURSEMENT_ID, {
-      ...values,
+    await registerLoanPayment(LOAN_ID, {
+      ...planValues,
       principalOnly: true,
     });
 
     expect(
       supabase.callsOn("loan_payments", "insert")[0]?.args[0],
-    ).toMatchObject({ principal_only: true });
+    ).toMatchObject([{ principal_only: true }]);
     expect(supabase.callsOn("transactions", "insert")).toHaveLength(0);
   });
 
   it("rejects a principal only payment above the principal", async () => {
-    supabase.queue("loan_disbursements", { data: interestDisbursement });
-    supabase.queue("loan_payments", { data: [] });
+    mockInterestLoan();
 
     await expect(
-      recordLoanPayment(LOAN_ID, DISBURSEMENT_ID, {
-        ...values,
+      registerLoanPayment(LOAN_ID, {
+        ...planValues,
         amount: 1910,
         principalOnly: true,
       }),
@@ -1159,9 +1039,9 @@ describe("interest income", () => {
     supabase.queue("transactions", { error: { message: "fallo" } });
     supabase.queue("loan_payments", { error: null });
 
-    await expect(
-      recordLoanPayment(LOAN_ID, DISBURSEMENT_ID, values),
-    ).rejects.toThrow("fallo");
+    await expect(registerLoanPayment(LOAN_ID, planValues)).rejects.toThrow(
+      "fallo",
+    );
 
     expect(supabase.callsOn("loan_payments", "delete")).toHaveLength(1);
   });

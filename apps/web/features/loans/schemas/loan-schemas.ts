@@ -62,12 +62,28 @@ export const loanPaymentSchema = z.object({
 
 export type LoanPaymentValues = z.infer<typeof loanPaymentSchema>;
 
-export const loanSettlementSchema = loanPaymentSchema.omit({
-  amount: true,
-  principalOnly: true,
-});
+export const loanPaymentPlanSchema = z
+  .object({
+    kind: z.enum(["all", "interest", "custom"]),
+    /** Empty means every open loan of the balance. */
+    disbursementId: z
+      .union([z.literal(""), z.string().uuid("Selecciona un préstamo válido.")])
+      .optional(),
+    amount: numberInput(
+      z
+        .number({ error: "Ingresa un monto válido." })
+        .min(0, "El monto debe ser mayor a 0."),
+    ),
+    occurredOn: z.string().min(1, "Selecciona la fecha del pago."),
+    notes: z.string().trim().optional(),
+    principalOnly: z.boolean().optional(),
+  })
+  .refine((values) => values.kind !== "custom" || values.amount > 0, {
+    message: "El monto debe ser mayor a 0.",
+    path: ["amount"],
+  });
 
-export type LoanSettlementValues = z.infer<typeof loanSettlementSchema>;
+export type LoanPaymentPlanValues = z.infer<typeof loanPaymentPlanSchema>;
 
 export const loanDisbursementSchema = loanPaymentSchema
   .extend({

@@ -8,7 +8,6 @@ import { RowActionsMenu } from "@/components/row-actions-menu";
 import { StatusBadge } from "@/components/status-badge";
 import { TableSearchInput } from "@/components/table-search-input";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -44,6 +43,10 @@ const FILTER_OPTIONS: { value: MovementFilter; label: string }[] = [
   { value: "pending", label: "Pendientes" },
   { value: "history", label: "Historial" },
 ];
+
+// Keeps the row menu reachable when the table scrolls sideways on phones.
+const STICKY_CELL_CLASS =
+  "max-md:sticky max-md:right-0 max-md:bg-card max-md:shadow-[-1px_0_0_var(--border)]";
 
 const MOVEMENT_COLUMNS = [
   { label: "Fecha", right: false },
@@ -116,14 +119,12 @@ function movementBadgeClass(movement: LoanMovementRow) {
 
 type LoanPersonMovementsCardProps = {
   movements: LoanMovementRow[];
-  onPay: (movement: LoanMovementRow) => void;
   onEdit: (movement: LoanMovementRow) => void;
   onDelete: (movement: LoanMovementRow) => void;
 };
 
 export function LoanPersonMovementsCard({
   movements,
-  onPay,
   onEdit,
   onDelete,
 }: LoanPersonMovementsCardProps) {
@@ -194,9 +195,18 @@ export function LoanPersonMovementsCard({
                     {MOVEMENT_COLUMNS.map((col) => (
                       <TableHead
                         key={col.label}
-                        className={col.right ? "text-right" : undefined}
+                        className={cn(
+                          col.right && "text-right",
+                          col.label === "Acciones" && STICKY_CELL_CLASS,
+                        )}
                       >
-                        {col.label}
+                        <span
+                          className={cn(
+                            col.label === "Acciones" && "max-md:sr-only",
+                          )}
+                        >
+                          {col.label}
+                        </span>
                       </TableHead>
                     ))}
                   </TableRow>
@@ -294,20 +304,11 @@ export function LoanPersonMovementsCard({
                             {amountSign(movement)}
                             {formatCurrency(movement.amount, movement.currency)}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell
+                            className={cn("text-right", STICKY_CELL_CLASS)}
+                          >
                             {movement.kind !== "interest" && (
                               <div className="flex items-center justify-end gap-1">
-                                {isPending && (
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => onPay(movement)}
-                                  >
-                                    {movement.direction === "lent"
-                                      ? "Cobrar"
-                                      : "Pagar"}
-                                  </Button>
-                                )}
                                 <RowActionsMenu
                                   editLabel="Editar movimiento"
                                   onEdit={

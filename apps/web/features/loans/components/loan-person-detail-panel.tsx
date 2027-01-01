@@ -23,8 +23,7 @@ import { EditLoanDialog } from "@/features/loans/components/edit-loan-dialog";
 import { EditLoanEventDialog } from "@/features/loans/components/edit-loan-event-dialog";
 import { LoanDialog } from "@/features/loans/components/loan-dialog";
 import { LoanPersonMovementsCard } from "@/features/loans/components/loan-person-movements-card";
-import { RecordPaymentDialog } from "@/features/loans/components/record-payment-dialog";
-import { SettleLoanDialog } from "@/features/loans/components/settle-loan-dialog";
+import { RegisterPaymentDialog } from "@/features/loans/components/register-payment-dialog";
 import { buildAccountStatement } from "@/features/loans/lib/account-statement";
 import {
   balanceBreakdown,
@@ -74,15 +73,15 @@ function getOffsets(group: LoanPersonGroup): LoanOffset[] {
   });
 }
 
-function getSettleActions(group: LoanPersonGroup) {
+function getPaymentActions(group: LoanPersonGroup) {
   const openBalances = group.balances.filter((loan) => !loan.isSettled);
   return [
     {
-      label: "Cobrar todo",
+      label: "Registrar cobro",
       balances: openBalances.filter((loan) => loan.direction === "lent"),
     },
     {
-      label: "Pagar todo",
+      label: "Registrar pago",
       balances: openBalances.filter((loan) => loan.direction === "borrowed"),
     },
   ].filter((action) => action.balances.length > 0);
@@ -167,9 +166,7 @@ export function LoanPersonDetailPanel({
   const [editPersonOpen, setEditPersonOpen] = useState(false);
   const [deletePersonOpen, setDeletePersonOpen] = useState(false);
   const [offset, setOffset] = useState<LoanOffset | null>(null);
-  const [settleBalances, setSettleBalances] = useState<Loan[] | null>(null);
-  const [paymentMovement, setPaymentMovement] =
-    useState<LoanMovementRow | null>(null);
+  const [paymentBalances, setPaymentBalances] = useState<Loan[] | null>(null);
   const [editMovement, setEditMovement] = useState<LoanMovementRow | null>(
     null,
   );
@@ -178,9 +175,9 @@ export function LoanPersonDetailPanel({
   );
 
   const offsets = getOffsets(group);
-  const settleActions = getSettleActions(group);
+  const paymentActions = getPaymentActions(group);
   const cards = buildPersonCards(group, movements);
-  const hasSecondaryButtons = settleActions.length > 0 || offsets.length > 0;
+  const hasSecondaryButtons = paymentActions.length > 0 || offsets.length > 0;
 
   function runMutation(
     action: () => Promise<void>,
@@ -230,21 +227,24 @@ export function LoanPersonDetailPanel({
         }
         actions={
           <>
-            <Button size="sm" onClick={() => setAddOpen(true)}>
-              <PlusIcon data-icon="inline-start" />
-              Registrar préstamo
-            </Button>
-            {settleActions.map((action) => (
+            {paymentActions.map((action) => (
               <Button
                 key={action.label}
                 size="sm"
-                variant="outline"
-                onClick={() => setSettleBalances(action.balances)}
+                onClick={() => setPaymentBalances(action.balances)}
               >
                 <HandCoinsIcon data-icon="inline-start" />
                 {action.label}
               </Button>
             ))}
+            <Button
+              size="sm"
+              variant={paymentActions.length > 0 ? "outline" : "default"}
+              onClick={() => setAddOpen(true)}
+            >
+              <PlusIcon data-icon="inline-start" />
+              Registrar préstamo
+            </Button>
             {offsets.map((item) => (
               <Button
                 key={item.lent.currency}
@@ -299,7 +299,6 @@ export function LoanPersonDetailPanel({
         movements={movements}
         onDelete={setDeleteMovement}
         onEdit={setEditMovement}
-        onPay={setPaymentMovement}
       />
 
       {addOpen && (
@@ -319,18 +318,10 @@ export function LoanPersonDetailPanel({
         />
       )}
 
-      {paymentMovement && (
-        <RecordPaymentDialog
-          movement={paymentMovement}
-          onOpenChange={(open) => !open && setPaymentMovement(null)}
-          open
-        />
-      )}
-
-      {settleBalances && (
-        <SettleLoanDialog
-          balances={settleBalances}
-          onOpenChange={(open) => !open && setSettleBalances(null)}
+      {paymentBalances && (
+        <RegisterPaymentDialog
+          balances={paymentBalances}
+          onOpenChange={(open) => !open && setPaymentBalances(null)}
           open
         />
       )}

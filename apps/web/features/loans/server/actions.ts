@@ -15,21 +15,18 @@ import {
   loanPaymentIdSchema,
   loanPaymentSchema,
   loanSchema,
-  loanSettlementSchema,
+  loanPaymentPlanSchema,
   type EditLoanPersonValues,
   type LoanDisbursementValues,
   type LoanPaymentValues,
-  type LoanSettlementValues,
+  type LoanPaymentPlanValues,
   type LoanValues,
 } from "@/features/loans/schemas/loan-schemas";
 import {
   allocateOffset,
   normalizePersonName,
 } from "@/features/loans/lib/group-loans";
-import {
-  buildSettlement,
-  settlementDateError,
-} from "@/features/loans/lib/loan-settlement";
+import { planLoanPayment } from "@/features/loans/lib/loan-payment-plan";
 import { getLoans } from "@/features/loans/server/queries";
 
 const OFFSET_NOTE = "Compensación";
@@ -461,100 +458,20 @@ export async function deleteLoanBalances(rawIds: string[]): Promise<void> {
   }
 }
 
-export async function recordLoanPayment(
+export async function registerLoanPayment(
   rawLoanId: string,
-  rawDisbursementId: string,
-  rawValues: LoanPaymentValues,
+  rawValues: LoanPaymentPlanValues,
 ): Promise<void> {
   const loanId = parseOrThrow(loanIdSchema, rawLoanId);
-  const disbursementId = parseOrThrow(
-    loanDisbursementIdSchema,
-    rawDisbursementId,
-  );
-  const values = parseOrThrow(loanPaymentSchema, rawValues);
-  const { supabase, userId } = await requireUser();
-  const disbursement = await validateLoanPayment(
-    supabase,
-    disbursementId,
-    values,
-  );
-
-  const { data: payment, error } = await supabase
-    .from("loan_payments")
-    .insert({
-      loan_id: loanId,
-      disbursement_id: disbursementId,
-      amount: values.amount,
-      occurred_on: values.occurredOn,
-      notes: values.notes || null,
-      principal_only: values.principalOnly ?? false,
-    })
-    .select("id")
-    .single();
-  if (error || !payment) {
-    throw new Error(error?.message ?? "No se pudo registrar el pago.");
-  }
-
-  if (!disbursement.is_sale) {
-    if (Number(disbursement.interest_rate) > 0) {
-      try {
-        await syncInterestIncomes(supabase, userId, disbursementId);
-      } catch (incomeError) {
-        await supabase.from("loan_payments").delete().eq("id", payment.id);
-        throw incomeError;
-      }
-    }
-    revalidateLoansAndIncome();
-    return;
-  }
-
-  try {
-    const { data: loan, error: loanError } = await supabase
-      .from("loans")
-      .select("person_name, currency")
-      .eq("id", loanId)
-      .single();
-    if (loanError || !loan) {
-      throw new Error(loanError?.message ?? "Préstamo no encontrado.");
-    }
-    await createSaleIncomes(
-      supabase,
-      userId,
-      { personName: loan.person_name, currency: loan.currency },
-      [
-        {
-          paymentId: payment.id,
-          description: disbursement.description,
-          amount: values.amount,
-          occurredOn: values.occurredOn,
-          notes: values.notes,
-        },
-      ],
-    );
-  } catch (incomeError) {
-    await supabase.from("loan_payments").delete().eq("id", payment.id);
-    throw incomeError;
-  }
-  revalidateLoansAndIncome();
-}
-
-export async function settleLoan(
-  rawLoanId: string,
-  rawValues: LoanSettlementValues,
-): Promise<void> {
-  const loanId = parseOrThrow(loanIdSchema, rawLoanId);
-  const values = parseOrThrow(loanSettlementSchema, rawValues);
+  const values = parseOrThrow(loanPaymentPlanSchema, rawValues);
   const { supabase, userId } = await requireUser();
 
   const loan = (await getLoans()).find((item) => item.id === loanId);
   if (!loan) throw new Error("Préstamo no encontrado.");
 
   const today = format(new Date(), "yyyy-MM-dd");
-  const dateError = settlementDateError(loan, values.occurredOn, today);
-  if (dateError) throw new Error(dateError);
-
-  const { items } = buildSettlement(loan, values.occurredOn);
-  if (items.length === 0) throw new Error("No hay saldo pendiente.");
+  const { error: planError, items } = planLoanPayment(loan, values, today);
+  if (planError) throw new Error(planError);
 
   const { data: payments, error } = await supabase
     .from("loan_payments")
@@ -565,6 +482,7 @@ export async function settleLoan(
         amount: item.amount,
         occurred_on: values.occurredOn,
         notes: values.notes || null,
+        principal_only: item.principalOnly,
       })),
     )
     .select("id, disbursement_id");
