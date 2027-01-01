@@ -30,7 +30,7 @@
 - `packages/cli/` — `@eskaladev/cash`: TypeScript compiled with `tsc` to `dist/`, tests with Vitest, published from the repo root with `pnpm publish:cli`.
 - `packages/loan-interest/` — `@eskala/loan-interest` (private): the only loan balance and monthly interest calculation. The web app imports the package, `send-reminders` imports its source by path, and the CLI build compiles it into `dist/loan-interest/` (`#loan-interest`). Keep it free of imports so it runs in Deno.
 - `supabase/` — shared backend infrastructure: `migrations/`, `functions/` (`send-reminders`, `send-test-push`, `telegram-bot`), `config.toml`.
-- `docs/` — supporting docs (email, Telegram, reminders).
+- `docs/` — supporting docs (email, Telegram, reminders, payment alerts).
 - `graphify-out/` — generated knowledge graph; query it before broad code exploration.
 
 ## App Shape
@@ -38,7 +38,7 @@
 - Next.js 16 App Router app rooted at `apps/web/`. Main entrypoints are `apps/web/app/layout.tsx`, `apps/web/app/page.tsx`, and `apps/web/app/globals.css`.
 - The TypeScript alias `@/*` maps to the `apps/web/` root.
 - This project uses Next 16; use `apps/web/proxy.ts` with exported `proxy()` for request interception, not deprecated `middleware.ts`.
-- Features are fully self-contained under `apps/web/features/<domain>/` (accounts, auth, budgets, categories, custody, dashboard, installments, loans, monthly-plan, recurring-payments, reports, savings, settings, transactions, wishlist), each with a subset of `{components,schemas,types,server,lib}`. Features do not import each other.
+- Features are fully self-contained under `apps/web/features/<domain>/` (accounts, auth, budgets, categories, custody, dashboard, installments, loans, monthly-plan, payment-alerts, recurring-payments, reports, savings, settings, transactions, wishlist), each with a subset of `{components,schemas,types,server,lib}`. Features do not import each other.
 - Data layer per feature: `features/<domain>/server/queries.ts` (server Supabase client fetch) and `features/<domain>/server/actions.ts` (`"use server"` mutations ending in `revalidatePath`). `features/<domain>/lib/` holds pure helpers only.
 - Server-first pattern (see `features/custody/` or `features/savings/` as reference): `app/**/page.tsx` fetches via `server/queries.ts` and passes data as props; panels are thin client orchestrators (dialog state + selection) composed from server sections; dialogs call `server/actions.ts` via `useTransition` + `toast`. Route-level `loading.tsx` replaces per-query skeletons.
 - `apps/web/components/` (including `components/ui/`) and `apps/web/lib/` are the shared namespace. When a component is needed by multiple features, move it to `components/` (e.g. `components/category-select.tsx`) or compose it as a slot prop from the route file (`app/**` may import any feature). Do not add barrel files.
