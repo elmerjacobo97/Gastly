@@ -2,6 +2,8 @@
 
 Los correos de BCP, Yape, Interbank y Prexpe llegan a **Transacciones → Por confirmar**. No son movimientos: los reportes solo cuentan lo que el usuario registra.
 
+La lista muestra los 5 más recientes con su hora en Perú; **Ver todos** abre el resto (`COLLAPSED_ALERT_COUNT` en `features/payment-alerts/lib/inbox-settings.ts`). Un pago entre cuentas propias se ignora.
+
 ## Arquitectura
 
 - `apps/web/public/integrations/gmail-payment-alerts.gs` corre en la cuenta de Google del usuario cada 10 minutos. Lee los avisos y envía solo los datos del pago.
