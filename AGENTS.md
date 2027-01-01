@@ -40,6 +40,7 @@
 - This project uses Next 16; use `apps/web/proxy.ts` with exported `proxy()` for request interception, not deprecated `middleware.ts`.
 - Features are fully self-contained under `apps/web/features/<domain>/` (accounts, auth, budgets, categories, custody, dashboard, installments, loans, monthly-plan, payment-alerts, recurring-payments, reports, savings, settings, transactions, wishlist), each with a subset of `{components,schemas,types,server,lib}`. Features do not import each other.
 - Data layer per feature: `features/<domain>/server/queries.ts` (server Supabase client fetch) and `features/<domain>/server/actions.ts` (`"use server"` mutations ending in `revalidatePath`). `features/<domain>/lib/` holds pure helpers only.
+- Server Actions return `ActionResult` through `runAction` (`lib/run-action.ts`): Next.js hides thrown messages in production. Throw `UserError` for a message the user should read; any other error is logged and replaced by a generic one. In the browser, always call them as `unwrapAction(await action())`, or a failure looks like a success. `features/auth` keeps its own `{ error }` result because it redirects.
 - Server-first pattern (see `features/custody/` or `features/savings/` as reference): `app/**/page.tsx` fetches via `server/queries.ts` and passes data as props; panels are thin client orchestrators (dialog state + selection) composed from server sections; dialogs call `server/actions.ts` via `useTransition` + `toast`. Route-level `loading.tsx` replaces per-query skeletons.
 - `apps/web/components/` (including `components/ui/`) and `apps/web/lib/` are the shared namespace. When a component is needed by multiple features, move it to `components/` (e.g. `components/category-select.tsx`) or compose it as a slot prop from the route file (`app/**` may import any feature). Do not add barrel files.
 
@@ -66,6 +67,7 @@ These are deliberate decisions, not hidden debt. Match them; do not "fix" them w
 - shadcn is configured in `apps/web/components.json` with `style: "base-nova"` (Base UI, not Radix: use the `render` prop instead of `asChild`), `rsc: true`, `tsx: true`, aliases to `@/components`, `@/components/ui`, `@/lib`, and `@/lib/utils`.
 - Shared UI primitives live under `apps/web/components/ui`; do not hand-edit generated primitives (Prettier ignores that directory). Use `cn` from `@/lib/utils` for class merging.
 - Never edit files in `apps/web/components/ui/` (shadcn). To change their look, override from outside: `className` at the call site, a wrapper component in `apps/web/components/` (e.g. `status-badge.tsx`), or a `[data-slot="..."]` rule in `app/globals.css` (e.g. badge radius).
+- Accessibility: link each field with its error using `fieldErrorProps` and `fieldErrorId` (`lib/field-error.ts`), give row menus an `itemName`, and import `DialogContent` from `@/components/dialog-content` (Spanish close button). Each page renders its own `<main>`; the dashboard layout does not.
 - Components are Server Components by default. Add `"use client"` only where hooks, event handlers, or browser APIs require it.
 
 ## Tooling Notes
