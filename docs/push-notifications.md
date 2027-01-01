@@ -3,7 +3,7 @@
 Eskala Cash se instala desde Safari (**Compartir → Agregar a inicio**) y recibe avisos a las 8am:
 
 - **Pagos recurrentes y cuotas:** 3 días antes, el mismo día y un día después si siguen pendientes.
-- **Préstamos:** el día de la devolución esperada, con el saldo neto por persona y moneda. Los que no tienen fecha no avisan.
+- **Préstamos:** el día de la fecha límite, con el saldo neto por persona y moneda. Los que no tienen fecha no avisan.
 
 En iPhone requiere iOS 16.4 o superior y abrir la app desde su ícono.
 
