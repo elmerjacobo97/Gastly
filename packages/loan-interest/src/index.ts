@@ -14,6 +14,13 @@ type InterestPaymentInput = {
   principalOnly?: boolean;
 };
 
+export type InterestCharge = {
+  occurredOn: string;
+  principal: number;
+  amount: number;
+  pendingAmount: number;
+};
+
 type LoanInterestSummary = {
   accruedInterest: number;
   outstandingPrincipal: number;
@@ -24,6 +31,7 @@ type LoanInterestSummary = {
     outstanding: number;
     interest: number;
     nextInterestOn: string | null;
+    interestCharges: InterestCharge[];
   }[];
   payments: { id: string; interestPaid: number }[];
 };
@@ -35,6 +43,7 @@ type Bucket = {
   rate: number;
   cutAnchor: string;
   nextCutOffset: number;
+  charges: InterestCharge[];
 };
 
 type InterestEvent =
@@ -69,10 +78,27 @@ function nextCut(bucket: Bucket) {
 function chargeCuts(bucket: Bucket, until: string) {
   if (bucket.rate <= 0) return;
   while (bucket.principal > 0 && nextCut(bucket) <= until) {
-    bucket.interest = round2(
-      bucket.interest + round2(bucket.principal * (bucket.rate / 100)),
-    );
+    const amount = round2(bucket.principal * (bucket.rate / 100));
+    if (amount > 0) {
+      bucket.charges.push({
+        occurredOn: nextCut(bucket),
+        principal: bucket.principal,
+        amount,
+        pendingAmount: amount,
+      });
+    }
+    bucket.interest = round2(bucket.interest + amount);
     bucket.nextCutOffset += 1;
+  }
+}
+
+function payOldestCharges(charges: InterestCharge[], interestPaid: number) {
+  let remaining = interestPaid;
+  for (const charge of charges) {
+    if (remaining <= 0) return;
+    const applied = Math.min(charge.pendingAmount, remaining);
+    charge.pendingAmount = round2(charge.pendingAmount - applied);
+    remaining = round2(remaining - applied);
   }
 }
 
@@ -112,6 +138,7 @@ export function computeLoanInterest(
         rate: event.value.interestRate,
         cutAnchor: event.value.firstInterestOn ?? event.value.occurredOn,
         nextCutOffset: event.value.firstInterestOn ? 0 : 1,
+        charges: [],
       });
       continue;
     }
@@ -130,6 +157,7 @@ export function computeLoanInterest(
       ? 0
       : Math.min(bucket.interest, remaining);
     paymentSplits.push({ id: event.value.id, interestPaid });
+    payOldestCharges(bucket.charges, interestPaid);
     bucket.interest = round2(bucket.interest - interestPaid);
     remaining = round2(remaining - interestPaid);
     const principalPaid = Math.min(bucket.principal, remaining);
@@ -161,6 +189,7 @@ export function computeLoanInterest(
       interest: bucket.interest,
       nextInterestOn:
         bucket.rate > 0 && bucket.principal > 0 ? nextCut(bucket) : null,
+      interestCharges: bucket.charges,
     })),
     payments: paymentSplits,
   };

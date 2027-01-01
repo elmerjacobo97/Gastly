@@ -1,7 +1,4 @@
-import {
-  computeLoanInterest,
-  round2,
-} from "@/features/loans/lib/loan-interest";
+import { computeLoanInterest, round2 } from "@eskala/loan-interest";
 import { type Loan } from "@/features/loans/types/loan-types";
 
 export type SettlementItem = {

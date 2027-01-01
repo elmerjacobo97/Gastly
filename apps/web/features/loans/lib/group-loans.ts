@@ -1,9 +1,10 @@
-import { round2 } from "@/features/loans/lib/loan-interest";
+import { round2 } from "@eskala/loan-interest";
 import { formatCurrency } from "@/lib/format";
 import {
   type Loan,
   type LoanCurrency,
   type LoanCurrencyTotal,
+  type LoanDirection,
   type LoanDisbursement,
   type LoanMovementRow,
   type LoanPersonGroup,
@@ -34,6 +35,31 @@ export function netLabel(total: LoanCurrencyTotal) {
   if (total.net === 0) return "A mano";
   const amount = formatCurrency(Math.abs(total.net), total.currency);
   return total.net > 0 ? `Te debe ${amount}` : `Le debes ${amount}`;
+}
+
+/** "Prestado USD 1,960.00 (capital USD 1,900.00 + interés USD 60.00)". */
+export function balanceBreakdown(
+  group: LoanPersonGroup,
+  total: LoanCurrencyTotal,
+  direction: LoanDirection,
+) {
+  const label = direction === "lent" ? "Prestado" : "Debes";
+  const amount = formatCurrency(total[direction], total.currency);
+  const interest = round2(
+    group.balances
+      .filter(
+        (loan) =>
+          loan.direction === direction && loan.currency === total.currency,
+      )
+      .reduce((sum, loan) => sum + loan.accruedInterest, 0),
+  );
+  if (interest <= 0) return `${label} ${amount}`;
+
+  const principal = formatCurrency(
+    round2(total[direction] - interest),
+    total.currency,
+  );
+  return `${label} ${amount} (capital ${principal} + interés ${formatCurrency(interest, total.currency)})`;
 }
 
 export function paidPercent(group: LoanPersonGroup, currency: LoanCurrency) {
@@ -98,6 +124,34 @@ export function allocateOffset(
   return allocations;
 }
 
+function interestMovements(
+  loan: Loan,
+  disbursement: LoanDisbursement,
+): LoanMovementRow[] {
+  return disbursement.interestCharges.map((charge) => ({
+    id: `${disbursement.id}-${charge.occurredOn}`,
+    kind: "interest",
+    loanId: loan.id,
+    personName: loan.personName,
+    direction: loan.direction,
+    expectedOn: loan.expectedOn,
+    currency: loan.currency,
+    amount: charge.amount,
+    occurredOn: charge.occurredOn,
+    description: `${disbursement.interestRate}% de ${formatCurrency(charge.principal, loan.currency)}`,
+    notes: disbursement.description,
+    isSettled: charge.pendingAmount <= 0,
+    pendingAmount: charge.pendingAmount,
+    pendingInterest: charge.pendingAmount,
+    interestPaid: 0,
+    principalOnly: false,
+    firstInterestOn: null,
+    nextInterestOn: null,
+    interestRate: disbursement.interestRate,
+    isSale: disbursement.isSale,
+  }));
+}
+
 export function flattenLoanMovements(loans: Loan[]): LoanMovementRow[] {
   return loans
     .flatMap((loan) => [
@@ -123,6 +177,9 @@ export function flattenLoanMovements(loans: Loan[]): LoanMovementRow[] {
         interestRate: disbursement.interestRate,
         isSale: disbursement.isSale,
       })),
+      ...loan.disbursements.flatMap((disbursement) =>
+        interestMovements(loan, disbursement),
+      ),
       ...loan.payments.map((payment): LoanMovementRow => {
         const disbursement = loan.disbursements.find(
           (item) => item.id === payment.disbursementId,

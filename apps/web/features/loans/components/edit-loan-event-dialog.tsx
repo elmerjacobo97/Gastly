@@ -266,7 +266,7 @@ export function EditLoanEventDialog({
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor="ee-first-interest">
-                      Primer corte de interés{" "}
+                      Fecha del primer interés{" "}
                       <span className="font-normal text-muted-foreground">
                         (opc.)
                       </span>
@@ -279,7 +279,7 @@ export function EditLoanEventDialog({
                       aria-invalid={fieldState.invalid}
                     />
                     <FieldDescription>
-                      Se repite cada mes el mismo día.
+                      Luego se suma cada mes, el mismo día.
                     </FieldDescription>
                     {fieldState.invalid && (
                       <FieldError errors={[fieldState.error]} />

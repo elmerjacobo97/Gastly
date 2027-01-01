@@ -914,6 +914,7 @@ function disbursement(id: string, loanId: string, outstanding: number) {
     isSale: false,
     outstandingAmount: outstanding,
     pendingInterest: 0,
+    interestCharges: [],
     firstInterestOn: null,
     nextInterestOn: null,
   };

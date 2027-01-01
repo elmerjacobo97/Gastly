@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeLoanInterest } from "@/features/loans/lib/loan-interest";
+import { computeLoanInterest } from "./index.js";
 
 function disbursement(
   id: string,
@@ -71,6 +71,14 @@ describe("computeLoanInterest", () => {
           outstanding: 1957,
           interest: 57,
           nextInterestOn: "2027-01-20",
+          interestCharges: ["2026-10-20", "2026-11-20", "2026-12-20"].map(
+            (occurredOn) => ({
+              occurredOn,
+              principal: 1900,
+              amount: 19,
+              pendingAmount: 19,
+            }),
+          ),
         },
       ],
       payments: [
@@ -121,6 +129,25 @@ describe("computeLoanInterest", () => {
       totalDue: 1960,
       payments: [{ id: "p1", interestPaid: 0 }],
     });
+  });
+
+  it("pays the oldest monthly interest first", () => {
+    const [loan] = computeLoanInterest(
+      [disbursement("d1", 1900, "2026-01-20", 1)],
+      [payment("p1", "d1", 25, "2026-03-20")],
+      "2026-04-20",
+    ).disbursements;
+
+    expect(
+      loan.interestCharges.map((charge) => [
+        charge.occurredOn,
+        charge.pendingAmount,
+      ]),
+    ).toEqual([
+      ["2026-02-20", 0],
+      ["2026-03-20", 13],
+      ["2026-04-20", 19],
+    ]);
   });
 
   it("charges nothing when the rate is zero or the loan is paid", () => {

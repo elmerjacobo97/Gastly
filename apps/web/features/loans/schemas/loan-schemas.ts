@@ -4,7 +4,7 @@ import { LOAN_CURRENCIES } from "@/features/loans/types/loan-types";
 import { numberInput } from "@/lib/validation";
 
 const FIRST_INTEREST_ERROR = {
-  message: "El primer corte no puede ser anterior al préstamo.",
+  message: "El primer interés no puede ser anterior al préstamo.",
   path: ["firstInterestOn"],
 };
 

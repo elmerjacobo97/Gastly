@@ -1,3 +1,5 @@
+import { type InterestCharge } from "@eskala/loan-interest";
+
 export type LoanDirection = "lent" | "borrowed";
 
 export const LOAN_CURRENCIES = ["PEN", "USD", "MXN"] as const;
@@ -34,6 +36,7 @@ export type LoanDisbursement = {
   isSale: boolean;
   outstandingAmount: number;
   pendingInterest: number;
+  interestCharges: InterestCharge[];
 };
 
 export type Loan = {
@@ -65,7 +68,7 @@ export type LoanPersonGroup = {
   isSettled: boolean;
 };
 
-type LoanHistoryKind = "disbursement" | "payment";
+type LoanHistoryKind = "disbursement" | "interest" | "payment";
 
 export type LoanHistoryEntry = {
   id: string;

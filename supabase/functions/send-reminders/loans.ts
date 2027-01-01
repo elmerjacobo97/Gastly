@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-// Shared with the web app so both always show the same balance. That module
+// Shared with the web app and the CLI so all show the same balance. That module
 // must stay free of imports to keep working in Deno.
-import { computeLoanInterest } from "../../../apps/web/features/loans/lib/loan-interest.ts";
+import { computeLoanInterest } from "../../../packages/loan-interest/src/index.ts";
 import type { PushMessage } from "../_shared/push-message.ts";
 import { formatCurrency } from "./format.ts";
 import { listWithLimit } from "./push-reminder.ts";

@@ -26,7 +26,11 @@ import { LoanPersonMovementsCard } from "@/features/loans/components/loan-person
 import { RecordPaymentDialog } from "@/features/loans/components/record-payment-dialog";
 import { SettleLoanDialog } from "@/features/loans/components/settle-loan-dialog";
 import { buildAccountStatement } from "@/features/loans/lib/account-statement";
-import { netLabel, paidPercent } from "@/features/loans/lib/group-loans";
+import {
+  balanceBreakdown,
+  netLabel,
+  paidPercent,
+} from "@/features/loans/lib/group-loans";
 import {
   compensateLoans,
   deleteLoanBalances,
@@ -89,7 +93,7 @@ function buildPersonCards(
   movements: LoanMovementRow[],
 ): SummaryMetricCard[] {
   const pendingCount = movements.filter(
-    (m) => m.kind === "disbursement" && m.pendingAmount > 0,
+    (movement) => movement.pendingAmount > 0,
   ).length;
   const historyCount = movements.length - pendingCount;
 
@@ -103,7 +107,7 @@ function buildPersonCards(
       {
         title: "Movimientos",
         value: String(movements.length),
-        description: "Préstamos, ventas y devoluciones registradas",
+        description: "Préstamos, ventas, intereses y devoluciones",
       },
     ];
   }
@@ -121,7 +125,7 @@ function buildPersonCards(
       {
         title: "Desglose activo",
         value: formatCurrency(total.lent, total.currency),
-        description: `Prestado · Debes ${formatCurrency(total.borrowed, total.currency)}`,
+        description: `${balanceBreakdown(group, total, "lent")} · ${balanceBreakdown(group, total, "borrowed")}`,
       },
       {
         title: "Movimientos",
@@ -136,7 +140,7 @@ function buildPersonCards(
     return {
       title: `Saldo neto (${total.currency})`,
       value: netLabel(total),
-      description: `${pct}% pagado · Prestado ${formatCurrency(total.lent, total.currency)}`,
+      description: `${pct}% pagado · ${balanceBreakdown(group, total, "lent")}`,
       negative: total.net < 0,
     };
   });

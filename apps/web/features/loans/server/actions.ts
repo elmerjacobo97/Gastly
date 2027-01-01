@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
 import { parseOrThrow } from "@/lib/validation";
-import { computeLoanInterest } from "@/features/loans/lib/loan-interest";
+import { computeLoanInterest } from "@eskala/loan-interest";
 import {
   editLoanPersonSchema,
   loanDisbursementIdSchema,

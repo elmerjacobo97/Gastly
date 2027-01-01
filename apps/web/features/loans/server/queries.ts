@@ -4,7 +4,7 @@ import { format } from "date-fns";
 import { cache } from "react";
 
 import { createClient } from "@/lib/supabase/server";
-import { computeLoanInterest } from "@/features/loans/lib/loan-interest";
+import { computeLoanInterest } from "@eskala/loan-interest";
 import {
   type Loan,
   type LoanCurrency,
@@ -71,6 +71,7 @@ function mapDisbursement(row: LoanDisbursementRow): LoanDisbursement {
     isSale: row.is_sale,
     outstandingAmount: 0,
     pendingInterest: 0,
+    interestCharges: [],
   };
 }
 
@@ -94,6 +95,7 @@ function mapLoan(
       outstandingAmount: balance?.outstanding ?? disbursement.amount,
       pendingInterest: balance?.interest ?? 0,
       nextInterestOn: balance?.nextInterestOn ?? null,
+      interestCharges: balance?.interestCharges ?? [],
     };
   });
   const mappedPayments = payments.map((payment) => ({

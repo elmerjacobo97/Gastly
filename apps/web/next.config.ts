@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  transpilePackages: ["@eskala/loan-interest"],
   // The app is never embedded in another site, so refuse framing (clickjacking).
   async headers() {
     return [

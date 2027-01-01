@@ -55,6 +55,7 @@ const MOVEMENT_COLUMNS = [
 ] as const;
 
 function movementLabel(movement: LoanMovementRow) {
+  if (movement.kind === "interest") return "Interés";
   if (movement.kind === "payment") {
     if (movement.isSale) return "Te pagó";
     return movement.direction === "lent" ? "Te devolvió" : "Le devolviste";
@@ -69,11 +70,37 @@ function isIncoming(movement: LoanMovementRow) {
     : movement.direction === "borrowed";
 }
 
-function isActive(movement: LoanMovementRow) {
-  return movement.kind === "disbursement" && movement.pendingAmount > 0;
+function isPendingMovement(movement: LoanMovementRow) {
+  return movement.pendingAmount > 0;
+}
+
+/** Interest only raises the debt, so it has no cash direction. */
+function amountSign(movement: LoanMovementRow) {
+  if (movement.kind === "interest") return "";
+  return isIncoming(movement) ? "+" : "-";
+}
+
+/** Interest has its own rows, so a loan row shows only its principal. */
+function MovementStatus({ movement }: { movement: LoanMovementRow }) {
+  if (movement.kind === "payment") {
+    return <span className="text-xs text-muted-foreground">Abono</span>;
+  }
+  const pending =
+    movement.kind === "interest"
+      ? movement.pendingAmount
+      : movement.pendingAmount - movement.pendingInterest;
+  if (pending <= 0) return <StatusBadge tone="success">Pagado</StatusBadge>;
+  return (
+    <StatusBadge tone="warning">
+      Pendiente {formatCurrency(pending, movement.currency)}
+    </StatusBadge>
+  );
 }
 
 function movementBadgeClass(movement: LoanMovementRow) {
+  if (movement.kind === "interest") {
+    return "bg-teal-500/10 text-teal-700 dark:text-teal-400";
+  }
   if (movement.isSale) {
     return "bg-violet-500/10 text-violet-700 dark:text-violet-400";
   }
@@ -103,15 +130,15 @@ export function LoanPersonMovementsCard({
   const [filter, setFilter] = useState<MovementFilter>("all");
   const [query, setQuery] = useState("");
 
-  const pendingCount = movements.filter(isActive).length;
+  const pendingCount = movements.filter(isPendingMovement).length;
   const historyCount = movements.length - pendingCount;
 
   const visibleMovements = useMemo(
     () =>
       movements
         .filter((movement) => {
-          if (filter === "pending") return isActive(movement);
-          if (filter === "history") return !isActive(movement);
+          if (filter === "pending") return isPendingMovement(movement);
+          if (filter === "history") return !isPendingMovement(movement);
           return true;
         })
         .filter((movement) =>
@@ -144,7 +171,8 @@ export function LoanPersonMovementsCard({
               </EmptyMedia>
               <EmptyTitle>Sin movimientos</EmptyTitle>
               <EmptyDescription>
-                Los préstamos y devoluciones de esta persona aparecerán aquí.
+                Los préstamos, intereses y devoluciones de esta persona
+                aparecerán aquí.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -185,10 +213,13 @@ export function LoanPersonMovementsCard({
                     </TableRow>
                   ) : (
                     visibleMovements.map((movement) => {
-                      const incoming = isIncoming(movement);
-                      const isPending = isActive(movement);
+                      const incoming =
+                        movement.kind !== "interest" && isIncoming(movement);
+                      const isPending = isPendingMovement(movement);
                       const secondaryNote =
-                        movement.kind === "payment" ? movement.notes : null;
+                        movement.kind === "disbursement"
+                          ? null
+                          : movement.notes;
 
                       return (
                         <TableRow
@@ -226,10 +257,8 @@ export function LoanPersonMovementsCard({
                                 movement.interestRate > 0 && (
                                   <span className="text-xs text-muted-foreground tabular-nums">
                                     {movement.interestRate}% mensual
-                                    {movement.pendingInterest > 0 &&
-                                      ` · Interés pendiente ${formatCurrency(movement.pendingInterest, movement.currency)}`}
                                     {movement.nextInterestOn &&
-                                      ` · Próximo corte ${formatDate(movement.nextInterestOn)}`}
+                                      ` · Próximo interés: ${formatDate(movement.nextInterestOn)}`}
                                   </span>
                                 )}
                               {movement.principalOnly && (
@@ -254,23 +283,7 @@ export function LoanPersonMovementsCard({
                             </div>
                           </TableCell>
                           <TableCell>
-                            {movement.kind === "disbursement" ? (
-                              isPending ? (
-                                <StatusBadge tone="warning">
-                                  Pendiente{" "}
-                                  {formatCurrency(
-                                    movement.pendingAmount,
-                                    movement.currency,
-                                  )}
-                                </StatusBadge>
-                              ) : (
-                                <StatusBadge tone="success">Pagado</StatusBadge>
-                              )
-                            ) : (
-                              <span className="text-xs text-muted-foreground">
-                                Abono
-                              </span>
-                            )}
+                            <MovementStatus movement={movement} />
                           </TableCell>
                           <TableCell
                             className={cn(
@@ -278,32 +291,34 @@ export function LoanPersonMovementsCard({
                               incoming ? "text-positive" : "text-foreground",
                             )}
                           >
-                            {incoming ? "+" : "-"}
+                            {amountSign(movement)}
                             {formatCurrency(movement.amount, movement.currency)}
                           </TableCell>
                           <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-1">
-                              {isPending && (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => onPay(movement)}
-                                >
-                                  {movement.direction === "lent"
-                                    ? "Cobrar"
-                                    : "Pagar"}
-                                </Button>
-                              )}
-                              <RowActionsMenu
-                                editLabel="Editar movimiento"
-                                onEdit={
-                                  isPending || movement.kind === "payment"
-                                    ? () => onEdit(movement)
-                                    : undefined
-                                }
-                                onDelete={() => onDelete(movement)}
-                              />
-                            </div>
+                            {movement.kind !== "interest" && (
+                              <div className="flex items-center justify-end gap-1">
+                                {isPending && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => onPay(movement)}
+                                  >
+                                    {movement.direction === "lent"
+                                      ? "Cobrar"
+                                      : "Pagar"}
+                                  </Button>
+                                )}
+                                <RowActionsMenu
+                                  editLabel="Editar movimiento"
+                                  onEdit={
+                                    isPending || movement.kind === "payment"
+                                      ? () => onEdit(movement)
+                                      : undefined
+                                  }
+                                  onDelete={() => onDelete(movement)}
+                                />
+                              </div>
+                            )}
                           </TableCell>
                         </TableRow>
                       );

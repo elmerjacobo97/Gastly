@@ -172,8 +172,7 @@ export function LoanFormFields({
               step="0.1"
             />
             <FieldDescription>
-              Se suma en cada corte mensual sobre el capital pendiente. 0 = sin
-              interés.
+              Cada mes se suma sobre el capital pendiente. 0 = sin interés.
             </FieldDescription>
             {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
           </Field>
@@ -187,7 +186,7 @@ export function LoanFormFields({
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor="loan-first-interest">
-                Primer corte de interés{" "}
+                Fecha del primer interés{" "}
                 <span className="font-normal text-muted-foreground">
                   (opc.)
                 </span>
@@ -200,7 +199,7 @@ export function LoanFormFields({
                 aria-invalid={fieldState.invalid}
               />
               <FieldDescription>
-                Se repite cada mes el mismo día.
+                Luego se suma cada mes, el mismo día.
               </FieldDescription>
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>

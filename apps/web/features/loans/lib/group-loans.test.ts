@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   allocateOffset,
+  balanceBreakdown,
   flattenLoanMovements,
   groupLoansByPerson,
   normalizePersonName,
   paidPercent,
 } from "@/features/loans/lib/group-loans";
 import type { Loan } from "@/features/loans/types/loan-types";
+import { formatCurrency } from "@/lib/format";
 
 function makeLoan(overrides: Partial<Loan> = {}): Loan {
   return {
@@ -117,6 +119,7 @@ describe("allocateOffset", () => {
     isSale: false,
     outstandingAmount,
     pendingInterest: 0,
+    interestCharges: [],
     firstInterestOn: null,
     nextInterestOn: null,
   });
@@ -168,6 +171,7 @@ describe("flattenLoanMovements", () => {
           isSale: false,
           outstandingAmount: 0,
           pendingInterest: 0,
+          interestCharges: [],
           firstInterestOn: null,
           nextInterestOn: null,
         },
@@ -182,6 +186,7 @@ describe("flattenLoanMovements", () => {
           isSale: false,
           outstandingAmount: 50,
           pendingInterest: 0,
+          interestCharges: [],
           firstInterestOn: null,
           nextInterestOn: null,
         },
@@ -264,6 +269,7 @@ describe("flattenLoanMovements", () => {
           isSale: false,
           outstandingAmount: 100,
           pendingInterest: 0,
+          interestCharges: [],
           firstInterestOn: null,
           nextInterestOn: null,
         },
@@ -287,6 +293,53 @@ describe("flattenLoanMovements", () => {
     expect(rows.map((row) => row.id)).toEqual(["d1", "p1"]);
   });
 
+  it("adds one row per monthly interest", () => {
+    const rows = flattenLoanMovements([
+      makeLoan({
+        currency: "USD",
+        disbursements: [
+          {
+            id: "d1",
+            loanId: "loan-1",
+            amount: 1900,
+            occurredOn: "2026-10-01",
+            description: null,
+            notes: null,
+            interestRate: 1,
+            isSale: false,
+            outstandingAmount: 1919,
+            pendingInterest: 19,
+            interestCharges: [
+              {
+                occurredOn: "2026-11-20",
+                principal: 1900,
+                amount: 19,
+                pendingAmount: 0,
+              },
+              {
+                occurredOn: "2026-12-20",
+                principal: 1900,
+                amount: 19,
+                pendingAmount: 19,
+              },
+            ],
+            firstInterestOn: null,
+            nextInterestOn: "2027-01-20",
+          },
+        ],
+      }),
+    ]);
+
+    expect(
+      rows.map((row) => [row.kind, row.occurredOn, row.pendingAmount]),
+    ).toEqual([
+      ["interest", "2026-12-20", 19],
+      ["interest", "2026-11-20", 0],
+      ["disbursement", "2026-10-01", 1919],
+    ]);
+    expect(rows[0].description).toBe(`1% de ${formatCurrency(1900, "USD")}`);
+  });
+
   it("flattens movements across several loans", () => {
     const rows = flattenLoanMovements([
       makeLoan({
@@ -304,6 +357,7 @@ describe("flattenLoanMovements", () => {
             isSale: false,
             outstandingAmount: 100,
             pendingInterest: 0,
+            interestCharges: [],
             firstInterestOn: null,
             nextInterestOn: null,
           },
@@ -324,6 +378,7 @@ describe("flattenLoanMovements", () => {
             isSale: false,
             outstandingAmount: 300,
             pendingInterest: 0,
+            interestCharges: [],
             firstInterestOn: null,
             nextInterestOn: null,
           },
@@ -333,6 +388,22 @@ describe("flattenLoanMovements", () => {
 
     expect(rows.map((row) => row.id)).toEqual(["z-d", "a-d"]);
     expect(rows.map((row) => row.personName)).toEqual(["Zoe", "Ana"]);
+  });
+});
+
+describe("balanceBreakdown", () => {
+  const usd = (value: number) => formatCurrency(value, "USD");
+
+  it("splits principal and interest only when interest is pending", () => {
+    const [group] = groupLoansByPerson([
+      makeLoan({ currency: "USD", pendingAmount: 1960, accruedInterest: 60 }),
+    ]);
+    const [total] = group.totals;
+
+    expect(balanceBreakdown(group, total, "lent")).toBe(
+      `Prestado ${usd(1960)} (capital ${usd(1900)} + interés ${usd(60)})`,
+    );
+    expect(balanceBreakdown(group, total, "borrowed")).toBe(`Debes ${usd(0)}`);
   });
 });
 
