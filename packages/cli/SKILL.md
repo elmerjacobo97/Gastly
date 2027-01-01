@@ -139,7 +139,7 @@ eskala-cash budget total delete --currency PEN --yes --json
 eskala-cash debts --json
 ```
 
-Returns: loans (borrowed/lent by currency), pending installments, custody holdings, and recurring payments for the current month.
+Returns: loans (borrowed/lent by currency, with `pendingPrincipal`, `pendingInterest`, and `pendingAmount`), pending installments, custody holdings, and recurring payments for the current month.
 
 ### Savings goals
 

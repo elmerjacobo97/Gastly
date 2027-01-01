@@ -82,6 +82,8 @@ export type LoanSummary = {
   currency: string
   totalAmount: number
   paidAmount: number
+  pendingPrincipal: number
+  pendingInterest: number
   pendingAmount: number
   isSettled: boolean
   expectedOn: string | null

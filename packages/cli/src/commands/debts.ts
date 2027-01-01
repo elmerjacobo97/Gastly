@@ -1,6 +1,11 @@
 import { createAuthedClient } from "../supabase-client.js"
-import { hasFlag, joinField } from "../flags.js"
+import { hasFlag, joinField, todayString } from "../flags.js"
 import { formatCurrency, writeJson, writeLine } from "../format.js"
+import {
+  summarizeLoans,
+  type LoanDisbursementRow,
+  type LoanPaymentRow,
+} from "../loans.js"
 import type {
   LoanSummary,
   InstallmentPurchaseRecord,
@@ -37,51 +42,32 @@ export async function runDebts(args: string[]): Promise<void> {
 
   const loanIds = (loanRows ?? []).map((l) => l.id)
 
-  const disbursementsByLoan = new Map<string, { amount: number }[]>()
-  const paymentsByLoan = new Map<string, { amount: number }[]>()
+  let disbursementRows: LoanDisbursementRow[] = []
+  let paymentRows: LoanPaymentRow[] = []
 
   if (loanIds.length > 0) {
-    const { data: disbursements } = await supabase
-      .from("loan_disbursements")
-      .select("loan_id, amount")
-      .in("loan_id", loanIds)
-
-    const { data: payments } = await supabase
-      .from("loan_payments")
-      .select("loan_id, amount")
-      .in("loan_id", loanIds)
-
-    for (const d of disbursements ?? []) {
-      const list = disbursementsByLoan.get(d.loan_id) ?? []
-      list.push({ amount: Number(d.amount) })
-      disbursementsByLoan.set(d.loan_id, list)
-    }
-
-    for (const p of payments ?? []) {
-      const list = paymentsByLoan.get(p.loan_id) ?? []
-      list.push({ amount: Number(p.amount) })
-      paymentsByLoan.set(p.loan_id, list)
-    }
+    const [disbursements, payments] = await Promise.all([
+      supabase
+        .from("loan_disbursements")
+        .select("id, loan_id, amount, occurred_on, interest_rate, first_interest_on")
+        .in("loan_id", loanIds),
+      supabase
+        .from("loan_payments")
+        .select("id, loan_id, disbursement_id, amount, occurred_on, principal_only")
+        .in("loan_id", loanIds),
+    ])
+    if (disbursements.error) throw new Error(disbursements.error.message)
+    if (payments.error) throw new Error(payments.error.message)
+    disbursementRows = disbursements.data
+    paymentRows = payments.data
   }
 
-  const loanSummaries: LoanSummary[] = (loanRows ?? []).map((row) => {
-    const disbursements = disbursementsByLoan.get(row.id) ?? []
-    const payments = paymentsByLoan.get(row.id) ?? []
-    const totalAmount = disbursements.reduce((s, d) => s + d.amount, 0)
-    const paidAmount = payments.reduce((s, p) => s + p.amount, 0)
-    const pendingAmount = Math.max(0, totalAmount - paidAmount)
-    return {
-      id: row.id,
-      personName: row.person_name,
-      direction: row.direction as "lent" | "borrowed",
-      currency: row.currency,
-      totalAmount,
-      paidAmount,
-      pendingAmount,
-      isSettled: pendingAmount <= 0,
-      expectedOn: row.expected_on,
-    }
-  })
+  const loanSummaries = summarizeLoans(
+    loanRows ?? [],
+    disbursementRows,
+    paymentRows,
+    todayString(),
+  )
 
   const loansBorrowed = loanSummaries.filter((l) => l.direction === "borrowed" && !l.isSettled)
   const loansLent = loanSummaries.filter((l) => l.direction === "lent" && !l.isSettled)
@@ -268,6 +254,7 @@ export async function runDebts(args: string[]): Promise<void> {
         for (const loan of loans) {
           writeLine(
             `  ${loan.personName.padEnd(20)} ${formatCurrency(loan.pendingAmount, currency).padStart(14)}` +
+              interestBreakdown(loan) +
               (loan.expectedOn ? ` (due: ${loan.expectedOn})` : ""),
           )
         }
@@ -286,6 +273,7 @@ export async function runDebts(args: string[]): Promise<void> {
         for (const loan of loans) {
           writeLine(
             `  ${loan.personName.padEnd(20)} ${formatCurrency(loan.pendingAmount, currency).padStart(14)}` +
+              interestBreakdown(loan) +
               (loan.expectedOn ? ` (due: ${loan.expectedOn})` : ""),
           )
         }
@@ -343,4 +331,11 @@ function groupByCurrency(loans: LoanSummary[]): Map<string, LoanSummary[]> {
     map.set(loan.currency, list)
   }
   return map
+}
+
+function interestBreakdown(loan: LoanSummary): string {
+  if (loan.pendingInterest <= 0) return ""
+  const principal = formatCurrency(loan.pendingPrincipal, loan.currency)
+  const interest = formatCurrency(loan.pendingInterest, loan.currency)
+  return ` (principal: ${principal}, interest: ${interest})`
 }

@@ -4,7 +4,7 @@ description: "Use when checking debts and pending commitments in Eskala Cash wit
 license: MIT
 metadata:
   author: elmerjacobo97
-  version: "3.1.0"
+  version: "3.2.0"
 ---
 
 # Eskala Cash debts overview (`eskala-cash`)
@@ -38,16 +38,17 @@ eskala-cash debts --json
 
 ## JSON output sections
 
-| Field           | Contents                                                                                                   |
-| --------------- | ---------------------------------------------------------------------------------------------------------- |
-| `loansBorrowed` | Unsettled loans I owe, grouped with `currency`, `totalAmount`, `paidAmount`, `pendingAmount`, `expectedOn` |
-| `loansLent`     | Unsettled loans owed to me                                                                                 |
-| `installments`  | Active installment purchases with `pendingCount`, `totalPaid`, `totalPending`                              |
-| `custody`       | Unsettled custody orders with `balanceHeld` (money held for others)                                        |
-| `recurring`     | Active recurring expenses with `currency`, `amount`, `nextDueOn`, and `paidAmount` this month              |
+| Field           | Contents                                                                                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `loansBorrowed` | Unsettled loans I owe, grouped with `currency`, `totalAmount`, `paidAmount`, `pendingPrincipal`, `pendingInterest`, `pendingAmount` (principal + interest), `expectedOn` |
+| `loansLent`     | Unsettled loans owed to me                                                                                                                                               |
+| `installments`  | Active installment purchases with `pendingCount`, `totalPaid`, `totalPending`                                                                                            |
+| `custody`       | Unsettled custody orders with `balanceHeld` (money held for others)                                                                                                      |
+| `recurring`     | Active recurring expenses with `currency`, `amount`, `nextDueOn`, and `paidAmount` this month                                                                            |
 
 ## Agent checklist
 
+- Use `pendingAmount` as the balance. Never compute it as `totalAmount - paidAmount`: payments can include interest.
 - Keep currencies separate (`PEN`, `USD`, `MXN`) when summarizing totals.
 - Clearly distinguish `loansBorrowed` (money the user owes), `loansLent` (money owed to the user), and `custody` (third-party funds held in custody).
 - To create, edit, pay, or pause recurring bills shown here, switch to skill `cash-recurring`.

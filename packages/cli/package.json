@@ -1,11 +1,14 @@
 {
   "name": "@eskaladev/cash",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "CLI for Eskala Cash personal finance tracker — manage transactions, debts, and budgets from the terminal.",
   "license": "MIT",
   "type": "module",
   "bin": {
     "eskala-cash": "bin/eskala-cash.js"
+  },
+  "imports": {
+    "#loan-interest": "./dist/loan-interest/index.js"
   },
   "files": [
     "bin",
@@ -27,7 +30,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc -p ../loan-interest --outDir dist/loan-interest && tsc",
     "eskala-cash": "node ./bin/eskala-cash.js",
     "test": "vitest run src"
   },
@@ -36,6 +39,7 @@
     "zod": "^3.24.4"
   },
   "devDependencies": {
+    "@eskala/loan-interest": "workspace:*",
     "@types/node": "^22.15.3",
     "typescript": "~5.8.3",
     "vitest": "^3.1.1"
