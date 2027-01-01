@@ -12,7 +12,6 @@ export const PAYMENT_ALERT_CURRENCIES = ["PEN", "USD"] as const;
 export const PAYMENT_ALERT_STATUSES = [
   "pending",
   "recorded",
-  "own_transfer",
   "ignored",
 ] as const;
 
@@ -36,6 +35,7 @@ export type PaymentAlert = {
   counterparty: string;
   operationNumber: string | null;
   occurredOn: string;
+  occurredTime: string;
   /** Movements that should not count as an expense or income. */
   hint: "own_transfer" | "card_payment" | null;
   previousRecord: PreviousRecord | null;

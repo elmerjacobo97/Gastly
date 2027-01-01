@@ -1,12 +1,12 @@
 import "server-only";
 
 import { isOwnName } from "@/features/payment-alerts/lib/counterparty";
+import { bankDateAndTime } from "@/features/payment-alerts/lib/occurred-at";
 import {
   type PaymentAlert,
   type PaymentAlertConnection,
   type PreviousRecord,
 } from "@/features/payment-alerts/types/payment-alert-types";
-import { dateInTimeZone } from "@/lib/ics";
 import { createClient } from "@/lib/supabase/server";
 import { type TransactionType } from "@/lib/transaction-types";
 
@@ -103,7 +103,7 @@ export async function getPendingPaymentAlerts(
     currency: row.currency,
     counterparty: row.counterparty,
     operationNumber: row.operation_number,
-    occurredOn: dateInTimeZone(new Date(row.occurred_at), "America/Lima"),
+    ...bankDateAndTime(row.occurred_at),
     hint:
       row.kind === "card_payment"
         ? "card_payment"

@@ -9,10 +9,7 @@ import { type Loan } from "@/features/loans/types/loan-types";
 import { PaymentAlertsTable } from "@/features/payment-alerts/components/payment-alerts-table";
 import { readableCounterparty } from "@/features/payment-alerts/lib/counterparty";
 import { resolvePaymentAlert } from "@/features/payment-alerts/server/actions";
-import {
-  type PaymentAlert,
-  type PaymentAlertStatus,
-} from "@/features/payment-alerts/types/payment-alert-types";
+import { type PaymentAlert } from "@/features/payment-alerts/types/payment-alert-types";
 import { type Category } from "@/lib/category-types";
 import { type EventRef } from "@/lib/event-types";
 
@@ -35,18 +32,13 @@ export function PaymentAlertsInbox({
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  function dismiss(alert: PaymentAlert, status: PaymentAlertStatus) {
+  function ignore(alert: PaymentAlert) {
     startTransition(async () => {
       try {
-        await resolvePaymentAlert({ id: alert.id, status });
-        toast.success(
-          status === "own_transfer"
-            ? "Marcado como entre tus cuentas"
-            : "Aviso ignorado",
-          {
-            action: { label: "Deshacer", onClick: () => restore(alert) },
-          },
-        );
+        await resolvePaymentAlert({ id: alert.id, status: "ignored" });
+        toast.success("Aviso ignorado", {
+          action: { label: "Deshacer", onClick: () => restore(alert) },
+        });
       } catch (error) {
         showError("No se pudo actualizar el aviso", error);
       }
@@ -91,8 +83,7 @@ export function PaymentAlertsInbox({
         disabled={isPending}
         onRecord={(alert) => setDialog({ kind: "transaction", alert })}
         onRecordLoan={(alert) => setDialog({ kind: "loan", alert })}
-        onOwnTransfer={(alert) => dismiss(alert, "own_transfer")}
-        onIgnore={(alert) => dismiss(alert, "ignored")}
+        onIgnore={ignore}
       />
       {dialog?.kind === "transaction" && (
         <CreateTransactionDialog
