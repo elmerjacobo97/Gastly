@@ -41,7 +41,7 @@ export function DetailPageHeader({
           {leading}
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-3xl">{title}</h1>
+              <h1 className="font-pixel text-3xl">{title}</h1>
               {badge}
             </div>
             {subtitle && (

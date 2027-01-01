@@ -30,9 +30,7 @@ export default function Error({
           </div>
 
           <div className="flex flex-col gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">
-              Algo salió mal
-            </h1>
+            <h1 className="font-pixel text-2xl">Algo salió mal</h1>
             <p className="max-w-sm text-pretty text-sm text-muted-foreground">
               Ocurrió un error inesperado. Puedes intentar de nuevo o volver al
               inicio.

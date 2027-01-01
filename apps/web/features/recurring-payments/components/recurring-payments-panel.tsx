@@ -111,7 +111,7 @@ export function RecurringPaymentsPanel({
     <main className="flex flex-1 flex-col gap-6 p-4 md:p-6">
       <section className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-3xl">Pagos recurrentes</h1>
+          <h1 className="font-pixel text-3xl">Pagos recurrentes</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Usa montos estimados para planificar y registra el monto real cuando
             pagues.

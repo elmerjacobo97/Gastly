@@ -16,11 +16,11 @@ export default function NotFound() {
       <div className="flex flex-col items-center gap-6 text-center">
         <p
           aria-hidden="true"
-          className="font-heading text-8xl leading-none text-muted-foreground sm:text-9xl"
+          className="font-pixel text-8xl leading-none text-muted-foreground sm:text-9xl"
         >
           404
         </p>
-        <h1 className="max-w-2xl text-3xl text-balance sm:text-4xl">
+        <h1 className="max-w-2xl font-pixel text-3xl text-balance sm:text-4xl">
           Esta página no existe o cambió de lugar
         </h1>
         <p className="max-w-xl text-pretty text-muted-foreground">

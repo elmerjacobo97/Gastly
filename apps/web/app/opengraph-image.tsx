@@ -18,11 +18,33 @@ export const size = {
 
 export const contentType = "image/png";
 
-export default async function OpenGraphImage() {
-  const geistPixel = await readFile(
-    join(process.cwd(), "assets/geist-pixel-square.ttf"),
-  );
+const OG_PIXEL = "Geist Pixel";
+const OG_SANS = "Geist";
 
+/** Satori reads neither woff2 nor variable fonts, so share images load static .ttf files. */
+async function loadOgFonts() {
+  const [geistSans, geistPixel] = await Promise.all([
+    readFile(join(process.cwd(), "assets/geist-sans-regular.ttf")),
+    readFile(join(process.cwd(), "assets/geist-pixel-square.ttf")),
+  ]);
+
+  return [
+    {
+      name: OG_SANS,
+      data: geistSans,
+      weight: 400 as const,
+      style: "normal" as const,
+    },
+    {
+      name: OG_PIXEL,
+      data: geistPixel,
+      weight: 400 as const,
+      style: "normal" as const,
+    },
+  ];
+}
+
+export default async function OpenGraphImage() {
   return new ImageResponse(
     <div
       style={{
@@ -34,7 +56,7 @@ export default async function OpenGraphImage() {
         background: BRAND_COLORS.canvas,
         color: BRAND_COLORS.text,
         padding: "72px",
-        fontFamily: "Geist Pixel",
+        fontFamily: OG_SANS,
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
@@ -45,6 +67,7 @@ export default async function OpenGraphImage() {
         <div style={{ display: "flex", flexDirection: "column" }}>
           <span
             style={{
+              fontFamily: OG_PIXEL,
               fontSize: "42px",
               color: BRAND_COLORS.text,
             }}
@@ -68,6 +91,7 @@ export default async function OpenGraphImage() {
         <h1
           style={{
             margin: 0,
+            fontFamily: OG_PIXEL,
             fontSize: "76px",
             lineHeight: 1.05,
             fontWeight: 400,
@@ -90,7 +114,7 @@ export default async function OpenGraphImage() {
     </div>,
     {
       ...size,
-      fonts: [{ name: "Geist Pixel", data: geistPixel, weight: 400 }],
+      fonts: await loadOgFonts(),
     },
   );
 }

@@ -42,14 +42,14 @@ export function SummaryMetricCards({
       {cards.map((card) => (
         <Card className="min-w-0" size="sm" key={card.title}>
           <CardHeader className="gap-1 pb-0">
-            <CardTitle className="font-sans text-sm font-normal text-muted-foreground">
+            <CardTitle className="text-sm font-normal text-muted-foreground">
               {card.title}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             <p
               className={cn(
-                "font-heading text-2xl tabular-nums",
+                "font-pixel text-2xl tabular-nums",
                 card.negative ? "text-destructive" : "text-foreground",
               )}
             >

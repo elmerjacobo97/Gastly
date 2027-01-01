@@ -134,7 +134,7 @@ export function TelegramConnect({ connection }: TelegramConnectProps) {
       {/* Step 1 */}
       <div className="rounded-xl border p-4">
         <div className="mb-3 flex items-center gap-2">
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
             1
           </span>
           <p className="text-sm font-medium">Abre el bot en Telegram</p>
@@ -173,7 +173,7 @@ export function TelegramConnect({ connection }: TelegramConnectProps) {
       {/* Step 2 */}
       <div className="rounded-xl border p-4">
         <div className="mb-3 flex items-center gap-2">
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
             2
           </span>
           <p className="text-sm font-medium">Genera tu código de vinculación</p>
@@ -224,7 +224,7 @@ export function TelegramConnect({ connection }: TelegramConnectProps) {
       {/* Step 3 */}
       <div className="rounded-xl border p-4">
         <div className="mb-3 flex items-center gap-2">
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
             3
           </span>
           <p className="text-sm font-medium">Envía el mensaje al bot</p>

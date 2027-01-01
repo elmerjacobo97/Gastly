@@ -58,7 +58,7 @@ export function SettingsPanel({
     <main className="flex flex-1 flex-col">
       <div className="border-b bg-background">
         <div className="px-4 pt-5 md:px-6">
-          <h1 className="text-3xl">Configuración</h1>
+          <h1 className="font-pixel text-3xl">Configuración</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Administra tu cuenta y preferencias.
           </p>
