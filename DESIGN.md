@@ -21,27 +21,28 @@ colors:
   ink: "#131918"
 typography:
   headline:
-    fontFamily: "Geist Pixel Square, ui-monospace, monospace"
-    fontWeight: 400
+    fontFamily: "Geist Pixel Square, ui-monospace, 'SF Mono', monospace"
+    fontSize: "1.875rem"
+    fontWeight: 500
   title:
-    fontFamily: "Geist Pixel Square, ui-monospace, monospace"
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
-    fontWeight: 400
+    fontWeight: 500
   figure:
-    fontFamily: "Geist Pixel Square, ui-monospace, monospace"
+    fontFamily: "Geist Pixel Square, ui-monospace, 'SF Mono', monospace"
     fontSize: "2.25rem"
-    fontWeight: 400
+    fontWeight: 500
   body:
-    fontFamily: "Geist Pixel Square, ui-monospace, monospace"
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "Geist Pixel Square, ui-monospace, monospace"
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 500
   code:
-    fontFamily: "Geist Pixel Square, ui-monospace, monospace"
+    fontFamily: "Geist Mono, ui-monospace, 'SF Mono', monospace"
     fontSize: "0.75rem"
 rounded:
   sm: "2.4px"
@@ -85,7 +86,7 @@ components:
 
 ## Overview
 
-Eskala Cash is a personal-finance dashboard and part of the Eskala family. Every Eskala product has its own accent and shares everything else: the Geist Pixel typeface, the pixel icons, near-neutral surfaces, and the meaning of status colors. The accent of Cash is **Sea** (`#3dbfa8`): the money that comes in.
+Eskala Cash is a personal-finance dashboard and part of the Eskala family. Every Eskala product has its own accent and shares everything else: the Geist family (Pixel Square, Sans, and Mono), the pixel icons, near-neutral surfaces, and the meaning of status colors. The accent of Cash is **Sea** (`#3dbfa8`): the money that comes in.
 
 Tokens live in `apps/web/app/globals.css`; logo paths and brand colors live in `apps/web/lib/brand-mark.ts`. The system is built on shadcn/ui (base-nova), with a dark and a light theme.
 
@@ -93,7 +94,7 @@ Tokens live in `apps/web/app/globals.css`; logo paths and brand colors live in `
 
 - Sea is the only accent: primary action in dark, active page, focus, and income
 - Surfaces are near-neutral graphite or paper, never tinted with the accent
-- Geist Pixel is the only typeface, from titles to small text and codes
+- Three typefaces of the Geist family: Pixel Square for display titles and standout figures (24px+), Sans for reading and UI, Mono for copyable commands, code, and tokens
 - Bars are cut into steps, the shape of the Eskala logo
 - Motion is quiet: state transitions only, no entrance theater
 
@@ -126,11 +127,16 @@ One accent and two themes. Each row lists dark, then light.
 
 ## Typography
 
-- **One typeface:** Geist Pixel Square for everything, inherited from `--font-sans`. `--font-heading` and `--font-mono` only point at it, because the shadcn/ui components and Tailwind ask for them. Do not add another typeface.
-- **Key figures:** 24 to 36px, `tabular-nums`.
+Three typefaces of one family, loaded on `<html>` (`GeistSans`, `GeistMono`, and `GeistPixelSquare` from `geist`). Do not add another typeface. The rule: **Pixel to look at, Sans to read, Mono for what gets typed or copied.**
+
+- **`--font-pixel` (`font-pixel`):** Geist Pixel Square, only for page titles and standout figures at 24px or larger (`text-2xl` and up), never smaller. Single weight; `font-synthesis-weight: none` blocks fake bold.
+- **`--font-sans` (`font-sans`) & `--font-heading` (`font-heading`):** Geist Sans for everything else — body copy, small shadcn card/dialog/sheet titles, navigation, buttons, forms, tables, labels, badges, metadata, and chart labels. Real weights 400, 500, and 600.
+- **`--font-mono` (`font-mono`):** Geist Mono only for commands, code, keys, IDs, tokens, and copyable strings (Telegram bot commands, link token, calendar subscription URL). Never for dates, amounts, counts, or ordinary metadata — use Sans with `tabular-nums` there.
+- **Page titles:** 30px (`text-3xl`) in `font-pixel` across dashboard and detail pages, 24px (`text-2xl`) on full-page error screens, and 30px/36px on 404.
+- **Key figures:** 24px to 36px in `font-pixel` with `tabular-nums` (`SummaryMetricCards` at 24px, global budget figures at 36px, 404 numeral at 96px/128px).
 - **Labels:** 14px in sentence case, never uppercase with wide tracking.
-- Geist Pixel has one weight, so `font-synthesis-weight: none` blocks fake bold. Hierarchy comes from size and color.
-- Every currency figure uses `tabular-nums`.
+- **Every currency figure, date, and count** uses `tabular-nums`.
+- **Share images (Open Graph)** follow the same rule with static `.ttf` files in `apps/web/assets/` (`geist-pixel-square.ttf` and `geist-sans-regular.ttf`), because Satori reads neither woff2 nor variable fonts. Emails keep their system font.
 
 ## Layout
 
