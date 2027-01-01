@@ -19,6 +19,7 @@ import {
   type ChangePasswordValues,
   changePasswordSchema,
 } from "@/features/auth/schemas/auth-schemas";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 export function ChangePasswordForm() {
   const form = useForm<ChangePasswordValues>({
@@ -59,12 +60,17 @@ export function ChangePasswordForm() {
               </FieldLabel>
               <PasswordInput
                 {...field}
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("current-password", fieldState.invalid)}
                 autoComplete="current-password"
                 id="current-password"
                 placeholder="********"
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("current-password")}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -76,13 +82,18 @@ export function ChangePasswordForm() {
               <FieldLabel htmlFor="new-password">Nueva contraseña</FieldLabel>
               <PasswordInput
                 {...field}
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("new-password", fieldState.invalid)}
                 autoComplete="new-password"
                 id="new-password"
                 placeholder="********"
               />
               <FieldDescription>Mínimo 6 caracteres.</FieldDescription>
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("new-password")}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -96,12 +107,17 @@ export function ChangePasswordForm() {
               </FieldLabel>
               <PasswordInput
                 {...field}
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("confirm-new-password", fieldState.invalid)}
                 autoComplete="new-password"
                 id="confirm-new-password"
                 placeholder="********"
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("confirm-new-password")}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />

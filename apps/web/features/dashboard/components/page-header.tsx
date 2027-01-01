@@ -18,7 +18,10 @@ export function PageHeader({ breadcrumb, ...userMenuProps }: PageHeaderProps) {
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 backdrop-blur-sm transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
       <div className="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-4">
-        <SidebarTrigger className="-ml-1" />
+        <SidebarTrigger
+          className="-ml-1"
+          aria-label="Mostrar u ocultar el menú"
+        />
         <Separator
           orientation="vertical"
           className="mr-1 hidden data-vertical:h-4 data-vertical:self-auto md:block"

@@ -8,10 +8,10 @@ import { type Resolver, Controller, useForm } from "react-hook-form";
 
 import { ColorPicker } from "@/components/color-picker";
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -23,7 +23,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,6 +34,8 @@ import {
   type SavingsGoalValues,
 } from "@/features/savings/schemas/savings-schemas";
 import { type SavingsGoal } from "@/features/savings/types/savings-types";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type EditGoalDialogProps = {
   goal: SavingsGoal;
@@ -70,7 +72,7 @@ export function EditGoalDialog({
   function onSubmit(values: SavingsGoalValues) {
     startTransition(async () => {
       try {
-        await updateSavingsGoal(goal.id, values);
+        unwrapAction(await updateSavingsGoal(goal.id, values));
         toast.success("Meta actualizada");
         onOpenChange(false);
       } catch (error) {
@@ -107,11 +109,14 @@ export function EditGoalDialog({
                   <Input
                     {...field}
                     id="eg-name"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("eg-name", fieldState.invalid)}
                     placeholder="Ej. Laptop nueva"
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("eg-name")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -125,14 +130,17 @@ export function EditGoalDialog({
                   <NumberInput
                     {...field}
                     id="eg-amount"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("eg-amount", fieldState.invalid)}
                     inputMode="decimal"
                     min="0"
                     placeholder="0.00"
                     step="0.01"
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("eg-amount")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -150,10 +158,13 @@ export function EditGoalDialog({
                     id="eg-date"
                     value={field.value ?? ""}
                     onChange={field.onChange}
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("eg-date", fieldState.invalid)}
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("eg-date")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}

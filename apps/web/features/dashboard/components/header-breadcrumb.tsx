@@ -26,7 +26,7 @@ export function HeaderBreadcrumb({ items }: HeaderBreadcrumbProps) {
   ];
 
   return (
-    <Breadcrumb className="min-w-0">
+    <Breadcrumb aria-label="Ruta de navegación" className="min-w-0">
       <BreadcrumbList className="flex-nowrap">
         {crumbs.map((crumb, index) => {
           const isLast = index === crumbs.length - 1;

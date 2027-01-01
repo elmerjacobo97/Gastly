@@ -24,6 +24,7 @@ import {
   deletePaymentAlertConnection,
 } from "@/features/payment-alerts/server/actions";
 import { type PaymentAlertConnection } from "@/features/payment-alerts/types/payment-alert-types";
+import { unwrapAction } from "@/lib/action-result";
 
 const NEW_SCRIPT_URL = "https://script.google.com/create";
 
@@ -50,7 +51,7 @@ export function GmailConnect({ connection, endpoint }: GmailConnectProps) {
       try {
         // Load first: creating the key turns off the script in use.
         const template = await loadGmailScriptTemplate();
-        const token = await createPaymentAlertConnection();
+        const token = unwrapAction(await createPaymentAlertConnection());
         setFiles({
           code: fillGmailScript(template.code, { endpoint, token }),
           manifest: template.manifest,
@@ -68,7 +69,7 @@ export function GmailConnect({ connection, endpoint }: GmailConnectProps) {
   function handleDisconnect() {
     startTransition(async () => {
       try {
-        await deletePaymentAlertConnection();
+        unwrapAction(await deletePaymentAlertConnection());
         setFiles(null);
         setConfirmAction(null);
         toast.success("Correos desconectados");

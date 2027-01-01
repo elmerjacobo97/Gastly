@@ -6,10 +6,10 @@ import { toast } from "sonner";
 
 import { CategoryCombobox } from "@/components/category-combobox";
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -21,6 +21,7 @@ import { saveCategoryBudget } from "@/features/budgets/server/actions";
 import { type CategoryBudget } from "@/features/budgets/types/budget-types";
 import { type Category } from "@/lib/category-types";
 import { CURRENCY_LABELS, type CurrencyCode } from "@/lib/format";
+import { unwrapAction } from "@/lib/action-result";
 
 type CategoryBudgetDialogProps = {
   open: boolean;
@@ -48,11 +49,13 @@ export function CategoryBudgetDialog({
 
     startTransition(async () => {
       try {
-        await saveCategoryBudget({
-          categoryId: String(formData.get("categoryId") ?? ""),
-          currency,
-          amount: Number(formData.get("amount")),
-        });
+        unwrapAction(
+          await saveCategoryBudget({
+            categoryId: String(formData.get("categoryId") ?? ""),
+            currency,
+            amount: Number(formData.get("amount")),
+          }),
+        );
         toast.success(
           budget ? "Presupuesto actualizado" : "Presupuesto creado",
         );

@@ -10,10 +10,10 @@ import { CATEGORY_COLOR_OPTIONS } from "@/components/category-icon-data";
 import { CategoryIconPicker } from "@/components/category-icon-picker";
 import { ColorPicker } from "@/components/color-picker";
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -38,6 +38,8 @@ import {
   categorySchema,
 } from "@/features/categories/schemas/category-schemas";
 import { type Category } from "@/lib/category-types";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type EditCategoryDialogProps = {
   category: Category;
@@ -71,7 +73,7 @@ export function EditCategoryDialog({
   function onSubmit(values: CategoryValues) {
     startTransition(async () => {
       try {
-        await updateCategory(category.id, values);
+        unwrapAction(await updateCategory(category.id, values));
         toast.success("Categoría actualizada");
         onOpenChange(false);
       } catch (error) {
@@ -111,12 +113,18 @@ export function EditCategoryDialog({
                       </FieldLabel>
                       <Input
                         {...field}
-                        aria-invalid={fieldState.invalid}
+                        {...fieldErrorProps(
+                          "edit-category-name",
+                          fieldState.invalid,
+                        )}
                         id="edit-category-name"
                         placeholder="Ej. Comida, sueldo, transporte"
                       />
                       {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
+                        <FieldError
+                          id={fieldErrorId("edit-category-name")}
+                          errors={[fieldState.error]}
+                        />
                       )}
                     </Field>
                   )}
@@ -131,13 +139,19 @@ export function EditCategoryDialog({
                       </FieldLabel>
                       <Textarea
                         {...field}
-                        aria-invalid={fieldState.invalid}
+                        {...fieldErrorProps(
+                          "edit-category-description",
+                          fieldState.invalid,
+                        )}
                         id="edit-category-description"
                         placeholder="Ej. Pensión, almuerzos, menú diario"
                         rows={2}
                       />
                       {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
+                        <FieldError
+                          id={fieldErrorId("edit-category-description")}
+                          errors={[fieldState.error]}
+                        />
                       )}
                     </Field>
                   )}
@@ -150,7 +164,10 @@ export function EditCategoryDialog({
                       <FieldLabel htmlFor="edit-category-type">Tipo</FieldLabel>
                       <NativeSelect
                         {...field}
-                        aria-invalid={fieldState.invalid}
+                        {...fieldErrorProps(
+                          "edit-category-type",
+                          fieldState.invalid,
+                        )}
                         className="w-full"
                         disabled
                         id="edit-category-type"
@@ -163,7 +180,10 @@ export function EditCategoryDialog({
                         </NativeSelectOption>
                       </NativeSelect>
                       {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
+                        <FieldError
+                          id={fieldErrorId("edit-category-type")}
+                          errors={[fieldState.error]}
+                        />
                       )}
                     </Field>
                   )}

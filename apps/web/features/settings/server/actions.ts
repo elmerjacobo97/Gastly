@@ -9,6 +9,8 @@ import {
 } from "@/features/settings/schemas/push-schemas";
 import { createClient } from "@/lib/supabase/server";
 import { parseOrThrow } from "@/lib/validation";
+import { type ActionResult, UserError } from "@/lib/action-result";
+import { runAction } from "@/lib/run-action";
 
 async function requireUser() {
   const supabase = await createClient();
@@ -16,7 +18,7 @@ async function requireUser() {
     data: { user },
     error: authError,
   } = await supabase.auth.getUser();
-  if (authError || !user) throw new Error("Debes iniciar sesión.");
+  if (authError || !user) throw new UserError("Debes iniciar sesión.");
 
   return { supabase, userId: user.id };
 }
@@ -27,9 +29,9 @@ function revalidateSettings() {
 }
 
 export async function generateTelegramLinkToken(): Promise<
-  { token: string } | { error: string }
+  ActionResult<string>
 > {
-  try {
+  return runAction(async () => {
     const { supabase, userId } = await requireUser();
     const { data, error } = await supabase
       .from("telegram_link_tokens")
@@ -38,19 +40,12 @@ export async function generateTelegramLinkToken(): Promise<
       .single();
 
     if (error) throw new Error(error.message);
-    return { token: String(data.token) };
-  } catch (error) {
-    return {
-      error:
-        error instanceof Error
-          ? error.message
-          : "No se pudo generar el código.",
-    };
-  }
+    return String(data.token);
+  });
 }
 
-export async function disconnectTelegram(): Promise<{ error: string } | null> {
-  try {
+export async function disconnectTelegram(): Promise<ActionResult> {
+  return runAction(async () => {
     const { supabase, userId } = await requireUser();
     const { error } = await supabase
       .from("telegram_connections")
@@ -59,21 +54,13 @@ export async function disconnectTelegram(): Promise<{ error: string } | null> {
 
     if (error) throw new Error(error.message);
     revalidateSettings();
-    return null;
-  } catch (error) {
-    return {
-      error:
-        error instanceof Error
-          ? error.message
-          : "No se pudo desconectar Telegram.",
-    };
-  }
+  });
 }
 
 export async function savePushSubscription(
   rawSubscription: PushSubscriptionValues,
-): Promise<{ error: string } | null> {
-  try {
+): Promise<ActionResult> {
+  return runAction(async () => {
     const subscription = parseOrThrow(pushSubscriptionSchema, rawSubscription);
     const { supabase, userId } = await requireUser();
     const { error } = await supabase.from("push_subscriptions").insert({
@@ -85,21 +72,13 @@ export async function savePushSubscription(
 
     if (error) throw new Error(error.message);
     revalidateSettings();
-    return null;
-  } catch (error) {
-    return {
-      error:
-        error instanceof Error
-          ? error.message
-          : "No se pudo guardar el dispositivo.",
-    };
-  }
+  });
 }
 
 export async function deletePushSubscription(
   rawEndpoint: string,
-): Promise<{ error: string } | null> {
-  try {
+): Promise<ActionResult> {
+  return runAction(async () => {
     const endpoint = parseOrThrow(pushEndpointSchema, rawEndpoint);
     const { supabase, userId } = await requireUser();
     const { error } = await supabase
@@ -110,33 +89,20 @@ export async function deletePushSubscription(
 
     if (error) throw new Error(error.message);
     revalidateSettings();
-    return null;
-  } catch (error) {
-    return {
-      error:
-        error instanceof Error
-          ? error.message
-          : "No se pudo quitar el dispositivo.",
-    };
-  }
+  });
 }
 
-export async function sendTestPush(): Promise<{ error: string } | null> {
-  try {
+export async function sendTestPush(): Promise<ActionResult> {
+  return runAction(async () => {
     const { supabase } = await requireUser();
     const { data, error } = await supabase.functions.invoke<{ sent: number }>(
       "send-test-push",
     );
 
-    if (error) throw new Error("El servicio de notificaciones no respondió.");
+    if (error)
+      throw new UserError("El servicio de notificaciones no respondió.");
     if (!data?.sent) {
-      throw new Error("Ningún dispositivo recibió la prueba. Reactívalas.");
+      throw new UserError("Ningún dispositivo recibió la prueba. Reactívalas.");
     }
-    return null;
-  } catch (error) {
-    return {
-      error:
-        error instanceof Error ? error.message : "No se pudo enviar la prueba.",
-    };
-  }
+  });
 }

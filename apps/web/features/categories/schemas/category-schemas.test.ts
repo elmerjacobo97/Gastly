@@ -39,7 +39,7 @@ describe("categorySchema", () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues[0]?.message).toBe(
-        "Ingresa un nombre de categoria.",
+        "Ingresa un nombre de categoría.",
       );
     }
   });
@@ -50,7 +50,7 @@ describe("categorySchema", () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues[0]?.message).toBe(
-        "Ingresa un nombre de categoria.",
+        "Ingresa un nombre de categoría.",
       );
     }
   });

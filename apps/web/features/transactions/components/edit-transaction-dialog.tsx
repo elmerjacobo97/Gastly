@@ -7,13 +7,12 @@ import { toast } from "sonner";
 import { type Resolver, Controller, useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
-import { CurrencyField } from "@/components/currency-field";
 import { EventSelect } from "@/components/event-select";
 import { TransactionCategoryField } from "@/components/transaction-category-field";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -25,18 +24,16 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
-import { NumberInput } from "@/components/ui/number-input";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Textarea } from "@/components/ui/textarea";
 import { QuickCreateCategoryDialog } from "@/components/quick-create-category-dialog";
 import { type Category } from "@/lib/category-types";
 import { type EventRef } from "@/lib/event-types";
+import {
+  TransactionAmountFields,
+  TransactionDateField,
+  TransactionNotesField,
+} from "@/features/transactions/components/transaction-form-fields";
 import { updateTransaction } from "@/features/transactions/server/actions";
 import {
   type TransactionValues,
@@ -47,6 +44,8 @@ import {
   type Transaction,
   type TransactionType,
 } from "@/lib/transaction-types";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 const EMPTY_EVENTS: EventRef[] = [];
 
@@ -120,7 +119,6 @@ export function EditTransactionDialog({
     control: form.control,
     name: "type",
   }) as TransactionType;
-  const currentCurrency = useWatch({ control: form.control, name: "currency" });
 
   const [isPending, startTransition] = useTransition();
 
@@ -132,7 +130,7 @@ export function EditTransactionDialog({
   function onSubmit(values: TransactionValues) {
     startTransition(async () => {
       try {
-        await updateTransaction(transaction.id, values);
+        unwrapAction(await updateTransaction(transaction.id, values));
         toast.success("Transacción actualizada");
         onOpenChange(false);
       } catch (error) {
@@ -171,69 +169,10 @@ export function EditTransactionDialog({
                 onSubmit={form.handleSubmit(onSubmit)}
               >
                 <FieldGroup>
-                  <Controller
+                  <TransactionAmountFields
                     control={form.control}
-                    name="type"
-                    render={({ field, fieldState }) => (
-                      <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor="et-type">Tipo</FieldLabel>
-                        <NativeSelect
-                          {...field}
-                          aria-invalid={fieldState.invalid}
-                          className="w-full"
-                          disabled
-                          id="et-type"
-                        >
-                          <NativeSelectOption value="expense">
-                            Gasto
-                          </NativeSelectOption>
-                          <NativeSelectOption value="income">
-                            Ingreso
-                          </NativeSelectOption>
-                          <NativeSelectOption value="refund">
-                            Reembolso
-                          </NativeSelectOption>
-                        </NativeSelect>
-                        {fieldState.invalid && (
-                          <FieldError errors={[fieldState.error]} />
-                        )}
-                      </Field>
-                    )}
-                  />
-                  <Controller
-                    control={form.control}
-                    name="currency"
-                    render={({ field, fieldState }) => (
-                      <CurrencyField
-                        id="et-currency"
-                        value={field.value}
-                        onChange={field.onChange}
-                        error={fieldState.error?.message}
-                      />
-                    )}
-                  />
-                  <Controller
-                    control={form.control}
-                    name="amount"
-                    render={({ field, fieldState }) => (
-                      <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor="et-amount">
-                          Monto ({currentCurrency})
-                        </FieldLabel>
-                        <NumberInput
-                          {...field}
-                          aria-invalid={fieldState.invalid}
-                          id="et-amount"
-                          inputMode="decimal"
-                          min="0"
-                          placeholder="0.00"
-                          step="0.01"
-                        />
-                        {fieldState.invalid && (
-                          <FieldError errors={[fieldState.error]} />
-                        )}
-                      </Field>
-                    )}
+                    idPrefix="et"
+                    lockType
                   />
                   <Controller
                     control={form.control}
@@ -245,12 +184,18 @@ export function EditTransactionDialog({
                         </FieldLabel>
                         <Input
                           {...field}
-                          aria-invalid={fieldState.invalid}
+                          {...fieldErrorProps(
+                            "et-description",
+                            fieldState.invalid,
+                          )}
                           id="et-description"
                           placeholder="Ej. Almuerzo, sueldo de mayo"
                         />
                         {fieldState.invalid && (
-                          <FieldError errors={[fieldState.error]} />
+                          <FieldError
+                            id={fieldErrorId("et-description")}
+                            errors={[fieldState.error]}
+                          />
                         )}
                       </Field>
                     )}
@@ -286,53 +231,20 @@ export function EditTransactionDialog({
                             events={selectableEvents}
                             value={field.value ?? ""}
                             onChange={field.onChange}
-                            aria-invalid={fieldState.invalid}
+                            {...fieldErrorProps("et-event", fieldState.invalid)}
                           />
                           {fieldState.invalid && (
-                            <FieldError errors={[fieldState.error]} />
+                            <FieldError
+                              id={fieldErrorId("et-event")}
+                              errors={[fieldState.error]}
+                            />
                           )}
                         </Field>
                       )}
                     />
                   )}
-                  <Controller
-                    control={form.control}
-                    name="occurredOn"
-                    render={({ field, fieldState }) => (
-                      <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor="et-date">Fecha</FieldLabel>
-                        <DatePicker
-                          id="et-date"
-                          value={field.value}
-                          onChange={field.onChange}
-                          aria-invalid={fieldState.invalid}
-                        />
-                        {fieldState.invalid && (
-                          <FieldError errors={[fieldState.error]} />
-                        )}
-                      </Field>
-                    )}
-                  />
-                  <Controller
-                    control={form.control}
-                    name="notes"
-                    render={({ field }) => (
-                      <Field>
-                        <FieldLabel htmlFor="et-notes">
-                          Notas{" "}
-                          <span className="text-muted-foreground">
-                            (opcional)
-                          </span>
-                        </FieldLabel>
-                        <Textarea
-                          {...field}
-                          id="et-notes"
-                          placeholder="Detalle adicional"
-                          rows={2}
-                        />
-                      </Field>
-                    )}
-                  />
+                  <TransactionDateField control={form.control} idPrefix="et" />
+                  <TransactionNotesField control={form.control} idPrefix="et" />
                 </FieldGroup>
               </form>
             </div>

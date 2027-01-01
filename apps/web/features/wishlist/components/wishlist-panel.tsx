@@ -17,6 +17,7 @@ import {
   type WishlistItem,
   type WishlistStatus,
 } from "@/features/wishlist/types/wishlist-types";
+import { unwrapAction } from "@/lib/action-result";
 
 type WishlistPanelProps = {
   items: WishlistItem[];
@@ -32,7 +33,7 @@ export function WishlistPanel({ items, categories }: WishlistPanelProps) {
   function handleDelete(id: string) {
     startTransition(async () => {
       try {
-        await deleteWishlistItem(id);
+        unwrapAction(await deleteWishlistItem(id));
         toast.success("Producto eliminado");
         setDeleteId(null);
       } catch (error) {
@@ -47,7 +48,7 @@ export function WishlistPanel({ items, categories }: WishlistPanelProps) {
   function changeStatus(id: string, status: WishlistStatus) {
     startTransition(async () => {
       try {
-        await setWishlistItemStatus(id, status);
+        unwrapAction(await setWishlistItemStatus(id, status));
         toast.success(
           status === "purchased"
             ? "Marcado como comprado"

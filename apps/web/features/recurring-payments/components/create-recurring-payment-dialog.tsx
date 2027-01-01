@@ -9,10 +9,10 @@ import { type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -27,6 +27,7 @@ import {
   recurringPaymentSchema,
   type RecurringPaymentValues,
 } from "@/features/recurring-payments/schemas/recurring-payment-schemas";
+import { unwrapAction } from "@/lib/action-result";
 
 function buildDefaultValues(): RecurringPaymentValues {
   return {
@@ -64,7 +65,7 @@ export function CreateRecurringPaymentDialog({
   function onSubmit(values: RecurringPaymentValues) {
     startTransition(async () => {
       try {
-        await createRecurringPayment(values);
+        unwrapAction(await createRecurringPayment(values));
         toast.success("Pago recurrente creado");
         form.reset(buildDefaultValues());
         setOpen(false);

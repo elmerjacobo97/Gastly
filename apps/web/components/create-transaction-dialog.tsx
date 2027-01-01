@@ -10,10 +10,10 @@ import { type Resolver, Controller, useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { EventSelect } from "@/components/event-select";
 import { TransactionCategoryField } from "@/components/transaction-category-field";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -45,6 +45,8 @@ import {
   type TransactionValues,
   transactionSchema,
 } from "@/features/transactions/schemas/transaction-schemas";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type CreateTransactionDialogProps = {
   categories: Category[];
@@ -132,7 +134,7 @@ export function CreateTransactionDialog({
   function onSubmit(values: TransactionValues) {
     startTransition(async () => {
       try {
-        const transactionId = await createTransaction(values);
+        const transactionId = unwrapAction(await createTransaction(values));
         toast.success("Transacción registrada");
         form.reset(buildDefaultValues(defaultType, defaultEventId));
         setOpen(false);
@@ -197,12 +199,18 @@ export function CreateTransactionDialog({
                         </FieldLabel>
                         <Input
                           {...field}
-                          aria-invalid={fieldState.invalid}
+                          {...fieldErrorProps(
+                            "ct-description",
+                            fieldState.invalid,
+                          )}
                           id="ct-description"
                           placeholder="Ej. Almuerzo, sueldo de mayo"
                         />
                         {fieldState.invalid && (
-                          <FieldError errors={[fieldState.error]} />
+                          <FieldError
+                            id={fieldErrorId("ct-description")}
+                            errors={[fieldState.error]}
+                          />
                         )}
                       </Field>
                     )}
@@ -239,10 +247,13 @@ export function CreateTransactionDialog({
                             value={field.value ?? ""}
                             onChange={field.onChange}
                             disabled={lockEvent}
-                            aria-invalid={fieldState.invalid}
+                            {...fieldErrorProps("ct-event", fieldState.invalid)}
                           />
                           {fieldState.invalid && (
-                            <FieldError errors={[fieldState.error]} />
+                            <FieldError
+                              id={fieldErrorId("ct-event")}
+                              errors={[fieldState.error]}
+                            />
                           )}
                         </Field>
                       )}

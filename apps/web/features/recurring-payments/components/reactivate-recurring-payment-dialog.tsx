@@ -9,11 +9,11 @@ import { type Resolver, Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -38,6 +38,8 @@ import {
   type ReactivateRecurringPaymentValues,
 } from "@/features/recurring-payments/schemas/recurring-payment-schemas";
 import { type RecurringPayment } from "@/lib/recurring-payment-types";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type ReactivateRecurringPaymentDialogProps = {
   payment: RecurringPayment;
@@ -85,7 +87,7 @@ export function ReactivateRecurringPaymentDialog({
   function onSubmit(values: ReactivateRecurringPaymentValues) {
     startTransition(async () => {
       try {
-        await reactivateRecurringPayment(payment.id, values);
+        unwrapAction(await reactivateRecurringPayment(payment.id, values));
         toast.success("Pago recurrente activado");
         onOpenChange(false);
         router.refresh();
@@ -122,13 +124,16 @@ export function ReactivateRecurringPaymentDialog({
                   <FieldLabel htmlFor="rrp-currency">Moneda</FieldLabel>
                   <NativeSelect
                     {...field}
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("rrp-currency", fieldState.invalid)}
                     id="rrp-currency"
                   >
                     <CurrencyOptions />
                   </NativeSelect>
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("rrp-currency")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -143,7 +148,7 @@ export function ReactivateRecurringPaymentDialog({
                   </FieldLabel>
                   <NumberInput
                     {...field}
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("rrp-amount", fieldState.invalid)}
                     id="rrp-amount"
                     inputMode="decimal"
                     min="0"
@@ -151,7 +156,10 @@ export function ReactivateRecurringPaymentDialog({
                     step="0.01"
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("rrp-amount")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -170,7 +178,7 @@ export function ReactivateRecurringPaymentDialog({
                     <FieldLabel htmlFor="rrp-frequency">Frecuencia</FieldLabel>
                     <NativeSelect
                       {...field}
-                      aria-invalid={fieldState.invalid}
+                      {...fieldErrorProps("rrp-frequency", fieldState.invalid)}
                       id="rrp-frequency"
                     >
                       <NativeSelectOption value="monthly">
@@ -184,7 +192,10 @@ export function ReactivateRecurringPaymentDialog({
                       </NativeSelectOption>
                     </NativeSelect>
                     {fieldState.invalid && (
-                      <FieldError errors={[fieldState.error]} />
+                      <FieldError
+                        id={fieldErrorId("rrp-frequency")}
+                        errors={[fieldState.error]}
+                      />
                     )}
                   </Field>
                 )}
@@ -200,14 +211,17 @@ export function ReactivateRecurringPaymentDialog({
                       </FieldLabel>
                       <NumberInput
                         {...field}
-                        aria-invalid={fieldState.invalid}
+                        {...fieldErrorProps("rrp-interval", fieldState.invalid)}
                         id="rrp-interval"
                         inputMode="numeric"
                         min="1"
                         max="120"
                       />
                       {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
+                        <FieldError
+                          id={fieldErrorId("rrp-interval")}
+                          errors={[fieldState.error]}
+                        />
                       )}
                     </Field>
                   )}
@@ -228,10 +242,13 @@ export function ReactivateRecurringPaymentDialog({
                     id="rrp-next-due"
                     value={field.value}
                     onChange={field.onChange}
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("rrp-next-due", fieldState.invalid)}
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("rrp-next-due")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}

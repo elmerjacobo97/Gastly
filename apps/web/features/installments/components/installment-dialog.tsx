@@ -15,9 +15,9 @@ import {
 } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogClose,
   DialogFooter,
@@ -31,7 +31,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -43,6 +43,8 @@ import {
 import { createInstallmentPurchase } from "@/features/installments/server/actions";
 import { getNextPaymentDefault } from "@/features/installments/lib/installment-date-utils";
 import { type Category } from "@/lib/category-types";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 function getLastPaymentDate(
   firstPaymentOn: string,
@@ -103,10 +105,15 @@ function InstallmentForm({
               <Input
                 {...field}
                 id="inst-description"
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("inst-description", fieldState.invalid)}
                 placeholder="Ej: Camisa Mercado Libre"
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("inst-description")}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -123,9 +130,14 @@ function InstallmentForm({
                 value={field.value}
                 onChange={field.onChange}
                 type="expense"
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("inst-category", fieldState.invalid)}
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("inst-category")}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -140,14 +152,17 @@ function InstallmentForm({
                 <NumberInput
                   {...field}
                   id="inst-total"
-                  aria-invalid={fieldState.invalid}
+                  {...fieldErrorProps("inst-total", fieldState.invalid)}
                   inputMode="decimal"
                   min="0"
                   step="0.01"
                   placeholder="0.00"
                 />
                 {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
+                  <FieldError
+                    id={fieldErrorId("inst-total")}
+                    errors={[fieldState.error]}
+                  />
                 )}
               </Field>
             )}
@@ -167,14 +182,17 @@ function InstallmentForm({
                 <NumberInput
                   {...field}
                   id="inst-interest"
-                  aria-invalid={fieldState.invalid}
+                  {...fieldErrorProps("inst-interest", fieldState.invalid)}
                   inputMode="decimal"
                   min="0"
                   step="0.01"
                   placeholder="0.00"
                 />
                 {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
+                  <FieldError
+                    id={fieldErrorId("inst-interest")}
+                    errors={[fieldState.error]}
+                  />
                 )}
               </Field>
             )}
@@ -191,22 +209,26 @@ function InstallmentForm({
                 <NumberInput
                   {...field}
                   id="inst-count"
-                  aria-invalid={fieldState.invalid}
+                  {...fieldErrorProps("inst-count", fieldState.invalid)}
                   inputMode="numeric"
                   min="2"
                   max="60"
                   placeholder="6"
                 />
                 {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
+                  <FieldError
+                    id={fieldErrorId("inst-count")}
+                    errors={[fieldState.error]}
+                  />
                 )}
               </Field>
             )}
           />
 
           <Field>
-            <FieldLabel>Total a pagar</FieldLabel>
+            <FieldLabel htmlFor="in-total">Total a pagar</FieldLabel>
             <Input
+              id="in-total"
               readOnly
               disabled
               value={total > 0 ? `S/ ${total.toFixed(2)}` : ""}
@@ -249,9 +271,14 @@ function InstallmentForm({
                 id="inst-first-payment"
                 value={field.value}
                 onChange={field.onChange}
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("inst-first-payment", fieldState.invalid)}
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("inst-first-payment")}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -270,7 +297,7 @@ function InstallmentForm({
               <NumberInput
                 {...field}
                 id="inst-already-paid"
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("inst-already-paid", fieldState.invalid)}
                 inputMode="numeric"
                 min="0"
                 placeholder="0"
@@ -287,7 +314,12 @@ function InstallmentForm({
                   );
                 }}
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("inst-already-paid")}
+                  errors={[fieldState.error]}
+                />
+              )}
               {remaining > 0 && (alreadyPaid ?? 0) > 0 && (
                 <p className="text-xs text-muted-foreground">
                   Quedan {remaining} cuota{remaining !== 1 ? "s" : ""} por
@@ -312,10 +344,15 @@ function InstallmentForm({
               <Input
                 {...field}
                 id="inst-notes"
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("inst-notes", fieldState.invalid)}
                 placeholder="Ej: Comprado en Saga, sin intereses"
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("inst-notes")}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -350,7 +387,7 @@ export function InstallmentDialog({
   function onSubmit(values: InstallmentPurchaseValues) {
     startTransition(async () => {
       try {
-        await createInstallmentPurchase(values);
+        unwrapAction(await createInstallmentPurchase(values));
         toast.success("Compra en cuotas registrada");
         form.reset({
           description: "",

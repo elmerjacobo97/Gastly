@@ -8,9 +8,9 @@ import { toast } from "sonner";
 import { type Resolver, useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogClose,
   DialogFooter,
@@ -27,6 +27,7 @@ import {
 } from "@/features/loans/schemas/loan-schemas";
 import { createLoan } from "@/features/loans/server/actions";
 import { type Loan } from "@/features/loans/types/loan-types";
+import { unwrapAction } from "@/lib/action-result";
 
 function getTodayStr() {
   return format(new Date(), "yyyy-MM-dd");
@@ -114,7 +115,7 @@ export function LoanDialog({
   function onSubmit(values: LoanValues) {
     startTransition(async () => {
       try {
-        await createLoan(values);
+        unwrapAction(await createLoan(values));
         toast.success(
           matchingBalance
             ? "Monto sumado al saldo existente"

@@ -13,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/segmented-control";
 import {
   Table,
   TableBody,
@@ -28,7 +28,7 @@ import {
   type CustodyMovementRow,
   type CustodyOrder,
 } from "@/features/custody/types/custody-types";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { matchesQuery } from "@/lib/search";
 
 type MovementFilter = "all" | "deposit" | "disbursement";
@@ -102,6 +102,7 @@ export function CustodyOrderMovementsCard({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <TableSearchInput value={query} onChange={setQuery} />
           <SegmentedControl
+            label="Filtrar movimientos"
             value={filter}
             onChange={setFilter}
             options={FILTER_OPTIONS}
@@ -165,8 +166,8 @@ export function CustodyOrderMovementsCard({
                         <InlineRowActions
                           onEdit={() => onEdit(toMovementRow(order, movement))}
                           onDelete={() => onDelete(movement.id)}
-                          editLabel="Editar movimiento"
-                          deleteLabel="Eliminar movimiento"
+                          editLabel={`Editar movimiento del ${formatDate(movement.occurredOn)}`}
+                          deleteLabel={`Eliminar movimiento del ${formatDate(movement.occurredOn)}`}
                         />
                       </TableCell>
                     </TableRow>

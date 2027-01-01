@@ -9,10 +9,10 @@ import { toast } from "sonner";
 import { Controller, useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -25,7 +25,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { CategoryIconBadge } from "@/components/category-icon-badge";
 import {
@@ -38,6 +38,8 @@ import {
   type InstallmentPurchase,
 } from "@/lib/installment-types";
 import { formatCurrency } from "@/lib/format";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type PendingItem = {
   payment: InstallmentPayment;
@@ -73,7 +75,7 @@ export function PayInstallmentsDialog({
   function onSubmit(values: PayInstallmentsValues) {
     startTransition(async () => {
       try {
-        await payMonthInstallments(pending, values.occurredOn);
+        unwrapAction(await payMonthInstallments(pending, values.occurredOn));
         toast.success("Cuotas registradas");
         form.reset({ occurredOn: getDefaultPaymentDate(month) });
         setOpen(false);
@@ -156,10 +158,13 @@ export function PayInstallmentsDialog({
                         id="pay-date"
                         value={field.value}
                         onChange={field.onChange}
-                        aria-invalid={fieldState.invalid}
+                        {...fieldErrorProps("pay-date", fieldState.invalid)}
                       />
                       {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
+                        <FieldError
+                          id={fieldErrorId("pay-date")}
+                          errors={[fieldState.error]}
+                        />
                       )}
                     </Field>
                   )}

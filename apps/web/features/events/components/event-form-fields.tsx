@@ -4,7 +4,7 @@ import { type Control, Controller } from "react-hook-form";
 
 import { ColorPicker } from "@/components/color-picker";
 import { CurrencyField } from "@/components/currency-field";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
 import {
   Field,
   FieldError,
@@ -18,6 +18,7 @@ import {
   EVENT_COLORS,
   type EventValues,
 } from "@/features/events/schemas/event-schemas";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type EventFormFieldsProps = {
   control: Control<EventValues>;
@@ -36,10 +37,15 @@ export function EventFormFields({ control, idPrefix }: EventFormFieldsProps) {
             <Input
               {...field}
               id={`${idPrefix}-name`}
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps(`${idPrefix}-name`, fieldState.invalid)}
               placeholder="Ej. Tour Pacasmayo, Viaje Oxapampa, Mudanza"
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId(`${idPrefix}-name`)}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -61,13 +67,18 @@ export function EventFormFields({ control, idPrefix }: EventFormFieldsProps) {
                 value={field.value ?? ""}
                 onChange={(e) => field.onChange(e.target.value)}
                 id={`${idPrefix}-budget`}
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps(`${idPrefix}-budget`, fieldState.invalid)}
                 inputMode="decimal"
                 min="0"
                 placeholder="Sin límite"
                 step="0.01"
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId(`${idPrefix}-budget`)}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -98,9 +109,14 @@ export function EventFormFields({ control, idPrefix }: EventFormFieldsProps) {
                 id={`${idPrefix}-start`}
                 value={field.value ?? ""}
                 onChange={field.onChange}
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps(`${idPrefix}-start`, fieldState.invalid)}
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId(`${idPrefix}-start`)}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -116,9 +132,14 @@ export function EventFormFields({ control, idPrefix }: EventFormFieldsProps) {
                 id={`${idPrefix}-end`}
                 value={field.value ?? ""}
                 onChange={field.onChange}
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps(`${idPrefix}-end`, fieldState.invalid)}
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId(`${idPrefix}-end`)}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -150,11 +171,19 @@ export function EventFormFields({ control, idPrefix }: EventFormFieldsProps) {
             <Textarea
               {...field}
               id={`${idPrefix}-description`}
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps(
+                `${idPrefix}-description`,
+                fieldState.invalid,
+              )}
               placeholder="Detalles del viaje, proyecto o evento"
               rows={2}
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId(`${idPrefix}-description`)}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />

@@ -24,6 +24,7 @@ type EventSelectProps = {
   onChange: (eventId: string) => void;
   disabled?: boolean;
   "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
   id?: string;
 };
 
@@ -33,6 +34,7 @@ export function EventSelect({
   onChange,
   disabled,
   "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
   id,
 }: EventSelectProps) {
   const [open, setOpen] = useState(false);
@@ -50,6 +52,7 @@ export function EventSelect({
               role="combobox"
               aria-expanded={open}
               aria-invalid={ariaInvalid}
+              aria-describedby={ariaDescribedBy}
               disabled={disabled}
               className="min-w-0 flex-1 justify-between font-normal"
             />

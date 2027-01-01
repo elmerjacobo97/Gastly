@@ -17,7 +17,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/segmented-control";
 import {
   Table,
   TableBody,
@@ -108,6 +108,7 @@ export function RecurringPaymentList({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <TableSearchInput value={query} onChange={setQuery} />
           <SegmentedControl
+            label="Filtrar por tipo"
             value={typeFilter}
             onChange={setTypeFilter}
             options={TYPE_OPTIONS}
@@ -217,11 +218,16 @@ export function RecurringPaymentList({
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
                           {canPay && (
-                            <Button size="sm" onClick={() => onPay(payment)}>
+                            <Button
+                              size="sm"
+                              aria-label={`${isIncome ? "Cobrar" : "Pagar"} ${payment.description}`}
+                              onClick={() => onPay(payment)}
+                            >
                               {isIncome ? "Cobrar" : "Pagar"}
                             </Button>
                           )}
                           <RowActionsMenu
+                            itemName={payment.description}
                             onEdit={() => onEdit(payment)}
                             onDelete={() => onDelete(payment.id)}
                             additionalActions={[

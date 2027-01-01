@@ -23,7 +23,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/segmented-control";
 import {
   Table,
   TableBody,
@@ -121,6 +121,7 @@ export function WishlistSection({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <TableSearchInput value={query} onChange={setQuery} />
           <SegmentedControl
+            label="Filtrar deseos"
             value={filter}
             onChange={setFilter}
             options={FILTER_OPTIONS}
@@ -210,6 +211,7 @@ export function WishlistSection({
                             <Button
                               size="sm"
                               variant="outline"
+                              aria-label={`Comprar ${item.name}`}
                               onClick={() => onPurchase(item)}
                             >
                               Comprar
@@ -218,12 +220,14 @@ export function WishlistSection({
                             <Button
                               size="sm"
                               variant="outline"
+                              aria-label={`Pendiente, ${item.name}`}
                               onClick={() => onRevertToPending(item)}
                             >
                               Pendiente
                             </Button>
                           )}
                           <RowActionsMenu
+                            itemName={item.name}
                             onEdit={() => onEdit(item)}
                             onDelete={() => onDelete(item.id)}
                           />

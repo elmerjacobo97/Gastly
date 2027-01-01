@@ -14,11 +14,11 @@ import {
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -30,6 +30,7 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldTitle,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -38,7 +39,7 @@ import {
 } from "@/components/ui/native-select";
 import { NumberInput } from "@/components/ui/number-input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/segmented-control";
 import { PrincipalOnlyField } from "@/features/loans/components/principal-only-field";
 import {
   type LoanPaymentPlan,
@@ -55,6 +56,8 @@ import {
   type LoanDisbursement,
 } from "@/features/loans/types/loan-types";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 const KIND_OPTIONS: { value: LoanPaymentPlanValues["kind"]; label: string }[] =
   [
@@ -206,17 +209,14 @@ function PaymentAmountFields({
   return (
     <>
       <Field>
-        <FieldLabel id="lp-kind">
-          {isLent ? "¿Qué te pagó?" : "¿Qué pagaste?"}
-        </FieldLabel>
-        <div aria-labelledby="lp-kind" role="group">
-          <SegmentedControl
-            className="w-fit"
-            onChange={onKindChange}
-            options={kindOptions}
-            value={kind}
-          />
-        </div>
+        <FieldTitle>{isLent ? "¿Qué te pagó?" : "¿Qué pagaste?"}</FieldTitle>
+        <SegmentedControl
+          label={isLent ? "¿Qué te pagó?" : "¿Qué pagaste?"}
+          className="w-fit"
+          onChange={onKindChange}
+          options={kindOptions}
+          value={kind}
+        />
       </Field>
 
       {kind === "custom" && (
@@ -228,14 +228,19 @@ function PaymentAmountFields({
               <FieldLabel htmlFor="lp-amount">Monto</FieldLabel>
               <NumberInput
                 {...field}
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("lp-amount", fieldState.invalid)}
                 id="lp-amount"
                 inputMode="decimal"
                 min="0"
                 placeholder="0.00"
                 step="0.01"
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("lp-amount")}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -318,7 +323,7 @@ export function RegisterPaymentDialog({
   function onSubmit(values: LoanPaymentPlanValues) {
     startTransition(async () => {
       try {
-        await registerLoanPayment(loan.id, values);
+        unwrapAction(await registerLoanPayment(loan.id, values));
         toast.success(isLent ? "Cobro registrado" : "Pago registrado");
         onOpenChange(false);
       } catch (error) {
@@ -386,11 +391,14 @@ export function RegisterPaymentDialog({
                       <FieldLabel htmlFor="lp-date">Fecha</FieldLabel>
                       <DatePicker
                         {...field}
-                        aria-invalid={fieldState.invalid}
+                        {...fieldErrorProps("lp-date", fieldState.invalid)}
                         id="lp-date"
                       />
                       {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
+                        <FieldError
+                          id={fieldErrorId("lp-date")}
+                          errors={[fieldState.error]}
+                        />
                       )}
                     </Field>
                   )}
@@ -409,12 +417,15 @@ export function RegisterPaymentDialog({
                       </FieldLabel>
                       <Input
                         {...field}
-                        aria-invalid={fieldState.invalid}
+                        {...fieldErrorProps("lp-notes", fieldState.invalid)}
                         id="lp-notes"
                         placeholder="Ej: Transferencia BCP"
                       />
                       {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
+                        <FieldError
+                          id={fieldErrorId("lp-notes")}
+                          errors={[fieldState.error]}
+                        />
                       )}
                     </Field>
                   )}

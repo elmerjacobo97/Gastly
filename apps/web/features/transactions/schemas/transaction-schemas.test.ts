@@ -133,7 +133,7 @@ describe("transactionSchema", () => {
 
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues[0]?.message).toBe("Ingresa una categoria.");
+      expect(result.error.issues[0]?.message).toBe("Ingresa una categoría.");
     }
   });
 

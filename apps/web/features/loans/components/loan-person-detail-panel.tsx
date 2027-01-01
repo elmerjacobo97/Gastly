@@ -43,6 +43,7 @@ import {
 } from "@/features/loans/types/loan-types";
 import { formatCurrency } from "@/lib/format";
 import { shareStatementPdf } from "@/lib/statement-pdf";
+import { unwrapAction } from "@/lib/action-result";
 
 type LoanOffset = {
   lent: Loan;
@@ -267,6 +268,7 @@ export function LoanPersonDetailPanel({
               </Button>
             )}
             <RowActionsMenu
+              itemName={group.personName}
               triggerVariant="outline"
               disabled={isPending}
               onEdit={() => setEditPersonOpen(true)}
@@ -341,7 +343,10 @@ export function LoanPersonDetailPanel({
         pending={isPending}
         onConfirm={() =>
           runMutation(
-            () => deleteLoanBalances(group.balances.map((loan) => loan.id)),
+            async () =>
+              unwrapAction(
+                await deleteLoanBalances(group.balances.map((loan) => loan.id)),
+              ),
             "Persona eliminada",
             "No se pudo eliminar",
             () => router.push("/loans"),
@@ -363,7 +368,10 @@ export function LoanPersonDetailPanel({
         onConfirm={() =>
           offset &&
           runMutation(
-            () => compensateLoans(offset.lent.id, offset.borrowed.id),
+            async () =>
+              unwrapAction(
+                await compensateLoans(offset.lent.id, offset.borrowed.id),
+              ),
             "Saldos compensados",
             "No se pudo compensar",
             () => setOffset(null),
@@ -383,10 +391,12 @@ export function LoanPersonDetailPanel({
         onConfirm={() =>
           deleteMovement &&
           runMutation(
-            () =>
-              deleteMovement.kind === "payment"
-                ? deleteLoanPayment(deleteMovement.id)
-                : deleteLoanDisbursement(deleteMovement.id),
+            async () =>
+              unwrapAction(
+                await (deleteMovement.kind === "payment"
+                  ? deleteLoanPayment(deleteMovement.id)
+                  : deleteLoanDisbursement(deleteMovement.id)),
+              ),
             deleteMovement.kind === "payment"
               ? "Abono eliminado"
               : "Movimiento eliminado",

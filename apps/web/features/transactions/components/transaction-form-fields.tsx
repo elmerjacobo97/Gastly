@@ -3,7 +3,7 @@
 import { type Control, Controller, useWatch } from "react-hook-form";
 
 import { CurrencyField } from "@/components/currency-field";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   NativeSelect,
@@ -12,6 +12,7 @@ import {
 import { NumberInput } from "@/components/ui/number-input";
 import { Textarea } from "@/components/ui/textarea";
 import { type TransactionValues } from "@/features/transactions/schemas/transaction-schemas";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type TransactionFieldProps = {
   control: Control<TransactionValues>;
@@ -35,7 +36,7 @@ export function TransactionAmountFields({
             <FieldLabel htmlFor={`${idPrefix}-type`}>Tipo</FieldLabel>
             <NativeSelect
               {...field}
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps(`${idPrefix}-type`, fieldState.invalid)}
               className="w-full"
               disabled={lockType}
               id={`${idPrefix}-type`}
@@ -44,7 +45,12 @@ export function TransactionAmountFields({
               <NativeSelectOption value="income">Ingreso</NativeSelectOption>
               <NativeSelectOption value="refund">Reembolso</NativeSelectOption>
             </NativeSelect>
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId(`${idPrefix}-type`)}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -70,14 +76,19 @@ export function TransactionAmountFields({
             </FieldLabel>
             <NumberInput
               {...field}
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps(`${idPrefix}-amount`, fieldState.invalid)}
               id={`${idPrefix}-amount`}
               inputMode="decimal"
               min="0"
               placeholder="0.00"
               step="0.01"
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId(`${idPrefix}-amount`)}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -100,9 +111,14 @@ export function TransactionDateField({
             id={`${idPrefix}-date`}
             value={field.value}
             onChange={field.onChange}
-            aria-invalid={fieldState.invalid}
+            {...fieldErrorProps(`${idPrefix}-date`, fieldState.invalid)}
           />
-          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          {fieldState.invalid && (
+            <FieldError
+              id={fieldErrorId(`${idPrefix}-date`)}
+              errors={[fieldState.error]}
+            />
+          )}
         </Field>
       )}
     />

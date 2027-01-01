@@ -7,9 +7,9 @@ import { toast } from "sonner";
 import { type Resolver, Controller, useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogClose,
   DialogFooter,
@@ -35,6 +35,7 @@ import {
   type CustodyMovement,
   type CustodyOrder,
 } from "@/features/custody/types/custody-types";
+import { unwrapAction } from "@/lib/action-result";
 
 type EditMovementDialogProps = {
   order: CustodyOrder;
@@ -77,7 +78,7 @@ export function EditMovementDialog({
   function onSubmit(values: CustodyMovementValues) {
     startTransition(async () => {
       try {
-        await updateCustodyMovement(movement.id, values);
+        unwrapAction(await updateCustodyMovement(movement.id, values));
         toast.success("Movimiento actualizado");
         onOpenChange(false);
       } catch (error) {

@@ -6,6 +6,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
 import { revalidatePath } from "next/cache";
 
+import { unwrapAction } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 import {
   addContribution,
@@ -136,8 +137,16 @@ const validContribution: ContributionValues = {
 
 let supabase: SupabaseMock;
 
+function expectLogged(message: string) {
+  expect(console.error).toHaveBeenCalledWith(
+    "Server Action failed:",
+    expect.objectContaining({ message }),
+  );
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
   supabase = createSupabaseMock();
   supabase.setUser({ id: USER_ID });
   vi.mocked(createClient).mockResolvedValue(
@@ -149,21 +158,23 @@ describe("createSavingsGoal", () => {
   it("rechaza cuando no hay usuario autenticado", async () => {
     supabase.setUser(null);
 
-    await expect(createSavingsGoal(validGoal)).rejects.toThrow(
-      "Debes iniciar sesión.",
-    );
+    await expect(
+      createSavingsGoal(validGoal).then(unwrapAction),
+    ).rejects.toThrow("Debes iniciar sesión.");
   });
 
   it("rechaza el input inválido con el mensaje de zod", async () => {
     await expect(
-      createSavingsGoal({ ...validGoal, name: "A" }),
+      createSavingsGoal({ ...validGoal, name: "A" }).then(unwrapAction),
     ).rejects.toThrow("Ingresa el nombre de la meta.");
   });
 
   it("inserta la meta y revalida /savings", async () => {
     supabase.queue("savings_goals", { data: { id: GOAL_ID }, error: null });
 
-    await expect(createSavingsGoal(validGoal)).resolves.toBe(GOAL_ID);
+    await expect(createSavingsGoal(validGoal).then(unwrapAction)).resolves.toBe(
+      GOAL_ID,
+    );
 
     expect(supabase.callsOn("savings_goals", "insert")[0]?.args[0]).toEqual({
       user_id: USER_ID,
@@ -181,9 +192,10 @@ describe("createSavingsGoal", () => {
   it("propaga el error de Supabase sin revalidar", async () => {
     supabase.queue("savings_goals", { error: { message: "falló el insert" } });
 
-    await expect(createSavingsGoal(validGoal)).rejects.toThrow(
-      "falló el insert",
-    );
+    await expect(
+      createSavingsGoal(validGoal).then(unwrapAction),
+    ).rejects.toThrow("no se completó la acción");
+    expectLogged("falló el insert");
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 });
@@ -192,20 +204,22 @@ describe("updateSavingsGoal", () => {
   it("rechaza cuando no hay usuario autenticado", async () => {
     supabase.setUser(null);
 
-    await expect(updateSavingsGoal(GOAL_ID, validGoal)).rejects.toThrow(
-      "Debes iniciar sesión.",
-    );
+    await expect(
+      updateSavingsGoal(GOAL_ID, validGoal).then(unwrapAction),
+    ).rejects.toThrow("Debes iniciar sesión.");
   });
 
   it("rechaza un id inválido con el mensaje de zod", async () => {
-    await expect(updateSavingsGoal("no-es-uuid", validGoal)).rejects.toThrow(
-      "Selecciona una meta válida.",
-    );
+    await expect(
+      updateSavingsGoal("no-es-uuid", validGoal).then(unwrapAction),
+    ).rejects.toThrow("Selecciona una meta válida.");
   });
 
   it("rechaza valores inválidos con el mensaje de zod", async () => {
     await expect(
-      updateSavingsGoal(GOAL_ID, { ...validGoal, targetAmount: 0 }),
+      updateSavingsGoal(GOAL_ID, { ...validGoal, targetAmount: 0 }).then(
+        unwrapAction,
+      ),
     ).rejects.toThrow("El monto objetivo debe ser mayor a 0.");
   });
 
@@ -213,7 +227,7 @@ describe("updateSavingsGoal", () => {
     supabase.queue("savings_goals", { error: null });
 
     await expect(
-      updateSavingsGoal(GOAL_ID, validGoal),
+      updateSavingsGoal(GOAL_ID, validGoal).then(unwrapAction),
     ).resolves.toBeUndefined();
 
     expect(supabase.callsOn("savings_goals", "update")[0]?.args[0]).toEqual({
@@ -235,21 +249,23 @@ describe("deleteSavingsGoal", () => {
   it("rechaza cuando no hay usuario autenticado", async () => {
     supabase.setUser(null);
 
-    await expect(deleteSavingsGoal(GOAL_ID)).rejects.toThrow(
+    await expect(deleteSavingsGoal(GOAL_ID).then(unwrapAction)).rejects.toThrow(
       "Debes iniciar sesión.",
     );
   });
 
   it("rechaza un id inválido con el mensaje de zod", async () => {
-    await expect(deleteSavingsGoal("no-es-uuid")).rejects.toThrow(
-      "Selecciona una meta válida.",
-    );
+    await expect(
+      deleteSavingsGoal("no-es-uuid").then(unwrapAction),
+    ).rejects.toThrow("Selecciona una meta válida.");
   });
 
   it("elimina la meta y revalida /savings", async () => {
     supabase.queue("savings_goals", { error: null });
 
-    await expect(deleteSavingsGoal(GOAL_ID)).resolves.toBeUndefined();
+    await expect(
+      deleteSavingsGoal(GOAL_ID).then(unwrapAction),
+    ).resolves.toBeUndefined();
 
     expect(supabase.callsOn("savings_goals", "delete")).toHaveLength(1);
     expect(supabase.callsOn("savings_goals", "eq")[0]?.args).toEqual([
@@ -264,20 +280,22 @@ describe("addContribution", () => {
   it("rechaza cuando no hay usuario autenticado", async () => {
     supabase.setUser(null);
 
-    await expect(addContribution(GOAL_ID, validContribution)).rejects.toThrow(
-      "Debes iniciar sesión.",
-    );
+    await expect(
+      addContribution(GOAL_ID, validContribution).then(unwrapAction),
+    ).rejects.toThrow("Debes iniciar sesión.");
   });
 
   it("rechaza un id de meta inválido con el mensaje de zod", async () => {
     await expect(
-      addContribution("no-es-uuid", validContribution),
+      addContribution("no-es-uuid", validContribution).then(unwrapAction),
     ).rejects.toThrow("Selecciona una meta válida.");
   });
 
   it("rechaza un monto inválido con el mensaje de zod", async () => {
     await expect(
-      addContribution(GOAL_ID, { ...validContribution, amount: 0 }),
+      addContribution(GOAL_ID, { ...validContribution, amount: 0 }).then(
+        unwrapAction,
+      ),
     ).rejects.toThrow("El monto debe ser mayor a 0.");
   });
 
@@ -289,7 +307,7 @@ describe("addContribution", () => {
     supabase.queue("savings_goals", { error: null });
 
     await expect(
-      addContribution(GOAL_ID, validContribution),
+      addContribution(GOAL_ID, validContribution).then(unwrapAction),
     ).resolves.toBeUndefined();
 
     expect(supabase.callsOn("savings_goals", "select")[0]?.args[0]).toBe(
@@ -308,9 +326,10 @@ describe("addContribution", () => {
       error: { message: "meta perdida" },
     });
 
-    await expect(addContribution(GOAL_ID, validContribution)).rejects.toThrow(
-      "meta perdida",
-    );
+    await expect(
+      addContribution(GOAL_ID, validContribution).then(unwrapAction),
+    ).rejects.toThrow("no se completó la acción");
+    expectLogged("meta perdida");
     expect(supabase.callsOn("savings_goals", "update")).toHaveLength(0);
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
@@ -324,9 +343,10 @@ describe("addContribution", () => {
       error: { message: "no se pudo actualizar" },
     });
 
-    await expect(addContribution(GOAL_ID, validContribution)).rejects.toThrow(
-      "no se pudo actualizar",
-    );
+    await expect(
+      addContribution(GOAL_ID, validContribution).then(unwrapAction),
+    ).rejects.toThrow("no se completó la acción");
+    expectLogged("no se pudo actualizar");
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 });

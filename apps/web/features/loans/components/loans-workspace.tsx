@@ -20,6 +20,7 @@ import {
   type LoanPersonGroup,
 } from "@/features/loans/types/loan-types";
 import { shareStatementPdf } from "@/lib/statement-pdf";
+import { unwrapAction } from "@/lib/action-result";
 
 type LoansWorkspaceProps = {
   loans: Loan[];
@@ -56,7 +57,9 @@ export function LoansWorkspace({ loans, ownerName }: LoansWorkspaceProps) {
   function handleDeleteGroup(group: LoanPersonGroup) {
     startTransition(async () => {
       try {
-        await deleteLoanBalances(group.balances.map((loan) => loan.id));
+        unwrapAction(
+          await deleteLoanBalances(group.balances.map((loan) => loan.id)),
+        );
         toast.success("Persona eliminada");
         setDeleteGroup(null);
       } catch (error) {

@@ -24,7 +24,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/segmented-control";
 import {
   Table,
   TableBody,
@@ -126,6 +126,7 @@ export function GoalsSection({ goals, onEdit, onDelete }: GoalsSectionProps) {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <TableSearchInput value={query} onChange={setQuery} />
           <SegmentedControl
+            label="Filtrar metas"
             value={filter}
             onChange={setFilter}
             options={FILTER_OPTIONS}
@@ -223,6 +224,7 @@ export function GoalsSection({ goals, onEdit, onDelete }: GoalsSectionProps) {
                             <AddContributionDialog goal={goal} />
                           )}
                           <RowActionsMenu
+                            itemName={goal.name}
                             onEdit={() => onEdit(goal)}
                             onDelete={() => onDelete(goal.id)}
                           />

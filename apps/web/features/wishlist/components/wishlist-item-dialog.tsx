@@ -8,10 +8,10 @@ import { type Resolver, Controller, useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { CurrencyField } from "@/components/currency-field";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -45,6 +45,8 @@ import {
   WISHLIST_PRIORITIES,
   type WishlistItem,
 } from "@/features/wishlist/types/wishlist-types";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type WishlistItemDialogProps = {
   item?: WishlistItem;
@@ -86,9 +88,9 @@ export function WishlistItemDialog({
     startTransition(async () => {
       try {
         if (item) {
-          await updateWishlistItem(item.id, values);
+          unwrapAction(await updateWishlistItem(item.id, values));
         } else {
-          await createWishlistItem(values);
+          unwrapAction(await createWishlistItem(values));
         }
         toast.success(isEditing ? "Producto actualizado" : "Producto agregado");
         form.reset();
@@ -144,11 +146,14 @@ export function WishlistItemDialog({
                       <Input
                         {...field}
                         id="wi-name"
-                        aria-invalid={fieldState.invalid}
+                        {...fieldErrorProps("wi-name", fieldState.invalid)}
                         placeholder="Ej. Edredón 1.5 plazas, Gorra"
                       />
                       {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
+                        <FieldError
+                          id={fieldErrorId("wi-name")}
+                          errors={[fieldState.error]}
+                        />
                       )}
                     </Field>
                   )}
@@ -176,14 +181,17 @@ export function WishlistItemDialog({
                       <NumberInput
                         {...field}
                         id="wi-price"
-                        aria-invalid={fieldState.invalid}
+                        {...fieldErrorProps("wi-price", fieldState.invalid)}
                         inputMode="decimal"
                         min="0"
                         placeholder="0.00"
                         step="0.01"
                       />
                       {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
+                        <FieldError
+                          id={fieldErrorId("wi-price")}
+                          errors={[fieldState.error]}
+                        />
                       )}
                     </Field>
                   )}
@@ -222,12 +230,15 @@ export function WishlistItemDialog({
                       <Input
                         {...field}
                         id="wi-url"
-                        aria-invalid={fieldState.invalid}
+                        {...fieldErrorProps("wi-url", fieldState.invalid)}
                         inputMode="url"
                         placeholder="https://"
                       />
                       {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
+                        <FieldError
+                          id={fieldErrorId("wi-url")}
+                          errors={[fieldState.error]}
+                        />
                       )}
                     </Field>
                   )}

@@ -23,6 +23,8 @@ import {
   type RecurringPaymentValues,
 } from "@/features/recurring-payments/schemas/recurring-payment-schemas";
 import { type RecurringPayment } from "@/lib/recurring-payment-types";
+import { type ActionResult, UserError } from "@/lib/action-result";
+import { runAction } from "@/lib/run-action";
 
 async function requireUser() {
   const supabase = await createClient();
@@ -32,7 +34,7 @@ async function requireUser() {
   } = await supabase.auth.getUser();
 
   if (error || !user) {
-    throw new Error("Debes iniciar sesión.");
+    throw new UserError("Debes iniciar sesión.");
   }
 
   return { supabase, userId: user.id };
@@ -67,182 +69,196 @@ function getIntervalMonths(values: {
 
 export async function createRecurringPayment(
   rawValues: RecurringPaymentValues,
-) {
-  const values = parseOrThrow(recurringPaymentSchema, rawValues);
-  const { supabase, userId } = await requireUser();
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const values = parseOrThrow(recurringPaymentSchema, rawValues);
+    const { supabase, userId } = await requireUser();
 
-  const { error } = await supabase.from("recurring_expenses").insert({
-    user_id: userId,
-    category_id: values.categoryId,
-    amount: values.amount,
-    currency: values.currency,
-    description: values.description,
-    frequency: values.frequency,
-    interval_months:
-      values.frequency === "custom_months"
-        ? values.intervalMonths
-        : values.frequency === "yearly"
-          ? 12
-          : 1,
-    payment_kind: values.paymentKind,
-    next_due_on: values.nextDueOn,
-    billing_day: new Date(`${values.nextDueOn}T12:00:00`).getDate(),
-    notes: values.notes || null,
-    is_active: true,
-    type: values.type ?? "expense",
-  });
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  revalidateRecurring();
-}
-
-export async function updateRecurringPayment(
-  rawId: string,
-  rawValues: RecurringPaymentValues,
-) {
-  const id = parseOrThrow(recurringPaymentIdSchema, rawId);
-  const values = parseOrThrow(recurringPaymentSchema, rawValues);
-  const { supabase } = await requireUser();
-
-  const { error } = await supabase
-    .from("recurring_expenses")
-    .update({
+    const { error } = await supabase.from("recurring_expenses").insert({
+      user_id: userId,
       category_id: values.categoryId,
       amount: values.amount,
       currency: values.currency,
       description: values.description,
       frequency: values.frequency,
-      interval_months: getIntervalMonths(values),
+      interval_months:
+        values.frequency === "custom_months"
+          ? values.intervalMonths
+          : values.frequency === "yearly"
+            ? 12
+            : 1,
       payment_kind: values.paymentKind,
       next_due_on: values.nextDueOn,
       billing_day: new Date(`${values.nextDueOn}T12:00:00`).getDate(),
       notes: values.notes || null,
+      is_active: true,
       type: values.type ?? "expense",
-    })
-    .eq("id", id);
+    });
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  revalidateRecurring();
+    revalidateRecurring();
+  });
+}
+
+export async function updateRecurringPayment(
+  rawId: string,
+  rawValues: RecurringPaymentValues,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const id = parseOrThrow(recurringPaymentIdSchema, rawId);
+    const values = parseOrThrow(recurringPaymentSchema, rawValues);
+    const { supabase } = await requireUser();
+
+    const { error } = await supabase
+      .from("recurring_expenses")
+      .update({
+        category_id: values.categoryId,
+        amount: values.amount,
+        currency: values.currency,
+        description: values.description,
+        frequency: values.frequency,
+        interval_months: getIntervalMonths(values),
+        payment_kind: values.paymentKind,
+        next_due_on: values.nextDueOn,
+        billing_day: new Date(`${values.nextDueOn}T12:00:00`).getDate(),
+        notes: values.notes || null,
+        type: values.type ?? "expense",
+      })
+      .eq("id", id);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    revalidateRecurring();
+  });
 }
 
 export async function reactivateRecurringPayment(
   rawId: string,
   rawValues: ReactivateRecurringPaymentValues,
-) {
-  const id = parseOrThrow(recurringPaymentIdSchema, rawId);
-  const values = parseOrThrow(reactivateRecurringPaymentSchema, rawValues);
-  const { supabase } = await requireUser();
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const id = parseOrThrow(recurringPaymentIdSchema, rawId);
+    const values = parseOrThrow(reactivateRecurringPaymentSchema, rawValues);
+    const { supabase } = await requireUser();
 
-  const { error } = await supabase
-    .from("recurring_expenses")
-    .update({
-      is_active: true,
-      amount: values.amount,
-      currency: values.currency,
-      frequency: values.frequency,
-      interval_months: getIntervalMonths(values),
-      next_due_on: values.nextDueOn,
-      billing_day: new Date(`${values.nextDueOn}T12:00:00`).getDate(),
-    })
-    .eq("id", id);
+    const { error } = await supabase
+      .from("recurring_expenses")
+      .update({
+        is_active: true,
+        amount: values.amount,
+        currency: values.currency,
+        frequency: values.frequency,
+        interval_months: getIntervalMonths(values),
+        next_due_on: values.nextDueOn,
+        billing_day: new Date(`${values.nextDueOn}T12:00:00`).getDate(),
+      })
+      .eq("id", id);
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  revalidateRecurring();
+    revalidateRecurring();
+  });
 }
 
 export async function setRecurringPaymentActive(
   rawId: string,
   rawIsActive: boolean,
-) {
-  const id = parseOrThrow(recurringPaymentIdSchema, rawId);
-  const isActive = parseOrThrow(recurringPaymentActiveSchema, rawIsActive);
-  const { supabase } = await requireUser();
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const id = parseOrThrow(recurringPaymentIdSchema, rawId);
+    const isActive = parseOrThrow(recurringPaymentActiveSchema, rawIsActive);
+    const { supabase } = await requireUser();
 
-  const { error } = await supabase
-    .from("recurring_expenses")
-    .update({ is_active: isActive })
-    .eq("id", id);
+    const { error } = await supabase
+      .from("recurring_expenses")
+      .update({ is_active: isActive })
+      .eq("id", id);
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  revalidateRecurring();
+    revalidateRecurring();
+  });
 }
 
-export async function deleteRecurringPayment(rawId: string) {
-  const id = parseOrThrow(recurringPaymentIdSchema, rawId);
-  const { supabase } = await requireUser();
+export async function deleteRecurringPayment(
+  rawId: string,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const id = parseOrThrow(recurringPaymentIdSchema, rawId);
+    const { supabase } = await requireUser();
 
-  const { error } = await supabase
-    .from("recurring_expenses")
-    .delete()
-    .eq("id", id);
+    const { error } = await supabase
+      .from("recurring_expenses")
+      .delete()
+      .eq("id", id);
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  revalidateRecurring();
+    revalidateRecurring();
+  });
 }
 
 export async function registerRecurringPaymentPayment(
   rawPayment: RecurringPayment,
   rawValues: RecurringPaymentPaymentValues,
-) {
-  const payment = parseOrThrow(recurringPaymentRefSchema, rawPayment);
-  const values = parseOrThrow(recurringPaymentPaymentSchema, rawValues);
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const payment = parseOrThrow(recurringPaymentRefSchema, rawPayment);
+    const values = parseOrThrow(recurringPaymentPaymentSchema, rawValues);
 
-  if (!payment.category) {
-    throw new Error(
-      "El pago recurrente necesita una categoria para registrar el pago.",
+    if (!payment.category) {
+      throw new UserError(
+        "El pago recurrente necesita una categoría para registrar el pago.",
+      );
+    }
+
+    const { supabase, userId } = await requireUser();
+
+    const { error } = await supabase.from("transactions").insert({
+      user_id: userId,
+      category_id: payment.category.id,
+      recurring_expense_id: payment.id,
+      type: payment.type === "income" ? "income" : "expense",
+      amount: values.amount,
+      currency: values.currency,
+      description: payment.description,
+      occurred_on: values.occurredOn,
+      notes: values.notes || payment.notes,
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const nextDueOn = getNextDueDate(
+      payment.nextDueOn,
+      payment.frequency,
+      payment.intervalMonths,
     );
-  }
 
-  const { supabase, userId } = await requireUser();
+    const { error: updateError } = await supabase
+      .from("recurring_expenses")
+      .update({
+        next_due_on: nextDueOn,
+        billing_day: new Date(`${nextDueOn}T12:00:00`).getDate(),
+      })
+      .eq("id", payment.id);
 
-  const { error } = await supabase.from("transactions").insert({
-    user_id: userId,
-    category_id: payment.category.id,
-    recurring_expense_id: payment.id,
-    type: payment.type === "income" ? "income" : "expense",
-    amount: values.amount,
-    currency: values.currency,
-    description: payment.description,
-    occurred_on: values.occurredOn,
-    notes: values.notes || payment.notes,
+    if (updateError) {
+      throw new Error(updateError.message);
+    }
+
+    revalidateRecurring();
   });
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  const nextDueOn = getNextDueDate(
-    payment.nextDueOn,
-    payment.frequency,
-    payment.intervalMonths,
-  );
-
-  const { error: updateError } = await supabase
-    .from("recurring_expenses")
-    .update({
-      next_due_on: nextDueOn,
-      billing_day: new Date(`${nextDueOn}T12:00:00`).getDate(),
-    })
-    .eq("id", payment.id);
-
-  if (updateError) {
-    throw new Error(updateError.message);
-  }
-
-  revalidateRecurring();
 }

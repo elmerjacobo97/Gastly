@@ -8,9 +8,9 @@ import { toast } from "sonner";
 import { type Resolver, Controller, useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogClose,
   DialogFooter,
@@ -37,6 +37,7 @@ import {
   type CustodyOrder,
 } from "@/features/custody/types/custody-types";
 import { formatCurrency } from "@/lib/format";
+import { unwrapAction } from "@/lib/action-result";
 
 function getTodayStr() {
   return format(new Date(), "yyyy-MM-dd");
@@ -107,7 +108,7 @@ export function CreateMovementDialog({
   function onSubmit(values: CustodyMovementValues) {
     startTransition(async () => {
       try {
-        await recordCustodyMovement(orderId, values);
+        unwrapAction(await recordCustodyMovement(orderId, values));
         toast.success("Movimiento registrado");
         setOpen(false);
       } catch (error) {

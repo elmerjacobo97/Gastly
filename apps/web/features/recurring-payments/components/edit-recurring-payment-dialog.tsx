@@ -8,10 +8,10 @@ import { type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -26,6 +26,7 @@ import {
   type RecurringPaymentValues,
 } from "@/features/recurring-payments/schemas/recurring-payment-schemas";
 import { type RecurringPayment } from "@/lib/recurring-payment-types";
+import { unwrapAction } from "@/lib/action-result";
 
 type EditRecurringPaymentDialogProps = {
   payment: RecurringPayment;
@@ -95,7 +96,7 @@ export function EditRecurringPaymentDialog({
   function onSubmit(values: RecurringPaymentValues) {
     startTransition(async () => {
       try {
-        await updateRecurringPayment(payment.id, values);
+        unwrapAction(await updateRecurringPayment(payment.id, values));
         toast.success("Pago recurrente actualizado");
         onOpenChange(false);
         router.refresh();

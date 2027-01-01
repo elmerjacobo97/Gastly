@@ -34,6 +34,7 @@ import { deleteTransaction } from "@/features/transactions/server/actions";
 import { type Transaction } from "@/lib/transaction-types";
 import { type Category } from "@/lib/category-types";
 import { type EventRef } from "@/lib/event-types";
+import { unwrapAction } from "@/lib/action-result";
 
 type MovementsPanelProps = {
   transactions: Transaction[];
@@ -82,7 +83,7 @@ export function MovementsPanel({
   function handleDelete(id: string) {
     startTransition(async () => {
       try {
-        await deleteTransaction(id);
+        unwrapAction(await deleteTransaction(id));
         toast.success("Transacción eliminada");
         setDeleteId(null);
       } catch (error) {

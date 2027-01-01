@@ -31,6 +31,7 @@ import {
   type LoginValues,
   loginSchema,
 } from "@/features/auth/schemas/auth-schemas";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type LoginFormProps = {
   error?: string;
@@ -84,7 +85,7 @@ export function LoginForm({ error, next }: LoginFormProps) {
                   <InputGroup>
                     <InputGroupInput
                       {...field}
-                      aria-invalid={fieldState.invalid}
+                      {...fieldErrorProps("login-email", fieldState.invalid)}
                       autoComplete="email"
                       id="login-email"
                       placeholder="tu@correo.com"
@@ -95,7 +96,10 @@ export function LoginForm({ error, next }: LoginFormProps) {
                     </InputGroupAddon>
                   </InputGroup>
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("login-email")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -108,13 +112,16 @@ export function LoginForm({ error, next }: LoginFormProps) {
                   <FieldLabel htmlFor="login-password">Contraseña</FieldLabel>
                   <PasswordInput
                     {...field}
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("login-password", fieldState.invalid)}
                     autoComplete="current-password"
                     id="login-password"
                     placeholder="********"
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("login-password")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}

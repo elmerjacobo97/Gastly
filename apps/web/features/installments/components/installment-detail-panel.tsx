@@ -21,7 +21,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/segmented-control";
 import {
   Table,
   TableBody,
@@ -40,6 +40,7 @@ import {
   type InstallmentPayment,
   type InstallmentPurchase,
 } from "@/lib/installment-types";
+import { unwrapAction } from "@/lib/action-result";
 
 type ScheduleFilter = "all" | "pending" | "paid";
 
@@ -134,7 +135,7 @@ export function InstallmentDetailPanel({
   function handleDelete() {
     startTransition(async () => {
       try {
-        await deleteInstallmentPurchase(purchase.id);
+        unwrapAction(await deleteInstallmentPurchase(purchase.id));
         toast.success("Compra eliminada");
         router.push("/installments");
       } catch (error) {
@@ -203,6 +204,7 @@ export function InstallmentDetailPanel({
             </CardDescription>
           </div>
           <SegmentedControl
+            label="Filtrar cuotas"
             value={filter}
             onChange={setFilter}
             options={FILTER_OPTIONS}
@@ -272,6 +274,7 @@ export function InstallmentDetailPanel({
                             {!isPaid && (
                               <Button
                                 size="sm"
+                                aria-label={`Pagar cuota ${payment.paymentNumber}`}
                                 onClick={() => setPayingPayment(payment)}
                               >
                                 Pagar

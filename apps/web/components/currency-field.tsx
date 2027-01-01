@@ -3,6 +3,7 @@
 import { Field, FieldLabel } from "@/components/ui/field";
 import { NativeSelect } from "@/components/ui/native-select";
 import { CurrencyOptions } from "@/components/currency-options";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 import { type CurrencyCode } from "@/lib/format";
 
 type CurrencyFieldProps = {
@@ -27,13 +28,17 @@ export function CurrencyField({
         onChange={(event) =>
           onChange(event.currentTarget.value as CurrencyCode)
         }
-        aria-invalid={Boolean(error)}
+        {...fieldErrorProps(id, Boolean(error))}
         className="w-full"
       >
         <CurrencyOptions />
       </NativeSelect>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p
+          id={fieldErrorId(id)}
+          role="alert"
+          className="text-sm text-destructive"
+        >
           {error}
         </p>
       )}

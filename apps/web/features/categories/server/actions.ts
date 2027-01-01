@@ -10,6 +10,8 @@ import {
   categoryUpdateSchema,
   type CategoryValues,
 } from "@/features/categories/schemas/category-schemas";
+import { type ActionResult, UserError } from "@/lib/action-result";
+import { runAction } from "@/lib/run-action";
 
 async function requireUser() {
   const supabase = await createClient();
@@ -19,7 +21,7 @@ async function requireUser() {
   } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    throw new Error("Debes iniciar sesion para crear categorias.");
+    throw new UserError("Debes iniciar sesión para gestionar categorías.");
   }
 
   return { supabase, userId: user.id };
@@ -33,75 +35,83 @@ function revalidateCategories() {
 
 export async function createCategory(
   rawValues: CategoryValues,
-): Promise<string> {
-  const values = parseOrThrow(categorySchema, rawValues);
-  const { supabase, userId } = await requireUser();
+): Promise<ActionResult<string>> {
+  return runAction(async () => {
+    const values = parseOrThrow(categorySchema, rawValues);
+    const { supabase, userId } = await requireUser();
 
-  const { data, error } = await supabase
-    .from("categories")
-    .insert({
-      user_id: userId,
-      name: values.name,
-      type: values.type,
-      color: values.color,
-      icon: values.icon,
-      description: values.description || null,
-    })
-    .select("id")
-    .single();
+    const { data, error } = await supabase
+      .from("categories")
+      .insert({
+        user_id: userId,
+        name: values.name,
+        type: values.type,
+        color: values.color,
+        icon: values.icon,
+        description: values.description || null,
+      })
+      .select("id")
+      .single();
 
-  if (error) {
-    if (error.code === "23505") {
-      throw new Error("Ya existe una categoria con ese nombre y tipo.");
+    if (error) {
+      if (error.code === "23505") {
+        throw new UserError("Ya existe una categoría con ese nombre y tipo.");
+      }
+
+      throw new Error(error.message);
     }
 
-    throw new Error(error.message);
-  }
-
-  revalidateCategories();
-  return data.id;
+    revalidateCategories();
+    return data.id;
+  });
 }
 
 export async function updateCategory(
   rawId: string,
   rawValues: Pick<CategoryValues, "name" | "color" | "icon" | "description">,
-) {
-  const id = parseOrThrow(categoryIdSchema, rawId);
-  const values = parseOrThrow(categoryUpdateSchema, rawValues);
-  const { supabase } = await requireUser();
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const id = parseOrThrow(categoryIdSchema, rawId);
+    const values = parseOrThrow(categoryUpdateSchema, rawValues);
+    const { supabase } = await requireUser();
 
-  const { error } = await supabase
-    .from("categories")
-    .update({
-      name: values.name,
-      color: values.color,
-      icon: values.icon,
-      description: values.description || null,
-    })
-    .eq("id", id);
+    const { error } = await supabase
+      .from("categories")
+      .update({
+        name: values.name,
+        color: values.color,
+        icon: values.icon,
+        description: values.description || null,
+      })
+      .eq("id", id);
 
-  if (error) {
-    if (error.code === "23505") {
-      throw new Error("Ya existe una categoría con ese nombre.");
+    if (error) {
+      if (error.code === "23505") {
+        throw new UserError("Ya existe una categoría con ese nombre.");
+      }
+      throw new Error(error.message);
     }
-    throw new Error(error.message);
-  }
 
-  revalidateCategories();
+    revalidateCategories();
+  });
 }
 
-export async function deleteCategory(rawCategoryId: string) {
-  const categoryId = parseOrThrow(categoryIdSchema, rawCategoryId);
-  const { supabase } = await requireUser();
+export async function deleteCategory(
+  rawCategoryId: string,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const categoryId = parseOrThrow(categoryIdSchema, rawCategoryId);
+    const { supabase } = await requireUser();
 
-  const { error } = await supabase
-    .from("categories")
-    .delete()
-    .eq("id", categoryId);
+    const { error } = await supabase
+      .from("categories")
+      .delete()
+      .eq("id", categoryId);
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  revalidateCategories();
+    revalidateCategories();
+  });
 }

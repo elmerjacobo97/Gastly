@@ -8,10 +8,10 @@ import { type Resolver, Controller, useForm } from "react-hook-form";
 
 import { ColorPicker } from "@/components/color-picker";
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -24,7 +24,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,6 +34,8 @@ import {
   savingsGoalSchema,
   type SavingsGoalValues,
 } from "@/features/savings/schemas/savings-schemas";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 const defaultValues: SavingsGoalValues = {
   name: "",
@@ -70,7 +72,7 @@ export function CreateGoalDialog({
   function onSubmit(values: SavingsGoalValues) {
     startTransition(async () => {
       try {
-        const id = await createSavingsGoal(values);
+        const id = unwrapAction(await createSavingsGoal(values));
         toast.success("Meta de ahorro creada");
         form.reset(defaultValues);
         setOpen(false);
@@ -124,11 +126,14 @@ export function CreateGoalDialog({
                   <Input
                     {...field}
                     id="cg-name"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("cg-name", fieldState.invalid)}
                     placeholder="Ej. Laptop nueva, Viaje a Europa"
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("cg-name")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -142,14 +147,17 @@ export function CreateGoalDialog({
                   <NumberInput
                     {...field}
                     id="cg-amount"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("cg-amount", fieldState.invalid)}
                     inputMode="decimal"
                     min="0"
                     placeholder="0.00"
                     step="0.01"
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("cg-amount")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -167,10 +175,13 @@ export function CreateGoalDialog({
                     id="cg-date"
                     value={field.value ?? ""}
                     onChange={field.onChange}
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("cg-date", fieldState.invalid)}
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("cg-date")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}

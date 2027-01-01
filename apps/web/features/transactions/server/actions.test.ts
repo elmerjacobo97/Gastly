@@ -6,6 +6,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
 import { revalidatePath } from "next/cache";
 
+import { unwrapAction } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 import {
   createTransaction,
@@ -106,8 +107,16 @@ const validValues: TransactionValues = {
   notes: "",
 };
 
+function expectLogged(message: string) {
+  expect(console.error).toHaveBeenCalledWith(
+    "Server Action failed:",
+    expect.objectContaining({ message }),
+  );
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 describe("createTransaction", () => {
@@ -122,7 +131,9 @@ describe("createTransaction", () => {
     });
     useSupabase(createSupabaseMock({ tables: { categories, transactions } }));
 
-    await expect(createTransaction(validValues)).resolves.toBe("tx-1");
+    await expect(
+      createTransaction(validValues).then(unwrapAction),
+    ).resolves.toBe("tx-1");
 
     expect(categories.upsert).toHaveBeenCalledWith(
       { user_id: "user-1", name: "Comida", type: "expense" },
@@ -188,7 +199,7 @@ describe("createTransaction", () => {
       createTransaction({
         ...validValues,
         eventId: validId,
-      }),
+      }).then(unwrapAction),
     ).rejects.toThrow(
       "No puedes agregar movimientos a un evento archivado. Reactívalo primero.",
     );
@@ -229,9 +240,9 @@ describe("createTransaction", () => {
   it("rejects unauthenticated users", async () => {
     useSupabase(createSupabaseMock({ user: null, tables: {} }));
 
-    await expect(createTransaction(validValues)).rejects.toThrow(
-      "Debes iniciar sesión para gestionar transacciones.",
-    );
+    await expect(
+      createTransaction(validValues).then(unwrapAction),
+    ).rejects.toThrow("Debes iniciar sesión para gestionar transacciones.");
   });
 
   it("propagates insert errors", async () => {
@@ -244,9 +255,10 @@ describe("createTransaction", () => {
     });
     useSupabase(createSupabaseMock({ tables: { categories, transactions } }));
 
-    await expect(createTransaction(validValues)).rejects.toThrow(
-      "insert failed",
-    );
+    await expect(
+      createTransaction(validValues).then(unwrapAction),
+    ).rejects.toThrow("no se completó la acción");
+    expectLogged("insert failed");
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

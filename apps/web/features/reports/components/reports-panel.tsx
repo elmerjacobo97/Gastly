@@ -15,7 +15,7 @@ import { es } from "date-fns/locale";
 
 import { Button } from "@/components/ui/button";
 import { CsvExportConfirmDialog } from "@/components/csv-export-confirm-dialog";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   transactionTypeLabel,
@@ -295,20 +295,20 @@ export function ReportsPanel({ transactions }: ReportsPanelProps) {
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           <SegmentedControl
+            label="Periodo"
             value={period}
             onChange={setPeriod}
             options={PERIOD_OPTIONS}
           />
-          <div role="group" aria-label="Moneda de reportes">
-            <SegmentedControl
-              value={currency}
-              onChange={setCurrency}
-              options={CURRENCY_CODES.map((code) => ({
-                value: code,
-                label: code,
-              }))}
-            />
-          </div>
+          <SegmentedControl
+            label="Moneda de reportes"
+            value={currency}
+            onChange={setCurrency}
+            options={CURRENCY_CODES.map((code) => ({
+              value: code,
+              label: code,
+            }))}
+          />
         </div>
       </section>
 

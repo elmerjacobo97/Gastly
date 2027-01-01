@@ -1,11 +1,13 @@
 "use client";
 
 import { PlusIcon } from "lucide-react";
+import { useId } from "react";
 
 import { CategoryCombobox } from "@/components/category-combobox";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { type Category } from "@/lib/category-types";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type TransactionCategoryFieldProps = {
   categories: Category[];
@@ -24,16 +26,19 @@ export function TransactionCategoryField({
   onChange,
   onCreate,
 }: TransactionCategoryFieldProps) {
+  const id = useId();
+
   return (
     <Field data-invalid={invalid}>
-      <FieldLabel>Categoría</FieldLabel>
+      <FieldLabel htmlFor={id}>Categoría</FieldLabel>
       <div className="flex gap-2">
         <CategoryCombobox
           categories={categories}
           value={value}
           onChange={onChange}
           valueKey="name"
-          aria-invalid={invalid}
+          id={id}
+          {...fieldErrorProps(id, invalid)}
         />
         <Button
           type="button"
@@ -45,7 +50,9 @@ export function TransactionCategoryField({
           <PlusIcon className="size-4" />
         </Button>
       </div>
-      {invalid && <FieldError errors={error ? [error] : []} />}
+      {invalid && (
+        <FieldError id={fieldErrorId(id)} errors={error ? [error] : []} />
+      )}
     </Field>
   );
 }

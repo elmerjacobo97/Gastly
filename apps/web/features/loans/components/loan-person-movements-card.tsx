@@ -22,7 +22,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/segmented-control";
 import {
   Table,
   TableBody,
@@ -182,6 +182,7 @@ export function LoanPersonMovementsCard({
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <TableSearchInput value={query} onChange={setQuery} />
               <SegmentedControl
+                label="Filtrar movimientos"
                 value={filter}
                 onChange={setFilter}
                 options={FILTER_OPTIONS}
@@ -310,6 +311,10 @@ export function LoanPersonMovementsCard({
                             {movement.kind !== "interest" && (
                               <div className="flex items-center justify-end gap-1">
                                 <RowActionsMenu
+                                  itemName={
+                                    movement.description ||
+                                    formatDate(movement.occurredOn)
+                                  }
                                   editLabel="Editar movimiento"
                                   onEdit={
                                     isPending || movement.kind === "payment"

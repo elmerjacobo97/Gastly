@@ -7,10 +7,10 @@ import { type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -24,6 +24,7 @@ import {
   type EventValues,
 } from "@/features/events/schemas/event-schemas";
 import { createEvent } from "@/features/events/server/actions";
+import { unwrapAction } from "@/lib/action-result";
 
 const defaultValues: EventValues = {
   name: "",
@@ -62,7 +63,7 @@ export function CreateEventDialog({
   function onSubmit(values: EventValues) {
     startTransition(async () => {
       try {
-        const id = await createEvent(values);
+        const id = unwrapAction(await createEvent(values));
         toast.success("Evento creado");
         form.reset(defaultValues);
         setOpen(false);

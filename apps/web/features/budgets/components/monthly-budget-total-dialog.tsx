@@ -5,10 +5,10 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { saveMonthlyBudgetTotal } from "@/features/budgets/server/actions";
 import { type MonthlyBudgetTotal } from "@/features/budgets/types/budget-types";
 import { CURRENCY_LABELS, type CurrencyCode } from "@/lib/format";
+import { unwrapAction } from "@/lib/action-result";
 
 type MonthlyBudgetTotalDialogProps = {
   open: boolean;
@@ -41,10 +42,12 @@ export function MonthlyBudgetTotalDialog({
 
     startTransition(async () => {
       try {
-        await saveMonthlyBudgetTotal({
-          currency,
-          amount: Number(formData.get("amount")),
-        });
+        unwrapAction(
+          await saveMonthlyBudgetTotal({
+            currency,
+            amount: Number(formData.get("amount")),
+          }),
+        );
         toast.success(
           budget ? "Límite global actualizado" : "Límite global creado",
         );

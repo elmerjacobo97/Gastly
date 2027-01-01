@@ -7,10 +7,10 @@ import { toast } from "sonner";
 import { type Resolver, Controller, useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogClose,
   DialogFooter,
@@ -30,6 +30,8 @@ import {
 } from "@/features/loans/schemas/loan-schemas";
 import { updateLoanPerson } from "@/features/loans/server/actions";
 import { type LoanPersonGroup } from "@/features/loans/types/loan-types";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type EditLoanDialogProps = {
   group: LoanPersonGroup;
@@ -67,9 +69,11 @@ export function EditLoanDialog({
   function onSubmit(values: EditLoanPersonValues) {
     startTransition(async () => {
       try {
-        await updateLoanPerson(
-          group.balances.map((loan) => loan.id),
-          values,
+        unwrapAction(
+          await updateLoanPerson(
+            group.balances.map((loan) => loan.id),
+            values,
+          ),
         );
         toast.success("Préstamo actualizado");
         onOpenChange(false);
@@ -108,11 +112,14 @@ export function EditLoanDialog({
                   <Input
                     {...field}
                     id="el-person"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("el-person", fieldState.invalid)}
                     placeholder="Ej: Juan García"
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("el-person")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -134,10 +141,13 @@ export function EditLoanDialog({
                     value={field.value ?? ""}
                     onChange={field.onChange}
                     placeholder="Sin fecha"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("el-expected-on", fieldState.invalid)}
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("el-expected-on")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}

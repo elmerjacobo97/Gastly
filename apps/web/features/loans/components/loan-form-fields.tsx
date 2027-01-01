@@ -8,7 +8,7 @@ import {
 } from "react-hook-form";
 
 import { AutocompleteInput } from "@/components/autocomplete-input";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
 import {
   Field,
   FieldDescription,
@@ -22,12 +22,14 @@ import {
 } from "@/components/ui/native-select";
 import { NumberInput } from "@/components/ui/number-input";
 import { Textarea } from "@/components/ui/textarea";
+import { FirstInterestField } from "@/features/loans/components/first-interest-field";
 import { LoanCurrencyOptions } from "@/features/loans/components/loan-currency-options";
 import { type LoanValues } from "@/features/loans/schemas/loan-schemas";
 import {
   type Loan,
   LOAN_CURRENCY_LABELS,
 } from "@/features/loans/types/loan-types";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type LoanFormFieldsProps = {
   control: Control<LoanValues>;
@@ -98,7 +100,7 @@ export function LoanFormFields({
             </FieldLabel>
             <AutocompleteInput
               id="loan-person"
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps("loan-person", fieldState.invalid)}
               name={field.name}
               onBlur={field.onBlur}
               onValueChange={field.onChange}
@@ -106,7 +108,12 @@ export function LoanFormFields({
               suggestions={personNames}
               value={field.value}
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId("loan-person")}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -134,13 +141,18 @@ export function LoanFormFields({
               <NumberInput
                 {...field}
                 id="loan-amount"
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("loan-amount", fieldState.invalid)}
                 inputMode="decimal"
                 min="0"
                 step="0.01"
                 placeholder="0.00"
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("loan-amount")}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -164,7 +176,7 @@ export function LoanFormFields({
             <NumberInput
               {...field}
               id="loan-interest"
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps("loan-interest", fieldState.invalid)}
               inputMode="decimal"
               max="100"
               min="0"
@@ -174,7 +186,12 @@ export function LoanFormFields({
             <FieldDescription>
               Cada mes se suma sobre el capital pendiente. 0 = sin interés.
             </FieldDescription>
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId("loan-interest")}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -184,25 +201,12 @@ export function LoanFormFields({
           control={control}
           name="firstInterestOn"
           render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="loan-first-interest">
-                Fecha del primer interés{" "}
-                <span className="font-normal text-muted-foreground">
-                  (opc.)
-                </span>
-              </FieldLabel>
-              <DatePicker
-                id="loan-first-interest"
-                value={field.value ?? ""}
-                onChange={field.onChange}
-                placeholder="Un mes después del préstamo"
-                aria-invalid={fieldState.invalid}
-              />
-              <FieldDescription>
-                Luego se suma cada mes, el mismo día.
-              </FieldDescription>
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
+            <FirstInterestField
+              error={fieldState.error}
+              id="loan-first-interest"
+              onChange={field.onChange}
+              value={field.value}
+            />
           )}
         />
       )}
@@ -218,9 +222,14 @@ export function LoanFormFields({
                 id="loan-date"
                 value={field.value}
                 onChange={field.onChange}
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("loan-date", fieldState.invalid)}
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("loan-date")}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -241,9 +250,14 @@ export function LoanFormFields({
                 value={field.value ?? ""}
                 onChange={field.onChange}
                 placeholder="Sin fecha"
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("loan-expected-on", fieldState.invalid)}
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("loan-expected-on")}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -263,11 +277,16 @@ export function LoanFormFields({
             <Textarea
               {...field}
               id="loan-description"
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps("loan-description", fieldState.invalid)}
               placeholder="Ej: Pollo de pico rico"
               rows={2}
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId("loan-description")}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />

@@ -122,6 +122,7 @@ export function PaymentAlertsTable({
                   </TableCell>
                   <TableCell className="text-right">
                     <RowActionsMenu
+                      itemName={readableCounterparty(alert.counterparty)}
                       disabled={disabled}
                       additionalActions={[
                         {

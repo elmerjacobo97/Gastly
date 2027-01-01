@@ -17,6 +17,7 @@ import {
   savePushSubscription,
   sendTestPush,
 } from "@/features/settings/server/actions";
+import { unwrapAction } from "@/lib/action-result";
 
 type PushConnectProps = {
   publicKey: string;
@@ -76,7 +77,7 @@ export function PushConnect({
       const result = await savePushSubscription(
         subscription.toJSON() as PushSubscriptionValues,
       );
-      if (result) {
+      if (!result.ok) {
         await subscription.unsubscribe();
         throw new Error(result.error);
       }
@@ -89,16 +90,14 @@ export function PushConnect({
     run(async () => {
       const endpoint = await unsubscribeBrowser();
       setStatus("off");
-      const result = endpoint ? await deletePushSubscription(endpoint) : null;
-      if (result) throw new Error(result.error);
+      if (endpoint) unwrapAction(await deletePushSubscription(endpoint));
       toast.success("Notificaciones desactivadas");
     }, "No se pudo completar la desactivación");
   }
 
   function handleTest() {
     run(async () => {
-      const result = await sendTestPush();
-      if (result) throw new Error(result.error);
+      unwrapAction(await sendTestPush());
       toast.success("Notificación enviada");
     }, "No se pudo enviar la prueba");
   }

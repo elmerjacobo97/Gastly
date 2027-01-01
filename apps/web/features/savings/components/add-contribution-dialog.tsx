@@ -8,10 +8,10 @@ import { toast } from "sonner";
 import { type Resolver, Controller, useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -24,7 +24,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
 import { NumberInput } from "@/components/ui/number-input";
 import { Textarea } from "@/components/ui/textarea";
 import { addContribution } from "@/features/savings/server/actions";
@@ -33,6 +33,8 @@ import {
   type ContributionValues,
 } from "@/features/savings/schemas/savings-schemas";
 import { type SavingsGoal } from "@/features/savings/types/savings-types";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type AddContributionDialogProps = {
   goal: SavingsGoal;
@@ -70,7 +72,7 @@ export function AddContributionDialog({
   function onSubmit(values: ContributionValues) {
     startTransition(async () => {
       try {
-        await addContribution(goal.id, values);
+        unwrapAction(await addContribution(goal.id, values));
         toast.success("Aporte registrado");
         form.reset({
           ...emptyValues,
@@ -92,7 +94,11 @@ export function AddContributionDialog({
       <DialogTrigger
         render={
           trigger ?? (
-            <Button size="sm" disabled={goal.isCompleted}>
+            <Button
+              size="sm"
+              disabled={goal.isCompleted}
+              aria-label={`Añadir aporte a ${goal.name}`}
+            >
               <PlusIcon className="size-4" />
               Añadir aporte
             </Button>
@@ -123,14 +129,17 @@ export function AddContributionDialog({
                   <NumberInput
                     {...field}
                     id="ac-amount"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("ac-amount", fieldState.invalid)}
                     inputMode="decimal"
                     min="0"
                     placeholder="0.00"
                     step="0.01"
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("ac-amount")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -145,10 +154,13 @@ export function AddContributionDialog({
                     id="ac-date"
                     value={field.value}
                     onChange={field.onChange}
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("ac-date", fieldState.invalid)}
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("ac-date")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}

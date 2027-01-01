@@ -10,6 +10,7 @@ import {
   saveCategoryBudget,
   saveMonthlyBudgetTotal,
 } from "@/features/budgets/server/actions";
+import { unwrapAction } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 
 type Result = { data?: unknown; error: { message: string } | null };
@@ -113,7 +114,7 @@ describe("budget actions", () => {
         categoryId: "123e4567-e89b-12d3-a456-426614174000",
         currency: "PEN",
         amount: 300,
-      }),
+      }).then(unwrapAction),
     ).rejects.toThrow("Selecciona una categoría de gasto válida.");
     expect(budgets.upsert).not.toHaveBeenCalled();
   });

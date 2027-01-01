@@ -35,7 +35,7 @@ import {
   type CustodyMovementRow,
   type CustodyOrder,
 } from "@/features/custody/types/custody-types";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { matchesQuery } from "@/lib/search";
 
 const MOVEMENT_COLUMNS = [
@@ -189,8 +189,8 @@ export function MovementsHistory({
                             <InlineRowActions
                               onEdit={() => onEditMovement(movement)}
                               onDelete={() => onDeleteMovement(movement.id)}
-                              editLabel="Editar movimiento"
-                              deleteLabel="Eliminar movimiento"
+                              editLabel={`Editar movimiento del ${formatDate(movement.occurredOn)}`}
+                              deleteLabel={`Eliminar movimiento del ${formatDate(movement.occurredOn)}`}
                             />
                           </TableCell>
                         </TableRow>

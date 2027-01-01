@@ -15,9 +15,9 @@ import {
 } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogClose,
   DialogFooter,
@@ -30,7 +30,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -43,6 +43,8 @@ import { updateInstallmentPurchase } from "@/features/installments/server/action
 import { getNextPaymentDefault } from "@/features/installments/lib/installment-date-utils";
 import { type InstallmentPurchase } from "@/lib/installment-types";
 import { type Category } from "@/lib/category-types";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 function getLastPaymentDate(
   firstPaymentOn: string,
@@ -100,9 +102,14 @@ function EditInstallmentFinancialFields({
               value={field.value}
               onChange={field.onChange}
               type="expense"
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps("ei-category", fieldState.invalid)}
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId("ei-category")}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -117,14 +124,19 @@ function EditInstallmentFinancialFields({
               <NumberInput
                 {...field}
                 id="ei-total"
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("ei-total", fieldState.invalid)}
                 inputMode="decimal"
                 min="0"
                 step="0.01"
                 placeholder="0.00"
                 disabled={!canEditFinancials}
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("ei-total")}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -143,14 +155,19 @@ function EditInstallmentFinancialFields({
               <NumberInput
                 {...field}
                 id="ei-interest"
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("ei-interest", fieldState.invalid)}
                 inputMode="decimal"
                 min="0"
                 step="0.01"
                 placeholder="0.00"
                 disabled={!canEditFinancials}
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("ei-interest")}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -166,21 +183,27 @@ function EditInstallmentFinancialFields({
               <NumberInput
                 {...field}
                 id="ei-count"
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("ei-count", fieldState.invalid)}
                 inputMode="numeric"
                 min="2"
                 max="60"
                 placeholder="6"
                 disabled={!canEditFinancials}
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("ei-count")}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
 
         <Field>
-          <FieldLabel>Total a pagar</FieldLabel>
+          <FieldLabel htmlFor="ei-total">Total a pagar</FieldLabel>
           <Input
+            id="ei-total"
             readOnly
             disabled
             value={total > 0 ? `S/ ${total.toFixed(2)}` : ""}
@@ -239,9 +262,14 @@ function EditInstallmentPaymentFields({
               id="ei-first-payment"
               value={field.value}
               onChange={field.onChange}
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps("ei-first-payment", fieldState.invalid)}
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId("ei-first-payment")}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -261,7 +289,7 @@ function EditInstallmentPaymentFields({
               <NumberInput
                 {...field}
                 id="ei-already-paid"
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("ei-already-paid", fieldState.invalid)}
                 inputMode="numeric"
                 min="0"
                 placeholder="0"
@@ -278,7 +306,12 @@ function EditInstallmentPaymentFields({
                   );
                 }}
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("ei-already-paid")}
+                  errors={[fieldState.error]}
+                />
+              )}
               {totalInstallments > 0 && (alreadyPaid ?? 0) > 0 && (
                 <p className="text-xs text-muted-foreground">
                   Quedan {totalInstallments - (alreadyPaid ?? 0)} cuota
@@ -305,10 +338,15 @@ function EditInstallmentPaymentFields({
             <Input
               {...field}
               id="ei-notes"
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps("ei-notes", fieldState.invalid)}
               placeholder="Ej: Comprado en Saga, sin intereses"
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId("ei-notes")}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -349,10 +387,15 @@ function EditInstallmentForm({
               <Input
                 {...field}
                 id="ei-description"
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps("ei-description", fieldState.invalid)}
                 placeholder="Ej: Camisa Mercado Libre"
               />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId("ei-description")}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -442,7 +485,13 @@ export function EditInstallmentDialog({
   function onSubmit(values: InstallmentPurchaseValues) {
     startTransition(async () => {
       try {
-        await updateInstallmentPurchase(purchase.id, values, trackedPaidCount);
+        unwrapAction(
+          await updateInstallmentPurchase(
+            purchase.id,
+            values,
+            trackedPaidCount,
+          ),
+        );
         toast.success("Compra actualizada");
         onOpenChange(false);
       } catch (error) {

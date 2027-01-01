@@ -16,10 +16,10 @@ import { CurrencyField } from "@/components/currency-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -44,6 +44,7 @@ import {
 } from "@/features/recurring-payments/schemas/recurring-payment-schemas";
 import { type RecurringPayment } from "@/lib/recurring-payment-types";
 import { type CurrencyCode, formatCurrency, formatDate } from "@/lib/format";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type RecurringPaymentPayDialogProps = {
   payment: RecurringPayment | null;
@@ -194,13 +195,18 @@ function PayFormFields({
             </FieldLabel>
             <NumberInput
               {...field}
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps("rpp-amount", fieldState.invalid)}
               id="rpp-amount"
               inputMode="decimal"
               min="0"
               step="0.01"
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId("rpp-amount")}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -213,11 +219,16 @@ function PayFormFields({
             <FieldLabel htmlFor="rpp-notes">Notas</FieldLabel>
             <Textarea
               {...field}
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps("rpp-notes", fieldState.invalid)}
               id="rpp-notes"
               placeholder="Opcional"
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId("rpp-notes")}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -275,14 +286,15 @@ function PaymentDateField({ control, isIncome }: PaymentDateFieldProps) {
       name="occurredOn"
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
-          <FieldLabel>
+          <FieldLabel htmlFor="rp-pay-date">
             {isIncome ? "Fecha real de cobro" : "Fecha real de pago"}
           </FieldLabel>
           <Popover>
             <PopoverTrigger
               render={
                 <Button
-                  aria-invalid={fieldState.invalid}
+                  id="rp-pay-date"
+                  {...fieldErrorProps("rp-pay-date", fieldState.invalid)}
                   type="button"
                   variant="outline"
                   className="justify-start text-left font-normal"
@@ -304,7 +316,12 @@ function PaymentDateField({ control, isIncome }: PaymentDateFieldProps) {
               />
             </PopoverContent>
           </Popover>
-          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          {fieldState.invalid && (
+            <FieldError
+              id={fieldErrorId("rp-pay-date")}
+              errors={[fieldState.error]}
+            />
+          )}
         </Field>
       )}
     />

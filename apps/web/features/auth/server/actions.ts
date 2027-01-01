@@ -15,6 +15,19 @@ type AuthActionResult = {
   error: string;
 };
 
+// Supabase writes its messages in English.
+function signInErrorMessage(error: { code?: string }) {
+  switch (error.code) {
+    case "invalid_credentials":
+      return "El correo o la contraseña no son correctos.";
+    case "over_request_rate_limit":
+      return "Hiciste muchos intentos. Espera unos minutos.";
+    default:
+      console.error("Sign in failed:", error);
+      return "No pudimos iniciar tu sesión. Inténtalo de nuevo.";
+  }
+}
+
 function redirectToSafePath(next: string | undefined): never {
   redirect(resolveSafePath(next));
 }
@@ -27,7 +40,7 @@ export async function signIn(
 
   if (!parsedValues.success) {
     return {
-      error: parsedValues.error.issues[0]?.message ?? "Datos invalidos.",
+      error: parsedValues.error.issues[0]?.message ?? "Datos inválidos.",
     };
   }
 
@@ -35,7 +48,7 @@ export async function signIn(
   const { error } = await supabase.auth.signInWithPassword(parsedValues.data);
 
   if (error) {
-    return { error: error.message };
+    return { error: signInErrorMessage(error) };
   }
 
   redirectToSafePath(nextPath);
@@ -47,7 +60,7 @@ export async function changePassword(
   const parsed = changePasswordSchema.safeParse(values);
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Datos invalidos." };
+    return { error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
   }
 
   const supabase = await createClient();
@@ -56,7 +69,7 @@ export async function changePassword(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user?.email) {
-    return { error: "Sesion expirada. Inicia sesion nuevamente." };
+    return { error: "Sesión expirada. Inicia sesión nuevamente." };
   }
 
   const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -73,7 +86,13 @@ export async function changePassword(
   });
 
   if (updateError) {
-    return { error: updateError.message };
+    console.error("Password update failed:", updateError);
+    return {
+      error:
+        updateError.code === "same_password"
+          ? "La contraseña nueva debe ser distinta de la actual."
+          : "No se pudo cambiar la contraseña. Inténtalo de nuevo.",
+    };
   }
 }
 

@@ -12,7 +12,7 @@ export function EskalaSignature({ className }: EskalaSignatureProps) {
       Producido por{" "}
       <a
         href={ESKALA_URL}
-        className="rounded-sm text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+        className="rounded-sm text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         Eskala
       </a>

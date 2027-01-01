@@ -3,9 +3,9 @@
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,

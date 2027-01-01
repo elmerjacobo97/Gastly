@@ -21,6 +21,7 @@ import {
   type InstallmentPurchase,
 } from "@/lib/installment-types";
 import { type Category } from "@/lib/category-types";
+import { unwrapAction } from "@/lib/action-result";
 
 type InstallmentsPanelProps = {
   purchases: InstallmentPurchase[];
@@ -48,7 +49,7 @@ export function InstallmentsPanel({
   function handleDelete(id: string) {
     startTransition(async () => {
       try {
-        await deleteInstallmentPurchase(id);
+        unwrapAction(await deleteInstallmentPurchase(id));
         toast.success("Compra eliminada");
         setDeleteId(null);
       } catch (error) {

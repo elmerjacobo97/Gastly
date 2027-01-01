@@ -25,7 +25,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/segmented-control";
 import {
   Table,
   TableBody,
@@ -113,6 +113,7 @@ export function OrdersSection({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <TableSearchInput value={query} onChange={setQuery} />
           <SegmentedControl
+            label="Filtrar encargos"
             value={filter}
             onChange={setFilter}
             options={FILTER_OPTIONS}
@@ -218,6 +219,7 @@ export function OrdersSection({
                             <Button
                               size="sm"
                               variant="outline"
+                              aria-label={`Movimiento, ${order.personName}`}
                               onClick={() =>
                                 setMovement({ order, type: "deposit" })
                               }
@@ -227,6 +229,7 @@ export function OrdersSection({
                             </Button>
                           )}
                           <RowActionsMenu
+                            itemName={order.personName}
                             onEdit={() => onEdit(order)}
                             onDelete={() => onDelete(order.id)}
                             additionalActions={[

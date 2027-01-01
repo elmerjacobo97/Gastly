@@ -13,6 +13,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 type RowActionsMenuProps = {
+  /** Names the row, so screen readers can tell the menus apart. */
+  itemName: string;
   onEdit?: () => void;
   onDelete: () => void;
   additionalActions?: {
@@ -29,6 +31,7 @@ type RowActionsMenuProps = {
 };
 
 export function RowActionsMenu({
+  itemName,
   onEdit,
   onDelete,
   additionalActions,
@@ -52,7 +55,7 @@ export function RowActionsMenu({
         }
       >
         <MoreHorizontalIcon />
-        <span className="sr-only">Acciones</span>
+        <span className="sr-only">Acciones de {itemName}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">
         {onEdit && (

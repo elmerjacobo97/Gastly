@@ -14,6 +14,7 @@ type CategorySelectProps = {
   onChange: (id: string) => void;
   type?: CategoryType;
   "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
   id?: string;
 };
 
@@ -23,6 +24,7 @@ export function CategorySelect({
   onChange,
   type = "expense",
   "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
   id,
 }: CategorySelectProps) {
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
@@ -48,6 +50,7 @@ export function CategorySelect({
           onChange={onChange}
           id={id}
           aria-invalid={ariaInvalid}
+          aria-describedby={ariaDescribedBy}
         />
         <Button
           type="button"

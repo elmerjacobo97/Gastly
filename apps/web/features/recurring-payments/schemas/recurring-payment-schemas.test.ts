@@ -134,7 +134,7 @@ describe("recurringPaymentSchema", () => {
 
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues[0]?.message).toBe("Selecciona una categoria.");
+      expect(result.error.issues[0]?.message).toBe("Selecciona una categoría.");
     }
   });
 
@@ -184,7 +184,7 @@ describe("recurringPaymentSchema", () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues[0]?.message).toBe(
-        "El intervalo debe ser un numero entero.",
+        "El intervalo debe ser un número entero.",
       );
     }
   });

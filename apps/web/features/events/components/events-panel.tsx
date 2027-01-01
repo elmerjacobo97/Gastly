@@ -10,6 +10,7 @@ import { EventsSection } from "@/features/events/components/events-section";
 import { EventsSummaryCards } from "@/features/events/components/events-summary-cards";
 import { deleteEvent, setEventStatus } from "@/features/events/server/actions";
 import { type EventStatus, type EventSummary } from "@/lib/event-types";
+import { unwrapAction } from "@/lib/action-result";
 
 type EventsPanelProps = {
   events: EventSummary[];
@@ -23,7 +24,7 @@ export function EventsPanel({ events }: EventsPanelProps) {
   function handleToggleStatus(id: string, nextStatus: EventStatus) {
     startTransition(async () => {
       try {
-        await setEventStatus(id, nextStatus);
+        unwrapAction(await setEventStatus(id, nextStatus));
         toast.success(
           nextStatus === "archived" ? "Evento archivado" : "Evento reactivado",
         );
@@ -39,7 +40,7 @@ export function EventsPanel({ events }: EventsPanelProps) {
   function handleDelete(id: string) {
     startTransition(async () => {
       try {
-        await deleteEvent(id);
+        unwrapAction(await deleteEvent(id));
         toast.success("Evento eliminado");
         setDeleteId(null);
       } catch (error) {

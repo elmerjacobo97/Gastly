@@ -4,7 +4,7 @@ import { type Control, Controller, useWatch } from "react-hook-form";
 
 import { CategorySelect } from "@/components/category-select";
 import { CurrencyOptions } from "@/components/currency-options";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
 import {
   Field,
   FieldError,
@@ -20,6 +20,7 @@ import { NumberInput } from "@/components/ui/number-input";
 import { Textarea } from "@/components/ui/textarea";
 import { type RecurringPaymentValues } from "@/features/recurring-payments/schemas/recurring-payment-schemas";
 import { type Category } from "@/lib/category-types";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type RecurringPaymentFormFieldsProps = {
   control: Control<RecurringPaymentValues>;
@@ -46,7 +47,7 @@ export function RecurringPaymentFormFields({
             <FieldLabel htmlFor={`${idPrefix}-type`}>Tipo</FieldLabel>
             <NativeSelect
               {...field}
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps(`${idPrefix}-type`, fieldState.invalid)}
               id={`${idPrefix}-type`}
             >
               <NativeSelectOption value="expense">
@@ -56,7 +57,12 @@ export function RecurringPaymentFormFields({
                 Ingreso recurrente
               </NativeSelectOption>
             </NativeSelect>
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId(`${idPrefix}-type`)}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -68,7 +74,10 @@ export function RecurringPaymentFormFields({
             <FieldLabel htmlFor={`${idPrefix}-description`}>Nombre</FieldLabel>
             <Input
               {...field}
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps(
+                `${idPrefix}-description`,
+                fieldState.invalid,
+              )}
               id={`${idPrefix}-description`}
               placeholder={
                 type === "income"
@@ -76,7 +85,12 @@ export function RecurringPaymentFormFields({
                   : "Disney+, Luz, Claude Code"
               }
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId(`${idPrefix}-description`)}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -88,12 +102,17 @@ export function RecurringPaymentFormFields({
             <FieldLabel htmlFor={`${idPrefix}-currency`}>Moneda</FieldLabel>
             <NativeSelect
               {...field}
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps(`${idPrefix}-currency`, fieldState.invalid)}
               id={`${idPrefix}-currency`}
             >
               <CurrencyOptions />
             </NativeSelect>
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId(`${idPrefix}-currency`)}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -107,14 +126,19 @@ export function RecurringPaymentFormFields({
             </FieldLabel>
             <NumberInput
               {...field}
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps(`${idPrefix}-amount`, fieldState.invalid)}
               id={`${idPrefix}-amount`}
               inputMode="decimal"
               min="0"
               placeholder="0.00"
               step="0.01"
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId(`${idPrefix}-amount`)}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -130,9 +154,14 @@ export function RecurringPaymentFormFields({
               value={field.value}
               onChange={field.onChange}
               type={type === "income" ? "income" : "expense"}
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps(`${idPrefix}-category`, fieldState.invalid)}
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId(`${idPrefix}-category`)}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -147,7 +176,10 @@ export function RecurringPaymentFormFields({
               </FieldLabel>
               <NativeSelect
                 {...field}
-                aria-invalid={fieldState.invalid}
+                {...fieldErrorProps(
+                  `${idPrefix}-frequency`,
+                  fieldState.invalid,
+                )}
                 id={`${idPrefix}-frequency`}
               >
                 <NativeSelectOption value="monthly">Mensual</NativeSelectOption>
@@ -156,7 +188,12 @@ export function RecurringPaymentFormFields({
                 </NativeSelectOption>
                 <NativeSelectOption value="yearly">Anual</NativeSelectOption>
               </NativeSelect>
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && (
+                <FieldError
+                  id={fieldErrorId(`${idPrefix}-frequency`)}
+                  errors={[fieldState.error]}
+                />
+              )}
             </Field>
           )}
         />
@@ -172,7 +209,10 @@ export function RecurringPaymentFormFields({
                 <div className="relative">
                   <NumberInput
                     {...field}
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps(
+                      `${idPrefix}-interval`,
+                      fieldState.invalid,
+                    )}
                     id={`${idPrefix}-interval`}
                     inputMode="numeric"
                     min="1"
@@ -184,7 +224,10 @@ export function RecurringPaymentFormFields({
                   </span>
                 </div>
                 {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
+                  <FieldError
+                    id={fieldErrorId(`${idPrefix}-interval`)}
+                    errors={[fieldState.error]}
+                  />
                 )}
               </Field>
             )}
@@ -206,13 +249,18 @@ export function RecurringPaymentFormFields({
             <FieldLabel htmlFor={`${idPrefix}-kind`}>Tipo de monto</FieldLabel>
             <NativeSelect
               {...field}
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps(`${idPrefix}-kind`, fieldState.invalid)}
               id={`${idPrefix}-kind`}
             >
               <NativeSelectOption value="fixed">Fijo</NativeSelectOption>
               <NativeSelectOption value="variable">Variable</NativeSelectOption>
             </NativeSelect>
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId(`${idPrefix}-kind`)}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -230,9 +278,14 @@ export function RecurringPaymentFormFields({
               id={`${idPrefix}-next-due`}
               value={field.value}
               onChange={field.onChange}
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps(`${idPrefix}-next-due`, fieldState.invalid)}
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId(`${idPrefix}-next-due`)}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -244,11 +297,16 @@ export function RecurringPaymentFormFields({
             <FieldLabel htmlFor={`${idPrefix}-notes`}>Notas</FieldLabel>
             <Textarea
               {...field}
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps(`${idPrefix}-notes`, fieldState.invalid)}
               id={`${idPrefix}-notes`}
               placeholder="Opcional"
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId(`${idPrefix}-notes`)}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />

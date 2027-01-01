@@ -7,10 +7,10 @@ import { toast } from "sonner";
 import { type Resolver, Controller, useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogClose,
   DialogFooter,
@@ -31,6 +31,8 @@ import {
 } from "@/features/custody/schemas/custody-schemas";
 import { updateCustodyOrder } from "@/features/custody/server/actions";
 import { type CustodyOrder } from "@/features/custody/types/custody-types";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type EditCustodyOrderDialogProps = {
   order: CustodyOrder;
@@ -67,7 +69,7 @@ export function EditCustodyOrderDialog({
   function onSubmit(values: CustodyOrderValues) {
     startTransition(async () => {
       try {
-        await updateCustodyOrder(order.id, values);
+        unwrapAction(await updateCustodyOrder(order.id, values));
         toast.success("Encargo actualizado");
         onOpenChange(false);
       } catch (error) {
@@ -104,11 +106,14 @@ export function EditCustodyOrderDialog({
                   <Input
                     {...field}
                     id="eco-person"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("eco-person", fieldState.invalid)}
                     placeholder="Ej: María López"
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("eco-person")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -123,11 +128,14 @@ export function EditCustodyOrderDialog({
                   <Input
                     {...field}
                     id="eco-title"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("eco-title", fieldState.invalid)}
                     placeholder="Ej: Compra de laptop"
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("eco-title")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -148,14 +156,17 @@ export function EditCustodyOrderDialog({
                     {...field}
                     value={field.value ?? ""}
                     id="eco-target"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("eco-target", fieldState.invalid)}
                     inputMode="decimal"
                     min="0"
                     step="0.01"
                     placeholder="0.00"
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("eco-target")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -177,10 +188,13 @@ export function EditCustodyOrderDialog({
                     value={field.value ?? ""}
                     onChange={field.onChange}
                     placeholder="Sin fecha"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("eco-expected", fieldState.invalid)}
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("eco-expected")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -200,11 +214,14 @@ export function EditCustodyOrderDialog({
                   <Input
                     {...field}
                     id="eco-notes"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("eco-notes", fieldState.invalid)}
                     placeholder="Ej: Link del producto"
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("eco-notes")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}

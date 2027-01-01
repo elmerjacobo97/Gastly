@@ -2,7 +2,7 @@
 
 import { type Control, Controller } from "react-hook-form";
 
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   NativeSelect,
@@ -13,6 +13,7 @@ import { NumberInput } from "@/components/ui/number-input";
 import { METHOD_LABELS } from "@/features/custody/lib/method-labels";
 import { type CustodyMovementValues } from "@/features/custody/schemas/custody-schemas";
 import { type CustodyMovementType } from "@/features/custody/types/custody-types";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type MovementFieldProps = { control: Control<CustodyMovementValues> };
 
@@ -28,13 +29,18 @@ export function MovementAmountDateFields({ control }: MovementFieldProps) {
             <NumberInput
               {...field}
               id="cm-amount"
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps("cm-amount", fieldState.invalid)}
               inputMode="decimal"
               min="0"
               step="0.01"
               placeholder="0.00"
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId("cm-amount")}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -49,9 +55,14 @@ export function MovementAmountDateFields({ control }: MovementFieldProps) {
               id="cm-date"
               value={field.value}
               onChange={field.onChange}
-              aria-invalid={fieldState.invalid}
+              {...fieldErrorProps("cm-date", fieldState.invalid)}
             />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            {fieldState.invalid && (
+              <FieldError
+                id={fieldErrorId("cm-date")}
+                errors={[fieldState.error]}
+              />
+            )}
           </Field>
         )}
       />
@@ -99,14 +110,19 @@ export function MovementNotesField({
           <Input
             {...field}
             id="cm-notes"
-            aria-invalid={fieldState.invalid}
+            {...fieldErrorProps("cm-notes", fieldState.invalid)}
             placeholder={
               type === "deposit"
                 ? "Ej: Operación YAPE #123"
                 : "Ej: Compra en tienda X"
             }
           />
-          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          {fieldState.invalid && (
+            <FieldError
+              id={fieldErrorId("cm-notes")}
+              errors={[fieldState.error]}
+            />
+          )}
         </Field>
       )}
     />

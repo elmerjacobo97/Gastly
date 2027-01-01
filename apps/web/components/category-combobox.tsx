@@ -27,6 +27,7 @@ type CategoryComboboxProps = {
   valueKey?: "id" | "name";
   disabled?: boolean;
   "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
   id?: string;
 };
 
@@ -37,6 +38,7 @@ export function CategoryCombobox({
   valueKey = "id",
   disabled,
   "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
   id,
 }: CategoryComboboxProps) {
   const [open, setOpen] = useState(false);
@@ -53,6 +55,7 @@ export function CategoryCombobox({
             role="combobox"
             aria-expanded={open}
             aria-invalid={ariaInvalid}
+            aria-describedby={ariaDescribedBy}
             disabled={disabled}
             className="min-w-0 flex-1 justify-between font-normal"
           />

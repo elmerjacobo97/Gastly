@@ -10,6 +10,7 @@ import { GoalsSection } from "@/features/savings/components/goals-section";
 import { SummaryCards } from "@/features/savings/components/summary-cards";
 import { deleteSavingsGoal } from "@/features/savings/server/actions";
 import { type SavingsGoal } from "@/features/savings/types/savings-types";
+import { unwrapAction } from "@/lib/action-result";
 
 type SavingsPanelProps = {
   goals: SavingsGoal[];
@@ -23,7 +24,7 @@ export function SavingsPanel({ goals }: SavingsPanelProps) {
   function handleDelete(id: string) {
     startTransition(async () => {
       try {
-        await deleteSavingsGoal(id);
+        unwrapAction(await deleteSavingsGoal(id));
         toast.success("Meta eliminada");
         setDeleteId(null);
       } catch (error) {

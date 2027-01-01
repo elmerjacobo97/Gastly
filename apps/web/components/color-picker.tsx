@@ -21,7 +21,11 @@ function normalizeColorOption(option: ColorOption) {
 
 export function ColorPicker({ options, value, onChange }: ColorPickerProps) {
   return (
-    <div className="flex flex-wrap gap-2 rounded-lg border p-3">
+    <div
+      role="group"
+      aria-label="Color"
+      className="flex flex-wrap gap-2 rounded-lg border p-3"
+    >
       {options.map((rawOption) => {
         const option = normalizeColorOption(rawOption);
         const selected = value === option.value;
@@ -40,6 +44,7 @@ export function ColorPicker({ options, value, onChange }: ColorPickerProps) {
             )}
             style={{ backgroundColor: option.hex }}
             aria-label={option.label}
+            aria-pressed={selected}
             title={option.label}
           >
             {selected && (

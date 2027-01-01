@@ -16,7 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/segmented-control";
 import {
   Table,
   TableBody,
@@ -118,6 +118,7 @@ export function LoanBalancesGrid({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <TableSearchInput value={query} onChange={setQuery} />
           <SegmentedControl
+            label="Filtrar personas"
             value={filter}
             onChange={setFilter}
             options={PERSON_FILTER_OPTIONS}
@@ -217,12 +218,14 @@ export function LoanBalancesGrid({
                           <Button
                             size="sm"
                             variant="outline"
+                            aria-label={`Préstamo, ${group.personName}`}
                             onClick={() => onAdd(group)}
                           >
                             <PlusIcon data-icon="inline-start" />
                             Préstamo
                           </Button>
                           <RowActionsMenu
+                            itemName={group.personName}
                             editLabel="Editar persona"
                             onEdit={() => onEdit(group)}
                             onDelete={() => onDelete(group)}

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { categoryTypes } from "@/lib/category-types";
 
 export const categorySchema = z.object({
-  name: z.string().trim().min(2, "Ingresa un nombre de categoria."),
+  name: z.string().trim().min(2, "Ingresa un nombre de categoría."),
   type: z.enum(categoryTypes),
   color: z.string().trim().min(1, "Selecciona un color."),
   icon: z.string().trim().min(1, "Selecciona un icono."),

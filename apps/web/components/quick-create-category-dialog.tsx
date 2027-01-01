@@ -10,10 +10,10 @@ import { CATEGORY_COLOR_OPTIONS } from "@/components/category-icon-data";
 import { CategoryIconPicker } from "@/components/category-icon-picker";
 import { ColorPicker } from "@/components/color-picker";
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -34,6 +34,8 @@ import {
   categorySchema,
 } from "@/features/categories/schemas/category-schemas";
 import { type CategoryType } from "@/lib/category-types";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type QuickCreateCategoryDialogProps = {
   open: boolean;
@@ -78,7 +80,7 @@ export function QuickCreateCategoryDialog({
   function onSubmit(values: CategoryValues) {
     startTransition(async () => {
       try {
-        const id = await createCategory(values);
+        const id = unwrapAction(await createCategory(values));
         toast.success("Categoría creada");
         onCreated(id, values.name);
         onOpenChange(false);
@@ -124,12 +126,15 @@ export function QuickCreateCategoryDialog({
                       <Input
                         {...field}
                         id="qc-name"
-                        aria-invalid={fieldState.invalid}
+                        {...fieldErrorProps("qc-name", fieldState.invalid)}
                         placeholder="Ej. Comida, transporte, sueldo"
                         autoFocus
                       />
                       {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
+                        <FieldError
+                          id={fieldErrorId("qc-name")}
+                          errors={[fieldState.error]}
+                        />
                       )}
                     </Field>
                   )}
@@ -144,13 +149,19 @@ export function QuickCreateCategoryDialog({
                       </FieldLabel>
                       <Textarea
                         {...field}
-                        aria-invalid={fieldState.invalid}
+                        {...fieldErrorProps(
+                          "qc-description",
+                          fieldState.invalid,
+                        )}
                         id="qc-description"
                         placeholder="Ej. Pensión, almuerzos, menú diario"
                         rows={2}
                       />
                       {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
+                        <FieldError
+                          id={fieldErrorId("qc-description")}
+                          errors={[fieldState.error]}
+                        />
                       )}
                     </Field>
                   )}

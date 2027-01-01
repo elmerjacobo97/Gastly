@@ -12,6 +12,7 @@ import { resolvePaymentAlert } from "@/features/payment-alerts/server/actions";
 import { type PaymentAlert } from "@/features/payment-alerts/types/payment-alert-types";
 import { type Category } from "@/lib/category-types";
 import { type EventRef } from "@/lib/event-types";
+import { unwrapAction } from "@/lib/action-result";
 
 type PaymentAlertsInboxProps = {
   alerts: PaymentAlert[];
@@ -35,7 +36,9 @@ export function PaymentAlertsInbox({
   function ignore(alert: PaymentAlert) {
     startTransition(async () => {
       try {
-        await resolvePaymentAlert({ id: alert.id, status: "ignored" });
+        unwrapAction(
+          await resolvePaymentAlert({ id: alert.id, status: "ignored" }),
+        );
         toast.success("Aviso ignorado", {
           action: { label: "Deshacer", onClick: () => restore(alert) },
         });
@@ -48,7 +51,9 @@ export function PaymentAlertsInbox({
   function restore(alert: PaymentAlert) {
     startTransition(async () => {
       try {
-        await resolvePaymentAlert({ id: alert.id, status: "pending" });
+        unwrapAction(
+          await resolvePaymentAlert({ id: alert.id, status: "pending" }),
+        );
       } catch (error) {
         showError("No se pudo recuperar el aviso", error);
       }
@@ -59,11 +64,13 @@ export function PaymentAlertsInbox({
     setDialog(null);
     startTransition(async () => {
       try {
-        await resolvePaymentAlert({
-          id: alert.id,
-          status: "recorded",
-          transactionId,
-        });
+        unwrapAction(
+          await resolvePaymentAlert({
+            id: alert.id,
+            status: "recorded",
+            transactionId,
+          }),
+        );
       } catch {
         toast.error("Se registró, pero el aviso sigue en la lista", {
           description: "Ignóralo para no registrarlo dos veces.",

@@ -21,7 +21,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/segmented-control";
 import {
   BudgetBar,
   BudgetLegend,
@@ -46,6 +46,7 @@ import {
   type CurrencyCode,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { unwrapAction } from "@/lib/action-result";
 
 type BudgetsPanelProps = {
   overview: BudgetOverview;
@@ -295,9 +296,9 @@ export function BudgetsPanel({ overview }: BudgetsPanelProps) {
     startTransition(async () => {
       try {
         if (deleteTarget.type === "category") {
-          await deleteCategoryBudget(deleteTarget.id);
+          unwrapAction(await deleteCategoryBudget(deleteTarget.id));
         } else {
-          await deleteMonthlyBudgetTotal(deleteTarget.id);
+          unwrapAction(await deleteMonthlyBudgetTotal(deleteTarget.id));
         }
         toast.success("Presupuesto eliminado");
         setDeleteTarget(null);
@@ -332,16 +333,15 @@ export function BudgetsPanel({ overview }: BudgetsPanelProps) {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <MonthNav value={monthDate} allowFuture />
-          <div role="group" aria-label="Moneda de presupuestos">
-            <SegmentedControl
-              value={currency}
-              onChange={setCurrency}
-              options={CURRENCY_CODES.map((code) => ({
-                value: code,
-                label: code,
-              }))}
-            />
-          </div>
+          <SegmentedControl
+            label="Moneda de presupuestos"
+            value={currency}
+            onChange={setCurrency}
+            options={CURRENCY_CODES.map((code) => ({
+              value: code,
+              label: code,
+            }))}
+          />
         </div>
       </section>
 

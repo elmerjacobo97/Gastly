@@ -5,7 +5,7 @@ import { CalendarClockIcon, ShuffleIcon } from "lucide-react";
 import { CategoryIconBadge } from "@/components/category-icon-badge";
 import { SummaryMetricCards } from "@/components/summary-metric-cards";
 import { MonthlyIncomeExpenseChart } from "@/components/monthly-income-expense-chart";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/segmented-control";
 import {
   Card,
   CardContent,
@@ -85,6 +85,7 @@ function CategoryBreakdownCard({
             </CardDescription>
           </div>
           <SegmentedControl
+            label="Filtrar por tipo"
             value={typeFilter}
             onChange={onTypeFilterChange}
             options={PERIOD_OPTIONS}

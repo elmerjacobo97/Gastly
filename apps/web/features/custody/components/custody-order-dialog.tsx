@@ -7,10 +7,10 @@ import { toast } from "sonner";
 import { type Resolver, Controller, useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogClose,
   DialogFooter,
@@ -31,6 +31,8 @@ import {
   type CustodyOrderValues,
 } from "@/features/custody/schemas/custody-schemas";
 import { createCustodyOrder } from "@/features/custody/server/actions";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 const defaultValues: CustodyOrderValues = {
   personName: "",
@@ -58,7 +60,7 @@ export function CustodyOrderDialog({
   function onSubmit(values: CustodyOrderValues) {
     startTransition(async () => {
       try {
-        await createCustodyOrder(values);
+        unwrapAction(await createCustodyOrder(values));
         toast.success("Encargo registrado");
         form.reset(defaultValues);
         setOpen(false);
@@ -101,11 +103,14 @@ export function CustodyOrderDialog({
                   <Input
                     {...field}
                     id="co-person"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("co-person", fieldState.invalid)}
                     placeholder="Ej: María López"
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("co-person")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -120,11 +125,14 @@ export function CustodyOrderDialog({
                   <Input
                     {...field}
                     id="co-title"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("co-title", fieldState.invalid)}
                     placeholder="Ej: Compra de laptop"
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("co-title")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -145,14 +153,17 @@ export function CustodyOrderDialog({
                     {...field}
                     value={field.value ?? ""}
                     id="co-target"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("co-target", fieldState.invalid)}
                     inputMode="decimal"
                     min="0"
                     step="0.01"
                     placeholder="0.00"
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("co-target")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -174,10 +185,13 @@ export function CustodyOrderDialog({
                     value={field.value ?? ""}
                     onChange={field.onChange}
                     placeholder="Sin fecha"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("co-expected", fieldState.invalid)}
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("co-expected")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -197,11 +211,14 @@ export function CustodyOrderDialog({
                   <Input
                     {...field}
                     id="co-notes"
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("co-notes", fieldState.invalid)}
                     placeholder="Ej: Link del producto, acuerdos"
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("co-notes")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}

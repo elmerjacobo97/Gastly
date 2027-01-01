@@ -22,11 +22,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/segmented-control";
 import { CreateCategoryDialog } from "@/features/categories/components/create-category-dialog";
 import { EditCategoryDialog } from "@/features/categories/components/edit-category-dialog";
 import { deleteCategory } from "@/features/categories/server/actions";
 import { type Category } from "@/lib/category-types";
+import { unwrapAction } from "@/lib/action-result";
 
 type TypeFilter = "all" | "expense" | "income";
 
@@ -60,7 +61,7 @@ export function CategoriesPanel({
   function handleDelete(id: string) {
     startTransition(async () => {
       try {
-        await deleteCategory(id);
+        unwrapAction(await deleteCategory(id));
         toast.success("Categoría eliminada");
         setDeleteId(null);
       } catch (error) {
@@ -101,6 +102,7 @@ export function CategoriesPanel({
             </CardDescription>
           </div>
           <SegmentedControl
+            label="Filtrar por tipo"
             value={typeFilter}
             onChange={setTypeFilter}
             options={TYPE_OPTIONS}

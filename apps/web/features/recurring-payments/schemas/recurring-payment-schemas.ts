@@ -11,12 +11,12 @@ export const recurringPaymentSchema = z.object({
       .positive("El monto estimado debe ser mayor a 0."),
   ),
   currency: z.enum(CURRENCY_CODES),
-  categoryId: z.string().min(1, "Selecciona una categoria."),
+  categoryId: z.string().min(1, "Selecciona una categoría."),
   frequency: z.enum(["monthly", "custom_months", "yearly"]),
   intervalMonths: numberInput(
     z
       .number({ error: "Ingresa un intervalo válido." })
-      .int("El intervalo debe ser un numero entero.")
+      .int("El intervalo debe ser un número entero.")
       .min(1, "El intervalo debe ser al menos 1 mes.")
       .max(120, "El intervalo no puede ser mayor a 120 meses."),
   ),

@@ -46,16 +46,12 @@ export function TelegramConnect({ connection }: TelegramConnectProps) {
     setIsGenerating(true);
     const result = await generateTelegramLinkToken();
     setIsGenerating(false);
-    if (!result || "error" in result) {
-      setActionError(
-        result && "error" in result
-          ? result.error
-          : "No se pudo generar el código de vinculación.",
-      );
+    if (!result.ok) {
+      setActionError(result.error);
       toast.error("No se pudo generar el código");
       return;
     }
-    setLinkToken(result.token);
+    setLinkToken(result.data);
   }
 
   async function handleDisconnect() {
@@ -63,7 +59,7 @@ export function TelegramConnect({ connection }: TelegramConnectProps) {
     setIsDisconnecting(true);
     const result = await disconnectTelegram();
     setIsDisconnecting(false);
-    if (result && "error" in result) {
+    if (!result.ok) {
       setActionError(result.error);
       toast.error("No se pudo desconectar", { description: result.error });
       return;

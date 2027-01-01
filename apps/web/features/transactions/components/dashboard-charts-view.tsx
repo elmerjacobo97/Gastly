@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/card";
 import { CategoryIconBadge } from "@/components/category-icon-badge";
 import { MonthlyIncomeExpenseChart } from "@/components/monthly-income-expense-chart";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   type CategoryTotal,
@@ -92,16 +92,15 @@ export function DashboardChartsView({
     <section className="flex min-w-0 flex-col gap-4">
       {availableCurrencies.length > 1 && (
         <div className="flex justify-end">
-          <div role="group" aria-label="Moneda de gráficos">
-            <SegmentedControl
-              value={currency}
-              onChange={setCurrency}
-              options={availableCurrencies.map((code) => ({
-                value: code,
-                label: code,
-              }))}
-            />
-          </div>
+          <SegmentedControl
+            label="Moneda de gráficos"
+            value={currency}
+            onChange={setCurrency}
+            options={availableCurrencies.map((code) => ({
+              value: code,
+              label: code,
+            }))}
+          />
         </div>
       )}
       <div className="grid min-w-0 gap-4 lg:grid-cols-[1.6fr_1fr]">

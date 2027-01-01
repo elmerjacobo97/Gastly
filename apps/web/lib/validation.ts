@@ -1,5 +1,7 @@
 import { z, type ZodType } from "zod";
 
+import { UserError } from "@/lib/action-result";
+
 function normalizeNumberInput(value: unknown) {
   if (value === null || value === undefined) return undefined;
   if (typeof value === "string" && value.trim() === "") return undefined;
@@ -20,5 +22,5 @@ export function optionalNumberInput<T extends z.ZodNumber>(schema: T) {
 export function parseOrThrow<T>(schema: ZodType<T>, values: unknown): T {
   const parsed = schema.safeParse(values);
   if (parsed.success) return parsed.data;
-  throw new Error(parsed.error.issues[0]?.message ?? "Datos inválidos.");
+  throw new UserError(parsed.error.issues[0]?.message ?? "Datos inválidos.");
 }

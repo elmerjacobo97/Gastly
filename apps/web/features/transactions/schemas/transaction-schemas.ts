@@ -13,7 +13,7 @@ export const transactionSchema = z.object({
   ),
   currency: z.enum(CURRENCY_CODES).default("PEN"),
   description: z.string().trim().min(2, "Describe la transacción."),
-  categoryName: z.string().trim().min(2, "Ingresa una categoria."),
+  categoryName: z.string().trim().min(2, "Ingresa una categoría."),
   eventId: z
     .string()
     .trim()

@@ -10,10 +10,10 @@ import { CATEGORY_COLOR_OPTIONS } from "@/components/category-icon-data";
 import { CategoryIconPicker } from "@/components/category-icon-picker";
 import { ColorPicker } from "@/components/color-picker";
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -38,6 +38,8 @@ import {
   type CategoryValues,
   categorySchema,
 } from "@/features/categories/schemas/category-schemas";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 const EMPTY_DEFAULTS: CategoryValues = {
   name: "",
@@ -63,7 +65,7 @@ export function CreateCategoryDialog() {
   function onSubmit(values: CategoryValues) {
     startTransition(async () => {
       try {
-        await createCategory(values);
+        unwrapAction(await createCategory(values));
         toast.success("Categoría creada");
         form.reset(EMPTY_DEFAULTS);
         setOpen(false);
@@ -106,12 +108,18 @@ export function CreateCategoryDialog() {
                       <FieldLabel htmlFor="category-name">Nombre</FieldLabel>
                       <Input
                         {...field}
-                        aria-invalid={fieldState.invalid}
+                        {...fieldErrorProps(
+                          "category-name",
+                          fieldState.invalid,
+                        )}
                         id="category-name"
                         placeholder="Ej. Comida, sueldo, transporte"
                       />
                       {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
+                        <FieldError
+                          id={fieldErrorId("category-name")}
+                          errors={[fieldState.error]}
+                        />
                       )}
                     </Field>
                   )}
@@ -126,13 +134,19 @@ export function CreateCategoryDialog() {
                       </FieldLabel>
                       <Textarea
                         {...field}
-                        aria-invalid={fieldState.invalid}
+                        {...fieldErrorProps(
+                          "category-description",
+                          fieldState.invalid,
+                        )}
                         id="category-description"
                         placeholder="Ej. Pensión, almuerzos, menú diario"
                         rows={2}
                       />
                       {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
+                        <FieldError
+                          id={fieldErrorId("category-description")}
+                          errors={[fieldState.error]}
+                        />
                       )}
                     </Field>
                   )}
@@ -145,7 +159,10 @@ export function CreateCategoryDialog() {
                       <FieldLabel htmlFor="category-type">Tipo</FieldLabel>
                       <NativeSelect
                         {...field}
-                        aria-invalid={fieldState.invalid}
+                        {...fieldErrorProps(
+                          "category-type",
+                          fieldState.invalid,
+                        )}
                         className="w-full"
                         id="category-type"
                       >
@@ -157,7 +174,10 @@ export function CreateCategoryDialog() {
                         </NativeSelectOption>
                       </NativeSelect>
                       {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
+                        <FieldError
+                          id={fieldErrorId("category-type")}
+                          errors={[fieldState.error]}
+                        />
                       )}
                     </Field>
                   )}

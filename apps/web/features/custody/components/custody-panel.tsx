@@ -22,6 +22,7 @@ import {
   type CustodyMovementRow,
   type CustodyOrder,
 } from "@/features/custody/types/custody-types";
+import { unwrapAction } from "@/lib/action-result";
 
 type CustodyPanelProps = {
   orders: CustodyOrder[];
@@ -126,7 +127,7 @@ export function CustodyPanel({ orders }: CustodyPanelProps) {
           if (!deleteOrderId) return;
           const id = deleteOrderId;
           runAction(
-            () => deleteCustodyOrder(id),
+            async () => unwrapAction(await deleteCustodyOrder(id)),
             "Encargo eliminado",
             () => {
               setDeleteOrderId(null);
@@ -146,7 +147,7 @@ export function CustodyPanel({ orders }: CustodyPanelProps) {
           if (!deleteMovementId) return;
           const id = deleteMovementId;
           runAction(
-            () => deleteCustodyMovement(id),
+            async () => unwrapAction(await deleteCustodyMovement(id)),
             "Movimiento eliminado",
             () => setDeleteMovementId(null),
           );
@@ -164,7 +165,8 @@ export function CustodyPanel({ orders }: CustodyPanelProps) {
           if (!completeOrderId) return;
           const id = completeOrderId;
           runAction(
-            () => updateCustodyOrderStatus(id, "completed"),
+            async () =>
+              unwrapAction(await updateCustodyOrderStatus(id, "completed")),
             "Estado del encargo actualizado",
             () => setCompleteOrderId(null),
           );

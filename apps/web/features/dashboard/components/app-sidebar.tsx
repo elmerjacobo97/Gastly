@@ -143,25 +143,30 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
-            <SidebarMenu className="gap-1">
-              {navigationItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    isActive={isActive(item.href, item.exact)}
-                    tooltip={item.title}
-                    render={
-                      <Link
-                        href={item.href}
-                        onClick={() => setOpenMobile(false)}
-                      />
-                    }
-                  >
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
+            <nav aria-label="Principal">
+              <SidebarMenu className="gap-1">
+                {navigationItems.map((item) => (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      isActive={isActive(item.href, item.exact)}
+                      tooltip={item.title}
+                      render={
+                        <Link
+                          href={item.href}
+                          aria-current={
+                            isActive(item.href, item.exact) ? "page" : undefined
+                          }
+                          onClick={() => setOpenMobile(false)}
+                        />
+                      }
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </nav>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
@@ -173,7 +178,10 @@ export function AppSidebar() {
         </div>
       </SidebarFooter>
 
-      <SidebarRail />
+      <SidebarRail
+        aria-label="Mostrar u ocultar el menú"
+        title="Mostrar u ocultar el menú"
+      />
     </Sidebar>
   );
 }

@@ -41,7 +41,7 @@ export function PasswordInput({
       </InputGroupAddon>
       <InputGroupAddon align="inline-end">
         <InputGroupButton
-          aria-label={isVisible ? "Ocultar password" : "Mostrar password"}
+          aria-label={isVisible ? "Ocultar contraseña" : "Mostrar contraseña"}
           onClick={() => setIsVisible((current) => !current)}
           size="icon-xs"
         >

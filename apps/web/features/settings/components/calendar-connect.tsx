@@ -64,9 +64,12 @@ export function CalendarConnect({ url }: CalendarConnectProps) {
       <Separator />
 
       <div className="flex flex-col gap-3">
-        <p className="text-sm font-medium">Tu URL de suscripción</p>
+        <label htmlFor="calendar-url" className="text-sm font-medium">
+          Tu URL de suscripción
+        </label>
         <div className="flex gap-2">
           <Input
+            id="calendar-url"
             readOnly
             value={url}
             className="font-mono text-xs"

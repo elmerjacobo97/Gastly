@@ -7,10 +7,10 @@ import { toast } from "sonner";
 import { Controller, useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -22,7 +22,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
 import { payMonthInstallments } from "@/features/installments/server/actions";
 import {
   payInstallmentsSchema,
@@ -33,6 +33,8 @@ import {
   type InstallmentPurchase,
 } from "@/lib/installment-types";
 import { formatCurrency } from "@/lib/format";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type PaySingleInstallmentDialogProps = {
   payment: InstallmentPayment;
@@ -57,7 +59,12 @@ export function PaySingleInstallmentDialog({
   function onSubmit(values: PayInstallmentsValues) {
     startTransition(async () => {
       try {
-        await payMonthInstallments([{ payment, purchase }], values.occurredOn);
+        unwrapAction(
+          await payMonthInstallments(
+            [{ payment, purchase }],
+            values.occurredOn,
+          ),
+        );
         toast.success("Cuota registrada");
         form.reset({ occurredOn: payment.dueOn });
         onOpenChange(false);
@@ -96,10 +103,13 @@ export function PaySingleInstallmentDialog({
                     id="psi-date"
                     value={field.value}
                     onChange={field.onChange}
-                    aria-invalid={fieldState.invalid}
+                    {...fieldErrorProps("psi-date", fieldState.invalid)}
                   />
                   {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
+                    <FieldError
+                      id={fieldErrorId("psi-date")}
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}

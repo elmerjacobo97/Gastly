@@ -42,6 +42,7 @@ import {
   type EventSummary,
 } from "@/lib/event-types";
 import { formatCurrency } from "@/lib/format";
+import { unwrapAction } from "@/lib/action-result";
 
 type EventDetailPanelProps = {
   event: EventSummary;
@@ -183,7 +184,7 @@ export function EventDetailPanel({
     const nextStatus = isArchived ? "active" : "archived";
     startTransition(async () => {
       try {
-        await setEventStatus(event.id, nextStatus);
+        unwrapAction(await setEventStatus(event.id, nextStatus));
         toast.success(
           nextStatus === "archived" ? "Evento archivado" : "Evento reactivado",
         );
@@ -199,7 +200,7 @@ export function EventDetailPanel({
   function handleDelete() {
     startTransition(async () => {
       try {
-        await deleteEvent(event.id);
+        unwrapAction(await deleteEvent(event.id));
         toast.success("Evento eliminado");
         router.push("/events");
       } catch (error) {
@@ -239,6 +240,7 @@ export function EventDetailPanel({
               Editar
             </Button>
             <RowActionsMenu
+              itemName={event.name}
               triggerVariant="outline"
               disabled={isPending}
               onDelete={() => setDeleteOpen(true)}

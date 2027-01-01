@@ -9,7 +9,7 @@ import { InlineRowActions } from "@/components/inline-row-actions";
 import { RowActionsMenu } from "@/components/row-actions-menu";
 import { TableSearchInput } from "@/components/table-search-input";
 import { Badge } from "@/components/ui/badge";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/segmented-control";
 import {
   Table,
   TableBody,
@@ -157,6 +157,7 @@ export function MovementsTable({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <TableSearchInput value={query} onChange={setQuery} />
         <SegmentedControl
+          label="Filtrar por tipo"
           value={typeFilter}
           onChange={onTypeFilterChange}
           options={TYPE_OPTIONS}
@@ -231,11 +232,12 @@ export function MovementsTable({
                         <InlineRowActions
                           onEdit={() => onEdit(transaction)}
                           onDelete={() => onDelete(transaction.id)}
-                          editLabel="Editar transacción"
-                          deleteLabel="Eliminar transacción"
+                          editLabel={`Editar ${transaction.description}`}
+                          deleteLabel={`Eliminar ${transaction.description}`}
                         />
                       ) : (
                         <RowActionsMenu
+                          itemName={transaction.description}
                           onEdit={() => onEdit(transaction)}
                           onDelete={() => onDelete(transaction.id)}
                           additionalActions={

@@ -30,6 +30,7 @@ import {
 } from "@/features/custody/types/custody-types";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { shareStatementPdf } from "@/lib/statement-pdf";
+import { unwrapAction } from "@/lib/action-result";
 
 type CustodyDetailPanelProps = {
   order: CustodyOrder;
@@ -144,6 +145,7 @@ export function CustodyDetailPanel({ order }: CustodyDetailPanelProps) {
               Compartir PDF
             </Button>
             <RowActionsMenu
+              itemName={order.personName}
               triggerVariant="outline"
               disabled={isPending}
               onEdit={() => setEditOrderOpen(true)}
@@ -213,7 +215,10 @@ export function CustodyDetailPanel({ order }: CustodyDetailPanelProps) {
         pending={isPending}
         onConfirm={() =>
           runAction(
-            () => updateCustodyOrderStatus(order.id, "completed"),
+            async () =>
+              unwrapAction(
+                await updateCustodyOrderStatus(order.id, "completed"),
+              ),
             "Encargo marcado como completado",
             () => setCompleteOpen(false),
           )
@@ -227,7 +232,7 @@ export function CustodyDetailPanel({ order }: CustodyDetailPanelProps) {
         pending={isPending}
         onConfirm={() =>
           runAction(
-            () => deleteCustodyOrder(order.id),
+            async () => unwrapAction(await deleteCustodyOrder(order.id)),
             "Encargo eliminado",
             () => router.push("/custody"),
           )
@@ -242,7 +247,8 @@ export function CustodyDetailPanel({ order }: CustodyDetailPanelProps) {
         onConfirm={() =>
           deleteMovementId &&
           runAction(
-            () => deleteCustodyMovement(deleteMovementId),
+            async () =>
+              unwrapAction(await deleteCustodyMovement(deleteMovementId)),
             "Movimiento eliminado",
             () => setDeleteMovementId(null),
           )

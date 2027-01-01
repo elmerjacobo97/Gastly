@@ -25,6 +25,7 @@ import { type PaymentHistoryEntry } from "@/lib/recurring-payment-types";
 import { type RecurringPaymentPaymentValues } from "@/features/recurring-payments/schemas/recurring-payment-schemas";
 import { type RecurringPayment } from "@/lib/recurring-payment-types";
 import { type Category } from "@/lib/category-types";
+import { unwrapAction } from "@/lib/action-result";
 
 type RecurringPaymentsPanelProps = {
   payments: RecurringPayment[];
@@ -57,7 +58,7 @@ export function RecurringPaymentsPanel({
     if (!payPayment) return;
     startTransition(async () => {
       try {
-        await registerRecurringPaymentPayment(payPayment, values);
+        unwrapAction(await registerRecurringPaymentPayment(payPayment, values));
         toast.success("Pago registrado como transacción");
         setPayOpen(false);
         setPayPayment(null);
@@ -78,7 +79,7 @@ export function RecurringPaymentsPanel({
     }
     startTransition(async () => {
       try {
-        await setRecurringPaymentActive(payment.id, false);
+        unwrapAction(await setRecurringPaymentActive(payment.id, false));
         toast.success("Pago recurrente pausado");
         router.refresh();
       } catch (error) {
@@ -94,7 +95,7 @@ export function RecurringPaymentsPanel({
     if (!deleteId) return;
     startTransition(async () => {
       try {
-        await deleteRecurringPayment(deleteId);
+        unwrapAction(await deleteRecurringPayment(deleteId));
         toast.success("Pago recurrente eliminado");
         setDeleteId(null);
         router.refresh();

@@ -9,7 +9,7 @@ import { CategoryIconBadge } from "@/components/category-icon-badge";
 import { DateCell } from "@/components/date-cell";
 import { ProgressCell } from "@/components/progress-cell";
 import { RowActionsMenu } from "@/components/row-actions-menu";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SegmentedControl } from "@/components/segmented-control";
 import { TableSearchInput } from "@/components/table-search-input";
 import {
   Card,
@@ -87,6 +87,7 @@ export function InstallmentPurchasesTable({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <TableSearchInput value={query} onChange={setQuery} />
           <SegmentedControl
+            label="Filtrar compras"
             value={filter}
             onChange={setFilter}
             options={FILTER_OPTIONS}
@@ -194,6 +195,7 @@ export function InstallmentPurchasesTable({
                       </TableCell>
                       <TableCell className="text-right">
                         <RowActionsMenu
+                          itemName={purchase.description}
                           onEdit={
                             isCompleted ? undefined : () => onEdit(purchase)
                           }

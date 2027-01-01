@@ -7,10 +7,10 @@ import { toast } from "sonner";
 import { type Resolver, Controller, useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DatePicker } from "@/components/date-picker";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogClose,
   DialogFooter,
@@ -19,7 +19,6 @@ import {
 } from "@/components/ui/dialog";
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -30,6 +29,7 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { NumberInput } from "@/components/ui/number-input";
+import { FirstInterestField } from "@/features/loans/components/first-interest-field";
 import { PrincipalOnlyField } from "@/features/loans/components/principal-only-field";
 import {
   loanDisbursementSchema,
@@ -40,6 +40,8 @@ import {
   updateLoanPayment,
 } from "@/features/loans/server/actions";
 import { type LoanMovementRow } from "@/features/loans/types/loan-types";
+import { unwrapAction } from "@/lib/action-result";
+import { fieldErrorId, fieldErrorProps } from "@/lib/field-error";
 
 type EditLoanEventDialogProps = {
   entry: LoanMovementRow;
@@ -95,10 +97,10 @@ export function EditLoanEventDialog({
     startTransition(async () => {
       try {
         if (isPayment) {
-          await updateLoanPayment(entry.id, values);
+          unwrapAction(await updateLoanPayment(entry.id, values));
           toast.success("Abono actualizado");
         } else {
-          await updateLoanDisbursement(entry.id, values);
+          unwrapAction(await updateLoanDisbursement(entry.id, values));
           toast.success("Préstamo actualizado");
         }
         onOpenChange(false);
@@ -146,14 +148,17 @@ export function EditLoanEventDialog({
                     <NumberInput
                       {...field}
                       id="ee-amount"
-                      aria-invalid={fieldState.invalid}
+                      {...fieldErrorProps("ee-amount", fieldState.invalid)}
                       inputMode="decimal"
                       min="0"
                       step="0.01"
                       placeholder="0.00"
                     />
                     {fieldState.invalid && (
-                      <FieldError errors={[fieldState.error]} />
+                      <FieldError
+                        id={fieldErrorId("ee-amount")}
+                        errors={[fieldState.error]}
+                      />
                     )}
                   </Field>
                 )}
@@ -168,10 +173,13 @@ export function EditLoanEventDialog({
                       id="ee-date"
                       value={field.value}
                       onChange={field.onChange}
-                      aria-invalid={fieldState.invalid}
+                      {...fieldErrorProps("ee-date", fieldState.invalid)}
                     />
                     {fieldState.invalid && (
-                      <FieldError errors={[fieldState.error]} />
+                      <FieldError
+                        id={fieldErrorId("ee-date")}
+                        errors={[fieldState.error]}
+                      />
                     )}
                   </Field>
                 )}
@@ -220,11 +228,14 @@ export function EditLoanEventDialog({
                     <Input
                       {...field}
                       id="ee-description"
-                      aria-invalid={fieldState.invalid}
+                      {...fieldErrorProps("ee-description", fieldState.invalid)}
                       placeholder="Ej: Pollo de pico rico"
                     />
                     {fieldState.invalid && (
-                      <FieldError errors={[fieldState.error]} />
+                      <FieldError
+                        id={fieldErrorId("ee-description")}
+                        errors={[fieldState.error]}
+                      />
                     )}
                   </Field>
                 )}
@@ -245,7 +256,7 @@ export function EditLoanEventDialog({
                     <NumberInput
                       {...field}
                       id="ee-interest"
-                      aria-invalid={fieldState.invalid}
+                      {...fieldErrorProps("ee-interest", fieldState.invalid)}
                       inputMode="decimal"
                       max="100"
                       min="0"
@@ -253,7 +264,10 @@ export function EditLoanEventDialog({
                       step="0.1"
                     />
                     {fieldState.invalid && (
-                      <FieldError errors={[fieldState.error]} />
+                      <FieldError
+                        id={fieldErrorId("ee-interest")}
+                        errors={[fieldState.error]}
+                      />
                     )}
                   </Field>
                 )}
@@ -264,27 +278,12 @@ export function EditLoanEventDialog({
                 control={form.control}
                 name="firstInterestOn"
                 render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="ee-first-interest">
-                      Fecha del primer interés{" "}
-                      <span className="font-normal text-muted-foreground">
-                        (opc.)
-                      </span>
-                    </FieldLabel>
-                    <DatePicker
-                      id="ee-first-interest"
-                      value={field.value ?? ""}
-                      onChange={field.onChange}
-                      placeholder="Un mes después del préstamo"
-                      aria-invalid={fieldState.invalid}
-                    />
-                    <FieldDescription>
-                      Luego se suma cada mes, el mismo día.
-                    </FieldDescription>
-                    {fieldState.invalid && (
-                      <FieldError errors={[fieldState.error]} />
-                    )}
-                  </Field>
+                  <FirstInterestField
+                    error={fieldState.error}
+                    id="ee-first-interest"
+                    onChange={field.onChange}
+                    value={field.value}
+                  />
                 )}
               />
             )}
@@ -303,11 +302,14 @@ export function EditLoanEventDialog({
                     <Input
                       {...field}
                       id="ee-notes"
-                      aria-invalid={fieldState.invalid}
+                      {...fieldErrorProps("ee-notes", fieldState.invalid)}
                       placeholder="Ej: Yape"
                     />
                     {fieldState.invalid && (
-                      <FieldError errors={[fieldState.error]} />
+                      <FieldError
+                        id={fieldErrorId("ee-notes")}
+                        errors={[fieldState.error]}
+                      />
                     )}
                   </Field>
                 )}

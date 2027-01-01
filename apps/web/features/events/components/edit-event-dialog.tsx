@@ -7,10 +7,10 @@ import { type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/dialog-content";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -24,6 +24,7 @@ import {
 } from "@/features/events/schemas/event-schemas";
 import { updateEvent } from "@/features/events/server/actions";
 import { type EventSummary } from "@/lib/event-types";
+import { unwrapAction } from "@/lib/action-result";
 
 type EditEventDialogProps = {
   event: EventSummary;
@@ -60,7 +61,7 @@ export function EditEventDialog({
   function onSubmit(values: EventValues) {
     startTransition(async () => {
       try {
-        await updateEvent(event.id, values);
+        unwrapAction(await updateEvent(event.id, values));
         toast.success("Evento actualizado");
         onOpenChange(false);
       } catch (error) {
