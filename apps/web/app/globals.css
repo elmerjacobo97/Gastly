@@ -5,6 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* The page grid: one square dot per cell, behind the outer screens. */
+  --spacing-grid-cell: 24px;
+  --spacing-grid-dot: 2px;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   /* Pixel for titles and standout figures (24px+), Sans for reading, Mono for typed/copied text. */
@@ -122,6 +125,16 @@
   --sidebar-accent-foreground: #ebf0ee;
   --sidebar-border: #2a3130;
   --sidebar-ring: #3dbfa8;
+}
+
+/* Eskala page grid. Only the top-left quadrant of the conic is painted, which makes the dot square. */
+@utility page-grid {
+  background-image: conic-gradient(
+    at var(--spacing-grid-dot) var(--spacing-grid-dot),
+    transparent 75%,
+    color-mix(in srgb, var(--foreground) 7%, transparent) 0
+  );
+  background-size: var(--spacing-grid-cell) var(--spacing-grid-cell);
 }
 
 /* The brand steps: cuts a bar into 20 blocks without rounding its real width. */

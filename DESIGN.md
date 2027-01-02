@@ -147,7 +147,7 @@ Three typefaces of one family, loaded on `<html>` (`GeistSans`, `GeistMono`, and
 
 ## Elevation & Depth
 
-Tonal layering is the depth language (canvas → card → raised), and a 1px ambient ring (`ring-foreground/10`) draws the edge. Soft shadows appear only on floating layers: popovers, menus, sheets. There are no gradients, glows or color washes behind content.
+Tonal layering is the depth language (canvas → card → raised), and a 1px ambient ring (`ring-foreground/10`) draws the edge. Soft shadows appear only on floating layers: popovers, menus, sheets. There are no gradients, glows or color washes behind content. The one texture is the page grid (`page-grid`): a square `--spacing-grid-dot` dot every `--spacing-grid-cell`, in the foreground color at 7%, shared with the other Eskala products. It goes only on the outer screens (login, 404, app error), never on signed-in views.
 
 ## Shapes
 
