@@ -20,7 +20,7 @@ export default function Error({
   }, [error]);
 
   return (
-    <main className="page-grid relative flex min-h-svh overflow-hidden bg-background px-6 py-8">
+    <main className="relative flex min-h-svh overflow-hidden px-6 py-8">
       <section className="relative mx-auto flex w-full max-w-lg flex-col items-center justify-center gap-8 text-center">
         <Logo />
 

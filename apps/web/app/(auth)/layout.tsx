@@ -10,7 +10,7 @@ type AuthLayoutProps = {
 
 export default function AuthLayout({ children }: AuthLayoutProps) {
   return (
-    <main className="page-grid flex min-h-svh flex-col items-center justify-center bg-background px-6 py-12">
+    <main className="flex min-h-svh flex-col items-center justify-center px-6 py-12">
       <div className="flex w-full max-w-sm flex-col items-center gap-6">
         <header className="flex flex-col items-center gap-3 text-center">
           <h1>

@@ -57,7 +57,7 @@ export default async function DashboardLayout({
       </a>
       <AppSidebar />
       {/* Not SidebarInset: it is a <main>, and every page already has its own. */}
-      <div className="relative flex w-full min-w-0 flex-1 flex-col bg-background">
+      <div className="relative flex w-full min-w-0 flex-1 flex-col">
         <div className="sticky top-0 z-30 shrink-0 group-has-data-not-found/shell:hidden">
           <PageHeader
             breadcrumb={breadcrumb}
